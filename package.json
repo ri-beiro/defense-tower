@@ -12,6 +12,7 @@
     "test:e2e": "node scripts/e2e.mjs",
     "typecheck": "tsc --noEmit",
     "cap:sync": "npm run build && npx cap sync android",
+    "android:assets": "node scripts/android-assets.mjs",
     "apk:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
