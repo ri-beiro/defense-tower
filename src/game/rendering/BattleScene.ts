@@ -8,13 +8,17 @@ import { ENEMY_ART, enemyKey, rasterScale, soldierKey, textureBank, towerKey, tu
 import { TOWER_ANCHOR_Y, TOWER_H, towerHeadOffset } from './art/towers';
 import { MARGIN_X, MARGIN_Y, paintMap, type ScatterItem } from './mapPainter';
 
-const TOWER_SCALE = 0.95;
+const TOWER_SCALE = 1.08;
+/** Inimigos um pouco maiores que a arte base: leitura clara contra o cenário. */
+const ENEMY_SCALE = 1.16;
+const SCATTER_TINT: Record<string, number> = { forest: 0xc9d2bf, canyon: 0xd8c6b8, sky: 0xd2d6e2 };
 const FLY_DEPTH = 3000;
 
 interface EnemyView {
   img: Phaser.GameObjects.Image;
   glow?: Phaser.GameObjects.Image;
   shield?: Phaser.GameObjects.Image;
+  shadow: Phaser.GameObjects.Image;
   frame: number;
   animT: number;
   id: EnemyId;
@@ -201,6 +205,8 @@ export class BattleScene extends Phaser.Scene {
       if (!this.textures.exists(d.key)) continue;
       const i = this.img(d.key, d.x, d.y).setOrigin(0.5, 0.97);
       i.setScale(i.scaleX * d.scale).setFlipX(d.flip);
+      // hierarquia de valor: o cenário de preenchimento fica um tom abaixo do que importa
+      if (scatter.includes(d as ScatterItem) || d.key === 'bigTree') i.setTint(SCATTER_TINT[map.theme]);
       const tall = i.displayHeight > 60;
       i.setDepth(d.key === 'floatIsland' ? -800 : d.key === 'volcano' || d.key === 'mesa' ? d.y - 40 : d.y);
       if (d.key === 'floatIsland') {
@@ -779,7 +785,7 @@ export class BattleScene extends Phaser.Scene {
   private getImage(key: string): Phaser.GameObjects.Image {
     const i = this.imagePool.pop();
     if (i) {
-      i.setTexture(key).setVisible(true).setActive(true).setAlpha(1).setAngle(0).clearTint().setFlip(false, false);
+      i.setTexture(key).setVisible(true).setActive(true).setAlpha(1).setAngle(0).clearTint().setFlip(false, false).setBlendMode(Phaser.BlendModes.NORMAL).setOrigin(0.5, 0.5);
       return i;
     }
     return this.add.image(0, 0, key);
@@ -799,10 +805,14 @@ export class BattleScene extends Phaser.Scene {
     const img = this.getImage(key);
     const art = ENEMY_ART[e.def.id];
     img.setOrigin(0.5, (art.h - art.foot) / art.h);
-    const baseScale = this.logicalScale(key) * (e.elite ? 1.15 : 1);
+    const baseScale = this.logicalScale(key) * ENEMY_SCALE * (e.elite ? 1.15 : 1);
     img.setScale(baseScale * 0.2);
     this.tweens.add({ targets: img, scaleX: baseScale, scaleY: baseScale, duration: 300, ease: 'Back.easeOut' });
-    v = { img, frame: 0, animT: Math.random(), id: e.def.id, baseScale, dying: false, burrowFx: 0 };
+    // sombra de contato: ancora a criatura no chão e separa do fundo
+    const shadow = this.getImage('fx-soft').setTint(0x000000).setDepth(-300);
+    const sw = (e.def.radius * 2.3 * ENEMY_SCALE) / 50;
+    shadow.setScale(this.logicalScale('fx-soft') * sw, this.logicalScale('fx-soft') * sw * 0.42).setAlpha(e.def.flying ? 0.22 : 0.42);
+    v = { img, shadow, frame: 0, animT: Math.random(), id: e.def.id, baseScale, dying: false, burrowFx: 0 };
     if (e.elite) {
       v.glow = this.getImage('fx-soft').setTint(0xffc94a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
       v.glow.setScale(this.logicalScale('fx-soft') * (art.w / 50));
@@ -834,6 +844,7 @@ export class BattleScene extends Phaser.Scene {
     });
     if (v.glow) this.releaseImage(v.glow);
     if (v.shield) this.releaseImage(v.shield);
+    this.releaseImage(v.shadow);
   }
 
   private recycleEnemyView(uid: number, v: EnemyView) {
@@ -841,6 +852,7 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: v.img, alpha: 0, duration: 200, onComplete: () => this.releaseImage(v.img) });
     if (v.glow) this.releaseImage(v.glow);
     if (v.shield) this.releaseImage(v.shield);
+    this.releaseImage(v.shadow);
   }
 
   private ensureTowerView(t: Tower): TowerView {
@@ -1016,6 +1028,7 @@ export class BattleScene extends Phaser.Scene {
       }
       const bob = e.def.flying ? Math.sin(v.animT * 0.9) * 6 - 18 : moving ? -Math.abs(Math.sin(v.animT * Math.PI)) * 2.5 : 0;
       img.setPosition(e.x, e.y + bob);
+      v.shadow.setPosition(e.x, e.y + 2).setVisible(!e.burrowed);
       img.setFlipX(e.dirX < 0);
       img.setDepth(e.def.flying ? e.y + FLY_DEPTH : e.y);
       // estados visuais

@@ -29,8 +29,8 @@ interface Theme {
 
 const THEMES: Record<MapDef['theme'], Theme> = {
   forest: {
-    ground: ['#6aaa48', '#4f8f3a', '#3b7431'],
-    blotches: ['#7dbb55', '#5d9c40', '#467f34', '#8cc860', '#3f6f2e'],
+    ground: ['#79a45b', '#5f8b4a', '#4a723f'],
+    blotches: ['#86ad63', '#6a9550', '#557f45', '#93b86c', '#4a6e3d'],
     pathEdge: '#6b4a2b',
     pathFill: '#c9a26a',
     pathLight: '#e2c38c',
@@ -40,8 +40,8 @@ const THEMES: Record<MapDef['theme'], Theme> = {
     light: 'rgba(255,236,170,0.22)',
   },
   canyon: {
-    ground: ['#d08a55', '#b0663c', '#8a4a2e'],
-    blotches: ['#dc9a62', '#c27744', '#a85a34', '#e3ad78', '#8f4f2f'],
+    ground: ['#c58a5e', '#a86a45', '#844d34'],
+    blotches: ['#cf9869', '#b47852', '#9c5f40', '#d8a87e', '#8a5236'],
     pathEdge: '#6e3b22',
     pathFill: '#e7c08a',
     pathLight: '#f3d7a8',
@@ -51,8 +51,8 @@ const THEMES: Record<MapDef['theme'], Theme> = {
     light: 'rgba(255,190,120,0.2)',
   },
   sky: {
-    ground: ['#7cc48a', '#5aa572', '#3f8a63'],
-    blotches: ['#8fd39a', '#68b47e', '#4d9a6c', '#a4e0ac', '#7fbfa8'],
+    ground: ['#86bf8f', '#64a278', '#4a8768'],
+    blotches: ['#97c99e', '#72ad84', '#58956f', '#a8d6ae', '#86b9a6'],
     pathEdge: '#5b5880',
     pathFill: '#d9d4ee',
     pathLight: '#f2efff',
@@ -368,7 +368,38 @@ export function paintMap(map: MapDef, scale: number): { canvas: HTMLCanvasElemen
     }
   }
 
-  // 7. luz ambiente e vinheta
+  // 7. foco no caminho: o terreno longe da trilha recua um tom, a trilha ganha luz
+  ctx.fillStyle = map.theme === 'canyon' ? 'rgba(40,14,8,0.16)' : map.theme === 'sky' ? 'rgba(20,24,50,0.12)' : 'rgba(10,22,16,0.17)';
+  if (map.theme === 'sky') {
+    for (const b of skyIslands(map, pathPts)) {
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y, b.r, b.r * 0.86, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else ctx.fillRect(-MARGIN_X, -MARGIN_Y, W, H);
+  ctx.save();
+  if (map.theme === 'sky') {
+    // no céu a luz da trilha fica só sobre as ilhas (sem névoa sobre o vazio)
+    ctx.beginPath();
+    for (const b of skyIslands(map, pathPts)) {
+      ctx.moveTo(b.x + b.r, b.y);
+      ctx.ellipse(b.x, b.y, b.r, b.r * 0.86, 0, 0, Math.PI * 2);
+    }
+    ctx.clip();
+  }
+  ctx.filter = map.theme === 'sky' ? 'blur(22px)' : 'blur(34px)';
+  ctx.globalCompositeOperation = 'soft-light';
+  ctx.strokeStyle = map.theme === 'sky' ? 'rgba(255,248,230,0.45)' : 'rgba(255,244,214,0.75)';
+  ctx.lineWidth = 230;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  for (const p of map.paths) {
+    strokePath(ctx, p.points);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 8. luz ambiente e vinheta
   const light = ctx.createRadialGradient(WORLD_W * 0.3, WORLD_H * 0.15, 40, WORLD_W * 0.3, WORLD_H * 0.15, WORLD_W * 0.9);
   light.addColorStop(0, theme.light);
   light.addColorStop(1, 'rgba(0,0,0,0)');
@@ -387,14 +418,14 @@ export function paintMap(map: MapDef, scale: number): { canvas: HTMLCanvasElemen
   while (scatter.length < treeTarget && tries++ < 3000) {
     const x = rng.range(-MARGIN_X + 30, WORLD_W + MARGIN_X - 30);
     const y = rng.range(-MARGIN_Y + 60, WORLD_H + MARGIN_Y - 10);
-    if (!isClear(map, x, y, 78, 72, pathPts) || inWater(map, x, y)) continue;
+    if (!isClear(map, x, y, 92, 76, pathPts) || inWater(map, x, y)) continue;
     if (map.theme === 'sky' && !isOnIsland(map, x, y, pathPts)) continue;
     if (scatter.some((s) => (s.x - x) ** 2 + (s.y - y) ** 2 < 42 * 42)) continue;
     const v = Math.floor(rng.next() * 3);
     let key: string;
     if (map.theme === 'canyon') key = rng.chance(0.5) ? 'deadTree' : `redRock-${v}`;
     else key = rng.chance(0.55) ? `pine-${map.theme}-${v}` : `round-${map.theme}-${v}`;
-    scatter.push({ key, x, y, scale: rng.range(0.75, 1.1), flip: rng.chance(0.5), sway: !key.includes('Rock') && !key.includes('dead') });
+    scatter.push({ key, x, y, scale: rng.range(0.62, 0.92), flip: rng.chance(0.5), sway: !key.includes('Rock') && !key.includes('dead') });
   }
   return { canvas, scatter };
 }

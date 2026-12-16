@@ -84,7 +84,7 @@ export function menuScene(): string {
     place('t-obe', () => towerSvg('obelisk', 3, 1), 180, 850, 1.2) +
     place('t-bal', () => towerSvg('ballista', 2, -1), 1440, 850, 1.25);
   const core = place('core-sky', () => D.coreShrine('sky'), 800, 860, 1.6);
-  const colossus = place('boss-v', () => enemySvg('voidColossus', 0), 800, 330, 1.25, 'class="rift-boss" opacity="0.55"');
+  const colossus = place('boss-v', () => enemySvg('voidColossus', 0), 800, 330, 1.25, 'class="rift-boss" opacity="0.3"');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
 <defs>
 <linearGradient id="msky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0820"/><stop offset="0.45" stop-color="#2a1a4a"/><stop offset="0.75" stop-color="#7a3d5c"/><stop offset="1" stop-color="#e0915a"/></linearGradient>
@@ -163,6 +163,13 @@ export function worldScene(): string {
   isl.forEach(([x, y, s], i) => (sky += place('wisl', D.floatIsland, x, y, s, `class="bob${i % 3 ? ' bob' + (i % 3 + 1) : ''}"`)));
   let clouds = '';
   for (let i = 0; i < 7; i++) clouds += place('wcloud', D.cloud, 1000 + r() * 600, 80 + r() * 500, 0.9 + r() * 0.8, 'class="drift" opacity="0.75"');
+  let seaWaves = '';
+  for (let i = 0; i < 70; i++) {
+    const x = r() * 1600;
+    const y = r() * 900;
+    const w = 14 + r() * 16;
+    seaWaves += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q${(w / 2).toFixed(0)} -7 ${w.toFixed(0)} 0 t${w.toFixed(0)} 0"/>`;
+  }
   const route = 'M300 640 C420 600 520 640 600 600 C700 550 740 520 820 500 C930 470 980 420 1060 380 C1140 340 1220 300 1310 270';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
 <defs>
@@ -171,9 +178,20 @@ export function worldScene(): string {
 <radialGradient id="wcanyon" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#c0673a"/><stop offset="0.8" stop-color="#7a3324"/><stop offset="1" stop-color="#7a3324" stop-opacity="0"/></radialGradient>
 <radialGradient id="wsky" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#bfe2ff"/><stop offset="0.7" stop-color="#6a8fd8"/><stop offset="1" stop-color="#3a3f8a" stop-opacity="0"/></radialGradient>
 <radialGradient id="wrift" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#e9d6ff"/><stop offset="0.35" stop-color="#9d63ff" stop-opacity="0.8"/><stop offset="1" stop-color="#3a1070" stop-opacity="0"/></radialGradient>
+<radialGradient id="wvig" cx="0.5" cy="0.5" r="0.75"><stop offset="0.55" stop-color="#05080e" stop-opacity="0"/><stop offset="1" stop-color="#05080e" stop-opacity="0.7"/></radialGradient>
 <filter id="wblur"><feGaussianBlur stdDeviation="18"/></filter>
 </defs>
 <rect width="1600" height="900" fill="url(#wsea)"/>
+<g stroke="#4f8aa3" stroke-width="1" opacity="0.18">${Array.from({ length: 17 }, (_, i) => `<path d="M${i * 100} 0 V900"/>`).join('')}${Array.from({ length: 10 }, (_, i) => `<path d="M0 ${i * 100} H1600"/>`).join('')}</g>
+<g fill="none" stroke="#8cc4d8" stroke-width="2" stroke-linecap="round" opacity="0.28">${seaWaves}</g>
+<g transform="translate(150 190)" opacity="0.75">
+<circle r="62" fill="none" stroke="#c9a85a" stroke-width="1.5" opacity="0.6"/>
+<circle r="50" fill="none" stroke="#c9a85a" stroke-width="1" stroke-dasharray="2 5" opacity="0.6"/>
+<path d="M0 -76 L9 -9 L0 0 L-9 -9 Z M0 76 L-9 9 L0 0 L9 9 Z" fill="#e8c25a" stroke="#3a2508" stroke-width="1.2"/>
+<path d="M-76 0 L-9 -9 L0 0 L-9 9 Z M76 0 L9 9 L0 0 L9 -9 Z" fill="#a37a24" stroke="#3a2508" stroke-width="1.2"/>
+<path d="M0 -76 L9 -9 L0 0 Z M0 76 L-9 9 L0 0 Z M-76 0 L-9 9 L0 0 Z M76 0 L9 -9 L0 0 Z" fill="#fff0b0" opacity="0.55"/>
+<text y="-84" text-anchor="middle" font-family="Cinzel, serif" font-weight="700" font-size="20" fill="#e8c25a">N</text>
+</g>
 <g transform="translate(${WT.x} ${WT.y}) scale(${WT.s})">
 <g opacity="0.25" stroke="#7fb3c8" stroke-width="2" fill="none">${Array.from({ length: 14 }, (_, i) => `<path d="M${-50 + i * 130} ${820 - (i % 3) * 20} q30 -10 60 0 t60 0"/>`).join('')}</g>
 <ellipse cx="300" cy="680" rx="360" ry="260" fill="url(#wforest)" filter="url(#wblur)"/>
@@ -192,5 +210,6 @@ ${sky}
 <path d="${route}" fill="none" stroke="#1a1210" stroke-width="10" stroke-linecap="round" opacity="0.5"/>
 <path d="${route}" fill="none" stroke="#f4e6c0" stroke-width="5" stroke-dasharray="2 16" stroke-linecap="round"/>
 </g>
+<rect width="1600" height="900" fill="url(#wvig)" pointer-events="none"/>
 </svg>`;
 }

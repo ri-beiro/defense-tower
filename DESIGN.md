@@ -61,3 +61,19 @@ Validado por um bot (`tests/bot.ts`) que joga partidas completas na simulação 
 - **Baixo**: catálogo de construção (custos, bloqueios, prévia de alcance) e painel da torre (atributos com comparação do próximo nível, prioridade de alvo, melhoria, especialização, venda, ponto de reunião).
 - **Esquerda**: habilidades com recarga radial.
 - Em celulares na horizontal o painel da torre vira coluna lateral para manter o mapa visível; áreas seguras (`env(safe-area-inset-*)`) respeitadas; nenhuma ação depende de *hover*.
+
+## Revisão de design v2 — princípios e onde foram aplicados
+
+Pesquisa (relatos de estúdios e guias de UI) resumida em seis regras; as pranchas
+"Pesquisa", "Interface v2" e "Antes e depois" no canvas do Claude Design mostram cada uma.
+
+| Princípio | Fonte | No jogo |
+|---|---|---|
+| Fundo recua, alvo avança | [Half Past Yellow — Tempest Tower](https://unity.com/blog/half-past-yellow-creating-enemy-visuals-tempest-tower) | Paleta do chão menos saturada; terreno longe da trilha escurecido; luz suave ao longo da trilha (`mapPainter.ts`, passo 7) |
+| Silhueta, depois valor | [Legibilidade em TF2 e Overwatch](https://medium.com/@xavierck/character-readability-in-team-fortress-2-and-overwatch-68c41d454465) | Inimigos ×1,16 com sombra de contato; torres ×1,08 (antes 0,95) |
+| Faixas de valor fixas | [PlaySide — Kill Knight](https://unity.com/blog/how-playside-studios-built-kill-knight-visual-identity) | Árvores de preenchimento tingidas um tom abaixo (`SCATTER_TINT`) e menores (0,62–0,92) |
+| Um painel primário | [Crítica de UI de fantasia (itch.io)](https://itch.io/post/16225455) | Moldura única com cantos dourados (`src/assets/ui/corner-*.svg`); cartas secundárias com borda fina |
+| Menos informação na tela | [7 erros de HUD](https://bootcamp.uxdesign.cc/7-obvious-beginner-mistakes-with-your-games-hud-from-a-ui-ux-art-director-d852e255184a) | Vidas/ouro/onda numa placa; vitória com 3 números principais e recompensas em cartas |
+| Alvos grandes, área segura | [Unity — UI mobile](https://blog.unity.com/en/games/mobile-ui-design-best-practices-part-1) | Medalhões de habilidade com aro dourado; resultado em duas colunas no celular, sem rolar |
+
+A camada "Sistema de UI v2" fica no fim de `src/styles/app.css` e sobrepõe a base.
