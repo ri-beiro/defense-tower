@@ -2,6 +2,7 @@ import { OUTLINE as O, lg, rg, svg, svgUrl } from './svg';
 import { towerSvg } from './towers';
 import { enemySvg } from './enemies';
 import type { EnemyId, TowerId } from '../../core/types';
+import { ART3D_KEYS, art3dUrl } from '../art3d';
 
 /** Ícones da interface — desenhados à mão em SVG, sem emojis. */
 const I = {
@@ -74,7 +75,8 @@ export function towerIconUrl(id: TowerId, tier = 0, spec = -1): string {
   const k = `t:${id}:${tier}:${spec}`;
   let u = cache.get(k);
   if (!u) {
-    u = svgUrl(towerSvg(id, tier, spec));
+    const key = `tower-${id}-${tier}-${spec}`;
+    u = ART3D_KEYS.has(key) ? art3dUrl(key) : svgUrl(towerSvg(id, tier, spec));
     cache.set(k, u);
   }
   return u;
@@ -84,7 +86,8 @@ export function enemyIconUrl(id: EnemyId): string {
   const k = `e:${id}`;
   let u = cache.get(k);
   if (!u) {
-    u = svgUrl(enemySvg(id, 0));
+    const key = `enemy-${id}-0`;
+    u = ART3D_KEYS.has(key) ? art3dUrl(key) : svgUrl(enemySvg(id, 0));
     cache.set(k, u);
   }
   return u;

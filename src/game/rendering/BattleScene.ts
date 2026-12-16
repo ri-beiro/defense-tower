@@ -4,11 +4,14 @@ import type { SimEvent } from '../core/events';
 import type { Enemy, EnemyId, Projectile, Soldier, Tower, TowerId } from '../core/types';
 import { WORLD_H, WORLD_W } from '../data/maps';
 import { audio, type Sfx } from '../audio/audio';
-import { ENEMY_ART, enemyKey, rasterScale, soldierKey, textureBank, towerKey, turretKey } from './textures';
+import { ANIM_FRAMES, ENEMY_ART, enemyKey, rasterScale, soldierKey, textureBank, towerKey, turretKey } from './textures';
+import { TOWER_TOP } from './art3d';
 import { TOWER_ANCHOR_Y, TOWER_H, towerHeadOffset } from './art/towers';
 import { MARGIN_X, MARGIN_Y, paintMap, type ScatterItem } from './mapPainter';
 
-const TOWER_SCALE = 1.08;
+const TOWER_SCALE = 1.3;
+/** torretas 3D acompanham a escala maior das torres */
+const TURRET_3D = 1.2;
 /** Inimigos um pouco maiores que a arte base: leitura clara contra o cenário. */
 const ENEMY_SCALE = 1.16;
 const SCATTER_TINT: Record<string, number> = { forest: 0xc9d2bf, canyon: 0xd8c6b8, sky: 0xd2d6e2 };
@@ -36,6 +39,8 @@ interface TowerView {
   head: number;
   disabledFx?: Phaser.GameObjects.Image;
   pips: Phaser.GameObjects.Graphics;
+  /** sombra de contato suave sob o modelo 3D */
+  shadow?: Phaser.GameObjects.Image;
   t: number;
   recoil: number;
 }
@@ -866,13 +871,15 @@ export class BattleScene extends Phaser.Scene {
       v = { base, key, turretKey: '', id: t.def.id, head: 0, pips: this.add.graphics().setDepth(t.y + 2), t: Math.random() * 10, recoil: 0 };
       this.towerViews.set(t.uid, v);
       this.slotImgs[t.slot]?.setVisible(false);
+      v.shadow = this.add.image(t.x + 6, t.y + 10, 'fx-soft').setTint(0x000000).setAlpha(0.5).setDepth(-250);
+      v.shadow.setScale(this.logicalScale('fx-soft') * 1.7, this.logicalScale('fx-soft') * 0.75);
     }
     v.key = key;
     v.base.setTexture(key).setScale(this.logicalScale(key) * TOWER_SCALE);
-    v.head = towerHeadOffset(t.def.id, t.tier) * TOWER_SCALE;
+    v.head = this.towerHead(t.def.id, key, t.tier) * TOWER_SCALE;
     if (this.textures.exists(tk)) {
       if (!v.turret) v.turret = this.add.image(t.x, t.y, tk);
-      v.turret.setTexture(tk).setScale(this.logicalScale(tk) * (t.def.id === 'archer' ? 1.04 : 0.93)).setDepth(t.y + 1);
+      v.turret.setTexture(tk).setScale(this.logicalScale(tk) * (t.def.id === 'archer' ? 1.04 : 0.93) * TURRET_3D).setDepth(t.y + 1);
       v.turretKey = tk;
     }
     // indicadores de nível
@@ -886,11 +893,20 @@ export class BattleScene extends Phaser.Scene {
     return v;
   }
 
+  /** Altura da "cabeça" (origem dos disparos/torreta): topo real do modelo 3D quando houver. */
+  private towerHead(id: Tower['def']['id'], key: string, tier: number): number {
+    const top = TOWER_TOP[key];
+    if (top === undefined) return towerHeadOffset(id, tier);
+    const k: Partial<Record<string, number>> = { archer: 0.86, bombard: 0.92, ballista: 0.97, barracks: 0.7 };
+    return top * (k[id] ?? 1);
+  }
+
   private destroyTowerView(v: TowerView) {
     v.base.destroy();
     v.turret?.destroy();
     v.disabledFx?.destroy();
     v.pips.destroy();
+    v.shadow?.destroy();
   }
 
   private soldierKind(s: Soldier): string {
@@ -956,7 +972,7 @@ export class BattleScene extends Phaser.Scene {
       const head = v.head;
       v.recoil = Math.max(0, v.recoil - dt * 6);
       const tr = v.turret;
-      const baseS = this.logicalScale(v.turretKey) * (t.def.id === 'archer' ? 1.04 : 0.93);
+      const baseS = this.logicalScale(v.turretKey) * (t.def.id === 'archer' ? 1.04 : 0.93) * TURRET_3D;
       switch (t.def.id) {
         case 'archer': {
           tr.setPosition(t.x, t.y - head + 10);
@@ -977,7 +993,7 @@ export class BattleScene extends Phaser.Scene {
         case 'arcane':
           tr.setPosition(t.x, t.y - head - 14 + Math.sin(v.t * 2.2) * 5);
           tr.setScale(baseS * (1 + v.recoil * 0.35));
-          tr.setRotation(v.t * 0.5);
+          tr.setRotation(Math.sin(v.t * 1.3) * 0.12);
           break;
         case 'tesla':
           tr.setPosition(t.x, t.y - head - 8);
@@ -985,18 +1001,16 @@ export class BattleScene extends Phaser.Scene {
           break;
         case 'frost':
           tr.setPosition(t.x, t.y - head - 16 + Math.sin(v.t * 1.6) * 4);
-          tr.setScale(baseS * Math.abs(Math.cos(v.t * 1.2)) * 0.9 + baseS * 0.15, baseS);
+          tr.setScale(baseS * (1 + v.recoil * 0.25));
+          tr.setRotation(Math.sin(v.t * 1.2) * 0.15);
           break;
         case 'obelisk':
-          tr.setPosition(t.x, t.y - head - 10);
-          tr.setRotation(v.t * 0.6);
-          tr.setScale(baseS * (1 + Math.sin(v.t * 2) * 0.06));
-          tr.setBlendMode(Phaser.BlendModes.ADD);
+          tr.setPosition(t.x, t.y - head - 12 + Math.sin(v.t * 1.8) * 4);
+          tr.setScale(baseS * (1 + Math.sin(v.t * 2) * 0.06 + v.recoil * 0.25));
           break;
         case 'druid':
-          tr.setPosition(t.x, t.y - head + 6 + Math.sin(v.t * 3) * 3);
-          tr.setScale(baseS * (0.8 + Math.sin(v.t * 4) * 0.15 + v.recoil * 0.4));
-          tr.setBlendMode(Phaser.BlendModes.ADD);
+          tr.setPosition(t.x, t.y - head - 12 + Math.sin(v.t * 3) * 3);
+          tr.setScale(baseS * (0.9 + Math.sin(v.t * 4) * 0.06 + v.recoil * 0.3));
           break;
       }
       tr.setDepth(t.y + 1);
@@ -1020,13 +1034,13 @@ export class BattleScene extends Phaser.Scene {
       const v = this.ensureEnemyView(e);
       const img = v.img;
       const moving = sim.enemySpeed(e) > 0;
-      v.animT += dt * (moving ? 1 : 0.15) * (e.def.speed > 60 ? 9 : 5.5);
-      const frame = Math.floor(v.animT) % 2;
+      v.animT += dt * (moving ? 1 : 0.15) * (e.def.speed > 60 ? 9 : 5.5) * (ANIM_FRAMES / 2);
+      const frame = Math.floor(v.animT) % ANIM_FRAMES;
       if (frame !== v.frame) {
         v.frame = frame;
         img.setTexture(enemyKey(e.def.id, frame));
       }
-      const bob = e.def.flying ? Math.sin(v.animT * 0.9) * 6 - 18 : moving ? -Math.abs(Math.sin(v.animT * Math.PI)) * 2.5 : 0;
+      const bob = e.def.flying ? Math.sin(v.animT * 0.45) * 6 - 18 : 0;
       img.setPosition(e.x, e.y + bob);
       v.shadow.setPosition(e.x, e.y + 2).setVisible(!e.burrowed);
       img.setFlipX(e.dirX < 0);
@@ -1104,8 +1118,8 @@ export class BattleScene extends Phaser.Scene {
       }
       const target = s.targetUid ? sim.enemies.find((e) => e.uid === s.targetUid) : undefined;
       const fighting = !!target && Math.hypot(target.x - s.x, target.y - s.y) < target.def.radius + 16;
-      v.t += dt * (fighting ? 6 : 5);
-      const f = Math.floor(v.t) % 2;
+      v.t += dt * (fighting ? 12 : 10);
+      const f = Math.floor(v.t) % ANIM_FRAMES;
       if (f !== v.frame || v.kind !== kind) {
         v.frame = f;
         v.kind = kind;

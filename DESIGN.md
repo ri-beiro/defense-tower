@@ -77,3 +77,15 @@ Pesquisa (relatos de estúdios e guias de UI) resumida em seis regras; as pranch
 | Alvos grandes, área segura | [Unity — UI mobile](https://blog.unity.com/en/games/mobile-ui-design-best-practices-part-1) | Medalhões de habilidade com aro dourado; resultado em duas colunas no celular, sem rolar |
 
 A camada "Sistema de UI v2" fica no fim de `src/styles/app.css` e sobrepõe a base.
+
+## Arte 3D texturizada (v3)
+
+Torres, torretas, criaturas, chefes e guardiões passaram a ser **modelos 3D low-poly texturizados** (packs CC0 da Quaternius), renderizados offline com three.js e usados como sprites:
+
+- **Mesma câmera para tudo**: ortográfica, 30–32° de elevação, luz-chave vinda da esquerda/alto e luz de recorte fria — o mundo inteiro parece iluminado pelo mesmo sol.
+- **Identidade por cor**: cada torre mantém a cor de marca (roxo arcano, gelo azul, verde druídico, dourado solar…) via recoloração de materiais; especializações trocam o acento, não a silhueta.
+- **Crescimento legível**: cada estágio é um modelo maior/mais elaborado (posto de madeira → torre de pedra → fortaleza com estandartes).
+- **Leitura sobre o mapa**: contorno escuro de 1 px lógico, sombra de contato suave desenhada no jogo e 4 quadros reais do ciclo de caminhada por criatura.
+- **Equipamento montado nos ossos**: elmos, escudos e espadas são presos aos ossos da cabeça e das mãos dos cavaleiros antes da renderização.
+
+Pipeline e instruções para regenerar: `tools/art3d/README.md`.

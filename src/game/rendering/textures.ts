@@ -1,14 +1,16 @@
 import type { EnemyId, TowerId } from '../core/types';
 import { ENEMIES } from '../data/enemies';
 import { TOWER_ORDER } from '../data/towers';
-import { ENEMY_ART, enemySvg } from './art/enemies';
+import { ENEMY_ART as SVG_ENEMY_ART, enemySvg, type EnemyArt } from './art/enemies';
+import { ANIM_FRAMES, ART3D_KEYS, ENEMY_BOX, art3dUrl } from './art3d';
 import * as D from './art/decor';
 import { svgUrl } from './art/svg';
 import { TOWER_H, TOWER_W, towerSvg, turretSvg } from './art/towers';
 
 /**
- * Banco de texturas: rasteriza a arte SVG original em canvases uma única vez por
- * sessão. A cena Phaser registra os canvases como texturas.
+ * Banco de texturas: carrega os sprites 3D pré-renderizados (modelos texturizados)
+ * e rasteriza a arte SVG restante em canvases uma única vez por sessão. A cena
+ * Phaser registra os canvases como texturas.
  */
 
 export interface TexEntry {
@@ -27,11 +29,31 @@ function parseSize(svgStr: string): { w: number; h: number } {
   return m ? { w: parseFloat(m[1]), h: parseFloat(m[2]) } : { w: 64, h: 64 };
 }
 
-async function rasterize(svgStr: string, scale: number): Promise<{ canvas: HTMLCanvasElement; w: number; h: number }> {
-  const { w, h } = parseSize(svgStr);
+/** Caixas lógicas dos inimigos: as dos sprites 3D quando existirem. */
+export const ENEMY_ART: Record<EnemyId, EnemyArt> = Object.fromEntries(
+  (Object.keys(SVG_ENEMY_ART) as EnemyId[]).map((id) => {
+    const b = ENEMY_BOX[id];
+    return [id, b ? { w: b[0], h: b[1], foot: b[2] } : SVG_ENEMY_ART[id]];
+  }),
+) as Record<EnemyId, EnemyArt>;
+
+/** Tamanho lógico de cada sprite 3D (deve bater com o enquadramento da renderização). */
+function art3dSize(key: string): { w: number; h: number } {
+  if (key.startsWith('tower-')) return { w: TOWER_W, h: TOWER_H };
+  if (key.startsWith('turret-bombard')) return { w: 80, h: 64 };
+  if (key.startsWith('turret-ballista')) return { w: 96, h: 64 };
+  if (key.startsWith('turret-')) return { w: 64, h: 64 };
+  if (key.startsWith('soldier-')) return { w: 48, h: 56 };
+  const a = ENEMY_ART[key.split('-')[1] as EnemyId];
+  return { w: a.w, h: a.h };
+}
+
+async function rasterize(src: string, scale: number): Promise<{ canvas: HTMLCanvasElement; w: number; h: number }> {
+  const is3d = ART3D_KEYS.has(src);
+  const { w, h } = is3d ? art3dSize(src) : parseSize(src);
   const img = new Image();
   img.decoding = 'async';
-  img.src = svgUrl(svgStr);
+  img.src = is3d ? art3dUrl(src) : svgUrl(src);
   try {
     await img.decode();
   } catch {
@@ -47,6 +69,7 @@ async function rasterize(svgStr: string, scale: number): Promise<{ canvas: HTMLC
   canvas.width = Math.max(1, Math.ceil(w * scale));
   canvas.height = Math.max(1, Math.ceil(h * scale));
   const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   return { canvas, w, h };
 }
@@ -60,20 +83,23 @@ type Job = [string, () => string];
 
 function jobs(): Job[] {
   const out: Job[] = [];
+  /** Usa o sprite 3D quando houver; senão, a arte SVG. */
+  const add = (key: string, svgFn: () => string) => out.push([key, ART3D_KEYS.has(key) ? () => key : svgFn]);
   const variants: [number, number][] = [[0, -1], [1, -1], [2, -1], [3, -1], [3, 0], [3, 1]];
   for (const id of TOWER_ORDER) {
     for (const [t, s] of variants) {
-      out.push([towerKey(id, t, s), () => towerSvg(id, t, s)]);
-      if (turretSvg(id, t, s)) out.push([turretKey(id, t, s), () => turretSvg(id, t, s)!]);
+      add(towerKey(id, t, s), () => towerSvg(id, t, s));
+      const tk = turretKey(id, t, s);
+      // torres 3D sem parte giratória própria (ex.: arqueiros) não recebem a torreta SVG
+      if (ART3D_KEYS.has(tk)) add(tk, () => '');
+      else if (!ART3D_KEYS.has(towerKey(id, t, s)) && turretSvg(id, t, s)) out.push([tk, () => turretSvg(id, t, s)!]);
     }
   }
   for (const id of Object.keys(ENEMIES) as EnemyId[]) {
-    out.push([enemyKey(id, 0), () => enemySvg(id, 0)]);
-    out.push([enemyKey(id, 1), () => enemySvg(id, 1)]);
+    for (let f = 0; f < ANIM_FRAMES; f++) add(enemyKey(id, f), () => enemySvg(id, f % 2));
   }
   for (const k of ['guard', 'wall', 'blade', 'knight'] as const) {
-    out.push([soldierKey(k, 0), () => D.soldierSvg(k, 0)]);
-    out.push([soldierKey(k, 1), () => D.soldierSvg(k, 1)]);
+    for (let f = 0; f < ANIM_FRAMES; f++) add(soldierKey(k, f), () => D.soldierSvg(k, f % 2));
   }
   for (const [k, s] of Object.entries(D.PROJECTILES)) out.push([`proj-${k}`, () => s]);
   out.push(['proj-arcane', () => D.orbSvg('#b48cff', 8)]);
@@ -152,4 +178,4 @@ export function rasterScale() {
   return bankScale || 1;
 }
 
-export { ENEMY_ART, TOWER_W, TOWER_H };
+export { TOWER_W, TOWER_H, ANIM_FRAMES };

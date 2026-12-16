@@ -2,6 +2,7 @@ import * as D from '../../game/rendering/art/decor';
 import { svgUrl } from '../../game/rendering/art/svg';
 import { towerSvg } from '../../game/rendering/art/towers';
 import { enemySvg } from '../../game/rendering/art/enemies';
+import { ART3D_KEYS, ENEMY_BOX, art3dUrl } from '../../game/rendering/art3d';
 
 /**
  * Cenas ilustradas da interface (menu e mapa-múndi) compostas com a mesma arte
@@ -21,6 +22,17 @@ function url(key: string, make: () => string) {
 function sizeOf(s: string) {
   const m = /width="([\d.]+)" height="([\d.]+)"/.exec(s);
   return m ? { w: parseFloat(m[1]), h: parseFloat(m[2]) } : { w: 64, h: 64 };
+}
+
+/** Posiciona um sprite 3D pré-renderizado pela âncora (x = centro, y = pé). */
+function place3d(key: string, w: number, h: number, foot: number, x: number, y: number, scale = 1, extra = '') {
+  return `<image href="${art3dUrl(key)}" x="${x - (w * scale) / 2}" y="${y - (h - foot) * scale}" width="${w * scale}" height="${h * scale}" ${extra}/>`;
+}
+
+/** Torre: sprite 3D quando existir, senão a arte vetorial. */
+function placeTower(id: Parameters<typeof towerSvg>[0], tier: number, spec: number, x: number, y: number, scale: number) {
+  const key = `tower-${id}-${tier}-${spec}`;
+  return ART3D_KEYS.has(key) ? place3d(key, 120, 160, 20, x, y, scale) : place(`t-${id}`, () => towerSvg(id, tier, spec), x, y, scale);
 }
 
 /** Posiciona um SVG pela base (x = centro, y = pé). */
@@ -79,12 +91,15 @@ export function menuScene(): string {
     place('isl', D.floatIsland, 1180, 420, 0.7, 'class="bob bob3"'),
   ].join('');
   const towers =
-    place('t-arc', () => towerSvg('arcane', 3, 0), 330, 800, 1.5) +
-    place('t-arch', () => towerSvg('archer', 3, -1), 1290, 805, 1.45) +
-    place('t-obe', () => towerSvg('obelisk', 3, 1), 180, 850, 1.2) +
-    place('t-bal', () => towerSvg('ballista', 2, -1), 1440, 850, 1.25);
+    placeTower('arcane', 3, 0, 330, 790, 1.6) +
+    placeTower('archer', 3, -1, 1290, 795, 1.55) +
+    placeTower('obelisk', 3, 1, 180, 840, 1.3) +
+    placeTower('ballista', 2, -1, 1440, 840, 1.35);
   const core = place('core-sky', () => D.coreShrine('sky'), 800, 860, 1.6);
-  const colossus = place('boss-v', () => enemySvg('voidColossus', 0), 800, 330, 1.25, 'class="rift-boss" opacity="0.3"');
+  const vb = ENEMY_BOX.voidColossus;
+  const colossus = ART3D_KEYS.has('enemy-voidColossus-0')
+    ? place3d('enemy-voidColossus-0', vb[0], vb[1], vb[2], 800, 360, 1.25, 'class="rift-boss" opacity="0.3"')
+    : place('boss-v', () => enemySvg('voidColossus', 0), 800, 330, 1.25, 'class="rift-boss" opacity="0.3"');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
 <defs>
 <linearGradient id="msky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0820"/><stop offset="0.45" stop-color="#2a1a4a"/><stop offset="0.75" stop-color="#7a3d5c"/><stop offset="1" stop-color="#e0915a"/></linearGradient>
