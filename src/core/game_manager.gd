@@ -106,12 +106,18 @@ func _go_race() -> void:
 
 
 func go_race_now() -> void:
+	LoadingScreen.open(get_tree(), "PREPARANDO A PISTA", 0.25)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().change_scene_to_file(RACE_SCENE)
 
 
 func back_to_menu(screen := "") -> void:
 	if screen != "":
 		return_screen = screen
+	LoadingScreen.open(get_tree(), "VOLTANDO AO HANGAR", 0.4)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().change_scene_to_file(MAIN_SCENE)
 
 

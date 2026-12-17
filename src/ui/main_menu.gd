@@ -20,6 +20,7 @@ const TITLES := {"garage": "HANGAR", "drivers": "PILOTOS", "leagues": "LIGAS", "
 var car: ShipVisual
 var turntable: Node3D
 var cam: Camera3D
+var holo: Node3D
 var cam_dist := 7.2
 var cam_target_dist := 7.2
 var yaw := 0.6
@@ -39,7 +40,13 @@ var _pinch0 := 0.0
 var _history: Array[String] = []
 
 
+static var _opened := false
+
+
 func _ready() -> void:
+	if not _opened:
+		_opened = true
+		LoadingScreen.open(get_tree(), "CARREGANDO", 0.6)
 	_build_showroom()
 	ui_layer = CanvasLayer.new()
 	add_child(ui_layer)
@@ -87,6 +94,7 @@ func _ready() -> void:
 	GameManager.return_screen = "home"
 	if Save.last_status == "backup":
 		_toast("Progresso recuperado do backup.", "warn")
+	LoadingScreen.close(get_tree())
 	QAAutoplay.attach_if_requested(self)
 
 
@@ -109,6 +117,8 @@ func _build_showroom() -> void:
 	car = ShipVisual.new()
 	turntable.add_child(car)
 	_refresh_car()
+	holo = _holo_platform()
+	turntable.add_child(holo)
 	cam = Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	cam.fov = 55.0
@@ -117,6 +127,49 @@ func _build_showroom() -> void:
 	cam.make_current()
 	yaw = 0.3
 	yaw_vel = 0.0
+
+
+## Plataforma holográfica do Hangar: anéis luminosos girando sob a nave.
+func _holo_platform() -> Node3D:
+	var root := Node3D.new()
+	root.visible = false
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.2, 0.85, 1.0, 0.85)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var radii := [1.7, 2.35, 3.1, 4.0]
+	for i in radii.size():
+		var ring := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		var r: float = radii[i]
+		var th := 0.05 if i % 2 == 0 else 0.03
+		tm.inner_radius = r - th
+		tm.outer_radius = r + th
+		tm.rings = 64
+		tm.ring_segments = 6
+		ring.mesh = tm
+		ring.material_override = mat
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring.position.y = 0.04 + 0.01 * i
+		ring.scale = Vector3(1.0, 0.3, 1.0)
+		root.add_child(ring)
+	var disc := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(9.5, 9.5)
+	disc.mesh = pm
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.albedo_texture = TrackBuilder.tex("glow")
+	dm.albedo_color = Color(0.1, 0.55, 1.0, 0.7)
+	disc.material_override = dm
+	disc.position.y = 0.03
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(disc)
+	return root
 
 
 func _refresh_car() -> void:
@@ -163,6 +216,10 @@ func _process(delta: float) -> void:
 	cam.global_position = xf * (focus + local)
 	cam.look_at(xf * focus, Vector3.UP)
 	car.animate(0.0, 0.0, 0.0, delta)
+	if holo.visible:
+		holo.rotation.y += delta * 0.25
+		for i in holo.get_child_count() - 1:
+			holo.get_child(i).rotation.y += delta * (0.6 if i % 2 == 0 else -0.45)
 
 
 ## Gestos no showroom (garagem): arrastar gira, pinça aproxima.
@@ -215,6 +272,7 @@ func _on_screen(name: String, a: Dictionary) -> void:
 	auto_spin = name == "garage"
 	set_camera_mode(name)
 	car.visible = name in ["home", "garage", "prerace"]
+	holo.visible = name == "garage"
 	backdrop.visible = not car.visible and name != "prerace"
 	topbar.visible = name != "prerace"
 	_build_topbar()

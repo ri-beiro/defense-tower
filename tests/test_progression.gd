@@ -94,6 +94,51 @@ func test_economy() -> void:
 	check(int(p.level) > lv0, "XP sobe nível do jogador")
 
 
+func test_draw_parts() -> void:
+	var p := _p()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	p.currencies.credits = 1000000
+	var base := Economy.draw_base(p)
+	var c0 := int(p.currencies.credits)
+	var cost := Economy.draw_cost(p)
+	var got := Economy.draw_part(p, rng)
+	check(not got.is_empty() and int(p.currencies.credits) == c0 - cost, "sorteio debita o custo")
+	check(int(got.level) >= base and int(got.level) <= base + 2, "nível sorteado entre base e base+2")
+	check(not PartInventory.find(p, int(got.uid)).is_empty(), "peça sorteada entra no inventário")
+	# odds somam 1 e melhoram com o nível do sorteio
+	var prev := 0.0
+	for dl in range(1, Economy.DRAW_MAX_LEVEL + 1):
+		var o := Economy.draw_odds(dl)
+		check(absf(o[0] + o[1] + o[2] - 1.0) < 0.0001, "chances somam 100%% (nv %d)" % dl)
+		check(o[1] + o[2] >= prev, "chances de nível alto não caem (nv %d)" % dl)
+		prev = o[1] + o[2]
+	# nível do sorteio sobe com a contagem
+	p.draw = {"level": 1, "count": 0}
+	var ups := 0
+	for i in Economy.draws_to_next(1):
+		if Economy.inv_full(p):
+			p.inv_slots = Economy.INV_MAX_SLOTS
+		if bool(Economy.draw_part(p, rng).get("level_up", false)):
+			ups += 1
+	check(ups == 1 and int(p.draw.level) == 2 and int(p.draw.count) == 0, "nível de sorteio sobe após %d sorteios" % Economy.draws_to_next(1))
+	# inventário cheio bloqueia o sorteio sem cobrar
+	p.inv_slots = Economy.INV_BASE_SLOTS
+	while not Economy.inv_full(p):
+		PartInventory.add_part(p, "hull", 1)
+	var c1 := int(p.currencies.credits)
+	check(Economy.draw_part(p, rng).is_empty() and int(p.currencies.credits) == c1, "inventário cheio: sem sorteio e sem cobrança")
+	p.currencies.materials = Economy.INV_EXPAND_COST
+	check(Economy.expand_inventory(p) and Economy.inv_slots(p) == Economy.INV_BASE_SLOTS + 5, "+5 vagas com materiais")
+	check(not Economy.expand_inventory(p), "sem materiais, sem vagas")
+	# sem créditos
+	p.currencies.credits = 0
+	check(Economy.draw_part(p, rng).is_empty(), "sem créditos, sem sorteio")
+	# bônus das etiquetas do Hangar cresce com o nível
+	for c in ShipStats.CATS:
+		check(ShipStats.part_bonus(c, 1) > 0.0 and ShipStats.part_bonus(c, 13) > ShipStats.part_bonus(c, 7), "bônus de %s cresce com o nível" % c)
+
+
 func test_leagues() -> void:
 	var p := _p()
 	check(LeagueSystem.is_unlocked(p, 1) and not LeagueSystem.is_unlocked(p, 2), "só a etapa 1 liberada")

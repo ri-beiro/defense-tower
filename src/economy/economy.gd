@@ -10,6 +10,10 @@ const COLORS := {"credits": Color("ffc83d"), "fragments": Color("4fc3f7"), "mate
 const POS_MULT: Array[float] = [1.0, 0.8, 0.68, 0.58, 0.5, 0.44, 0.38, 0.33, 0.3, 0.28, 0.26, 0.24, 0.22, 0.21, 0.2, 0.2]
 const CRATE_COST := 25
 const COND_RECOVER_COST := 400
+const DRAW_MAX_LEVEL := 10
+const INV_BASE_SLOTS := 20
+const INV_MAX_SLOTS := 40
+const INV_EXPAND_COST := 20  ## materiais por +5 vagas
 
 
 static func can_afford(p: Dictionary, cost: Dictionary) -> bool:
@@ -78,6 +82,78 @@ static func buy_part(p: Dictionary, cat: String, level: int) -> int:
 	if level > shop_level(p) or not spend(p, {"credits": part_price(level)}):
 		return -1
 	return PartInventory.add_part(p, cat, level)
+
+
+# ───────────── sorteio de peças (Hangar) ─────────────
+
+## Sorteios necessários para sair do nível `lv` do sorteio.
+static func draws_to_next(lv: int) -> int:
+	return 4 * lv + 2
+
+
+## Chances de o sorteio vir no nível base, base+1 e base+2, conforme o nível do sorteio.
+static func draw_odds(draw_level: int) -> Array[float]:
+	var l := clampi(draw_level, 1, DRAW_MAX_LEVEL)
+	var p1 := minf(0.06 * l, 0.45)
+	var p2 := clampf(0.015 * (l - 3), 0.0, 0.1)
+	return [1.0 - p1 - p2, p1, p2]
+
+
+## Nível base das peças sorteadas (o mesmo da Oficina).
+static func draw_base(p: Dictionary) -> int:
+	return shop_level(p)
+
+
+static func draw_cost(p: Dictionary) -> int:
+	return part_price(draw_base(p))
+
+
+## Peças fora do equipamento (ocupam vagas do inventário).
+static func inv_count(p: Dictionary) -> int:
+	return p.parts.size() - p.equipped.size()
+
+
+static func inv_slots(p: Dictionary) -> int:
+	return clampi(int(p.get("inv_slots", INV_BASE_SLOTS)), INV_BASE_SLOTS, INV_MAX_SLOTS)
+
+
+static func inv_full(p: Dictionary) -> bool:
+	return inv_count(p) >= inv_slots(p)
+
+
+static func expand_inventory(p: Dictionary) -> bool:
+	if inv_slots(p) >= INV_MAX_SLOTS or not spend(p, {"materials": INV_EXPAND_COST}):
+		return false
+	p.inv_slots = inv_slots(p) + 5
+	return true
+
+
+## Sorteia uma peça (categoria aleatória). Retorna {} se faltar crédito ou vaga; senão
+## {uid, cat, level, level_up, draw_level}.
+static func draw_part(p: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
+	if inv_full(p):
+		return {}
+	if not spend(p, {"credits": draw_cost(p)}):
+		return {}
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	var d: Dictionary = p.get("draw", {"level": 1, "count": 0})
+	var dl := clampi(int(d.get("level", 1)), 1, DRAW_MAX_LEVEL)
+	var odds := draw_odds(dl)
+	var roll := rng.randf()
+	var bonus := 0 if roll < odds[0] else (1 if roll < odds[0] + odds[1] else 2)
+	var lv := mini(draw_base(p) + bonus, ShipStats.MAX_LEVEL - 1)
+	var cat: String = ShipStats.CATS[rng.randi() % ShipStats.CATS.size()]
+	var uid := PartInventory.add_part(p, cat, lv)
+	var up := false
+	var cnt := int(d.get("count", 0)) + 1
+	if dl < DRAW_MAX_LEVEL and cnt >= draws_to_next(dl):
+		dl += 1
+		cnt = 0
+		up = true
+	p.draw = {"level": dl, "count": cnt}
+	return {"uid": uid, "cat": cat, "level": lv, "level_up": up, "draw_level": dl}
 
 
 static func open_crate(p: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:

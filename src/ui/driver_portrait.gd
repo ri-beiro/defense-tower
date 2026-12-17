@@ -34,7 +34,16 @@ func _draw() -> void:
 	var c := Vector2(s.x * 0.5, s.y * 0.56)
 	var rad := minf(s.x, s.y) * 0.34
 	# ombros / macacão
-	draw_circle(Vector2(c.x, s.y + rad * 0.55), rad * 1.25, team)
+	# (recortado na moldura: nada desenhado fora do retângulo)
+	var sc := Vector2(c.x, s.y + rad * 0.55)
+	var body := PackedVector2Array()
+	for i in 33:
+		var a := PI + PI * float(i) / 32.0
+		var pt := sc + Vector2.from_angle(a) * rad * 1.25
+		body.append(Vector2(clampf(pt.x, 4.0, s.x - 4.0), minf(pt.y, s.y - 4.0)))
+	body.append(Vector2(clampf(sc.x + rad * 1.25, 4.0, s.x - 4.0), s.y - 4.0))
+	body.append(Vector2(clampf(sc.x - rad * 1.25, 4.0, s.x - 4.0), s.y - 4.0))
+	draw_colored_polygon(body, team)
 	draw_rect(Rect2(c.x - rad * 0.32, s.y - rad * 0.62, rad * 0.64, rad * 0.25), nation)
 	# capacete
 	draw_circle(c, rad, helmet)

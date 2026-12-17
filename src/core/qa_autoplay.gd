@@ -54,6 +54,26 @@ func _process(delta: float) -> void:
 	var a := args()
 	if a.has("finish") and t >= float(a.finish) and scene.has_method("_finish") and not bool(scene.get("_done")):
 		scene.call("_finish")
+	if a.has("rewards") and t >= float(a.rewards) and not has_meta("rew"):
+		var hud = scene.get("hud")
+		if hud != null and not hud.last_summary.is_empty():
+			set_meta("rew", true)
+			hud._rewards_page(hud.last_summary)
+	# --qa-call=metodo[:metodo2]: chama métodos da tela atual (verificação de pop-ups)
+	if a.has("call") and t >= 0.8 and not has_meta("called"):
+		set_meta("called", true)
+		var cur = scene.get("current")
+		if cur != null:
+			for m in String(a.call).split(":"):
+				if m == "select_first":
+					var parts: Array = cur.call("_inv_parts")
+					if not parts.is_empty():
+						cur.set("selected", int(parts[0].uid))
+						cur.call("refresh")
+				elif m == "levelup":
+					cur.call("_draw_level_up", 3)
+				elif cur.has_method(m):
+					cur.call(m)
 	if shot_i < times.size() and t >= times[shot_i]:
 		var img := get_viewport().get_texture().get_image()
 		var name := "%s/%s_%02d.png" % [out_dir, String(args().get("screen", scene.name)).to_lower(), shot_i]
@@ -76,7 +96,10 @@ func _autoplay() -> void:
 		sim.set_hold(sim.player.charge < 0.8)
 	elif sim.phase == RaceSim.Phase.GATE and t > 0.0:
 		# deixa a tela de cartas visível por um instante antes de escolher
-		if fmod(t, 3.0) > 1.5:
+		if not has_meta("gate_t"):
+			set_meta("gate_t", t)
+		if t - float(get_meta("gate_t")) > float(args().get("cardhold", 1.2)):
+			remove_meta("gate_t")
 			scene.hud._pick(0)
 	elif sim.phase == RaceSim.Phase.RUNNING and sim.player.ai == null:
 		sim.player.ai = AIBrain.from_driver(DataDB.driver(sim.player.driver_id), 5)

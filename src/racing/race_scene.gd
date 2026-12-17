@@ -11,6 +11,7 @@ var cars: Array[ShipVisual] = []
 var prev_state: Array[Vector2] = []    # (dist, x) antes do último passo
 var cam: ChaseCamera
 var hud: RaceHUD
+var _hero_shot = null
 var vfx: RaceVFX
 var engine: AudioStreamPlayer
 var engine_others: AudioStreamPlayer
@@ -75,6 +76,11 @@ func _ready() -> void:
 	add_child(layer)
 	hud = RaceHUD.new()
 	layer.add_child(hud)
+	if QAAutoplay.args().has("nohud"):
+		layer.visible = false
+	if QAAutoplay.args().has("hero"):
+		var hv := String(QAAutoplay.args().hero).split(",")
+		_hero_shot = Vector3(float(hv[0]), float(hv[1]), float(hv[2]))
 	hud.lane.connect(_on_lane)
 	hud.hold.connect(func(on: bool): sim.set_hold(on))
 	hud.card_picked.connect(_on_card)
@@ -98,6 +104,7 @@ func _ready() -> void:
 	cam.snap()
 	cam.follow(0.016)
 	builder.set_start_lights(0)
+	LoadingScreen.close(get_tree())
 	QAAutoplay.attach_if_requested(self)
 
 
@@ -269,7 +276,7 @@ func _handle_events() -> void:
 				Audio.play("overheat", -4.0)
 				cam.shake(0.6)
 			"overtake":
-				hud.message("ULTRAPASSAGEM!  P%d" % int(e.pos), UI.GREEN, 40)
+				hud.message("Ultrapassagem!  P%d" % int(e.pos), UI.GREEN, 36)
 				Audio.play("overtake", -3.0)
 				cam.kick(1.0)
 			"overtaken":
@@ -364,6 +371,18 @@ func _process(delta: float) -> void:
 		boosting = boosting or p.launch_q > 0.8
 	cam.boost = lerpf(cam.boost, 1.0 if boosting else 0.0, minf(1.0, delta * 5.0))
 	cam.follow(delta)
+	if _hero_shot:
+		# QA (--qa-hero): câmera de "pôster" na frente da nave do jogador, olhando para trás
+		var o: Vector3 = _hero_shot
+		cam.global_position = cam_xf * o
+		cam.look_at(cam_xf * Vector3(0.4, 1.0, -signf(o.z) * 2.0), cam_xf.basis.y)
+		cam.fov = 34.0
+	# naves rivais coladas na câmera (ultrapassando por trás) cobririam a tela: esconde
+	var cpos := cam.global_position
+	for i in cars.size():
+		if i != p.idx:
+			var near := cars[i].global_position.distance_to(cpos) < 6.5 and sim.racers[i].dist < p.dist - 0.5
+			cars[i].visible = not near or _hero_shot != null
 	pc.boost = lerpf(pc.boost, 1.0 if boosting and sim.phase == RaceSim.Phase.RUNNING else 0.0, minf(1.0, delta * 6.0))
 	bubble.visible = p.shields() > 0
 	if vfx.speed_lines:
@@ -373,7 +392,7 @@ func _process(delta: float) -> void:
 		var tg: Node3D = tags[i]
 		if tg:
 			var dd: float = sim.racers[i].dist - p.dist
-			tg.visible = dd > 1.5 and dd < 80.0 and sim.phase != RaceSim.Phase.FINISHED
+			tg.visible = dd > 1.5 and dd < 80.0 and sim.phase != RaceSim.Phase.FINISHED and _hero_shot == null
 	# áudio do propulsor
 	if sim.phase == RaceSim.Phase.COUNTDOWN:
 		engine.pitch_scale = 0.8 + p.charge * 1.4

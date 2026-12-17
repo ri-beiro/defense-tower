@@ -27,6 +27,8 @@ static func create(now: int) -> Dictionary:
 			"collisions": 0, "clean_races": 0, "distance_km": 0.0, "gp_wins": 0, "best_lap": {}},
 		"race_history": [],
 		"shop": {"day": "", "offers": []},
+		"draw": {"level": 1, "count": 0},
+		"inv_slots": 20,
 		"tutorial_done": false,
 	}
 	for d in DataDB.drivers():

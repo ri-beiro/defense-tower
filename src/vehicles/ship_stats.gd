@@ -13,6 +13,8 @@ const STAT_NAMES := {"top": "Velocidade", "accel": "Aceleração", "grip": "Curv
 
 
 static func points(level: int) -> float:
+	if level <= 0:
+		return 0.0  # só para comparação (peça ausente) nas etiquetas do Hangar
 	return 10.0 + 7.0 * float(clampi(level, 1, MAX_LEVEL) - 1)
 
 
@@ -66,3 +68,31 @@ static func physics(levels: Dictionary, drv: Dictionary = {}) -> Dictionary:
 	var energy: float = 1.0 + s.downforce / 1000.0  # reator: potência da largada turbo (1.01..1.094)
 	return {"v_top": v_top, "accel": accel, "grip": grip, "lane_time": lane_time, "col_loss": col_loss,
 		"debuff_res": debuff_res, "energy": energy, "durability": s.durability}
+
+
+## Efeito principal de uma peça sobre a nave (em %), comparado à nave sem essa peça
+## (demais peças no nível 1). Usado nas etiquetas do Hangar.
+const BONUS_NAMES := {"thruster": "Velocidade", "hull": "Impacto", "wings": "Curvas", "shield": "Defesa", "reactor": "Largada"}
+
+
+static func part_bonus(cat: String, level: int) -> float:
+	var base := {}
+	for c in CATS:
+		base[c] = 1
+	var lv := base.duplicate()
+	lv[cat] = level
+	var none := base.duplicate()
+	none[cat] = 0
+	var a := physics(none)
+	var b := physics(lv)
+	match cat:
+		"thruster":
+			return (b.v_top / a.v_top - 1.0) * 100.0
+		"hull":
+			return (1.0 - b.col_loss / a.col_loss) * 100.0
+		"wings":
+			return (b.grip / a.grip - 1.0) * 100.0
+		"shield":
+			return (b.debuff_res - a.debuff_res) * 100.0
+		_:
+			return (b.energy / a.energy - 1.0) * 100.0

@@ -73,6 +73,24 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   Garagem → Hangar. Ícone e cartões de setor novos. Som do propulsor sintetizado de novo.
 - O id do pacote Android foi mantido para a atualização instalar por cima e migrar o progresso.
 
+## Revisão 4 — telas no estilo das novas referências
+
+- **Hangar**: nave numa plataforma holográfica, 5 etiquetas das peças equipadas (nível + efeito real em %,
+  calculado por `ShipStats.part_bonus`) ligadas à nave por linhas; inventário em grade (20 vagas, +5 por
+  20 materiais, até 40) com selo ↑ quando a peça é melhor ou pode fundir; fundir tocando em duas peças
+  iguais, arrastando uma sobre a outra ou com "Fundir tudo"; equipar tocando na etiqueta ou arrastando;
+  **Sortear peça** (créditos, categoria aleatória, nível base = nível da Oficina com chance de +1/+2 que
+  cresce com o *nível de sorteio* 1–10), pop-up de probabilidades e de novo nível de sorteio; caixa de
+  fragmentos mantida.
+- **Cartas**: 3 cartas verticais lado a lado sobre a corrida pausada (selo raridade · categoria, ícone,
+  nome, descrição, duração e barrinhas do progresso de sinergia da categoria).
+- **Resultado em 2 telas**: classificação com pódio (retratos, coroa, blocos 1-2-3, confete) e lista
+  com diferenças; depois recompensas em cartões (créditos, fragmentos, materiais, XP, maestria, passe,
+  peça nova).
+- **Tela de carregamento** com arte do jogo (abertura do app e trocas menu ↔ corrida) e splash nativo.
+- Corrida: naves rivais que passam colado na câmera somem por um instante (não cobrem a tela); mensagens
+  viraram "pílulas" discretas (no máximo 2) e a classificação some durante a escolha de cartas.
+
 ## Sistemas (resumo de regras)
 
 - **Corrida**: simulação fixa a 60 Hz separada da renderização (interpolação). 3 faixas de 3,5 m; troca suave com tempo
@@ -91,7 +109,8 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Peças**: 5 categorias × níveis 1–13; merge só de mesma categoria e nível; visual muda nos níveis 3, 6, 9 e 12.
 - **Pilotos**: 16 originais, 5 raridades, 4 atributos, habilidade, 2 cartas favoritas, maestria 1–10 (XP por corrida + materiais),
   condição (−6%/corrida, +15%/hora; penalidade pequena só abaixo de 50%).
-- **Economia**: créditos, fragmentos (caixas de peça), materiais (maestria), tokens (recrutar). Recompensas por posição; sem compras.
+- **Economia**: créditos (sorteio de peças), fragmentos (caixas de peça), materiais (maestria e vagas do inventário), tokens (recrutar).
+  Recompensas por posição; sem compras com dinheiro real nem anúncios.
 - **Save**: `user://apexrush_profile.save` + `.bak`; envelope com assinatura e SHA-256; escrita atômica (tmp → verificação → rename);
   carrega principal → backup → perfil novo; migração por versão; autosave 1,5 s após mudanças e ao pausar/fechar o app.
 
@@ -104,6 +123,9 @@ save/load, save corrompido → backup, migração, GP completo, passe, missões 
 taxa de vitória por etapa.
 
 QA visual: `-- --qa-shots=<dir> --qa-times=1,4 --qa-quit=6 [--qa-screen=garage]` tira capturas e pilota a nave sozinha (`--qa-circuit=<id>` escolhe o setor).
+Extras: `--qa-cardhold=<s>` segura a tela de cartas, `--qa-finish=<s>` + `--qa-rewards=<s>` mostram as duas telas de resultado,
+`--qa-call=select_first|_do_draw|_odds_modal|levelup` abre pop-ups do Hangar, `--qa-nohud --qa-hero=x,y,z` faz a câmera de pôster
+usada na arte de carregamento (`tools/textures/gen_splash.py`).
 
 ## Assets provisórios (registrados)
 

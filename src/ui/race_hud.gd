@@ -34,6 +34,8 @@ var turbo_bar: TurboBar
 var hint_lbl: Label
 var lane_hint: Label
 var card_layer: Control
+var standings_panel: Control
+var last_summary: Dictionary = {}
 var pause_layer: Control
 var result_layer: Control
 var minimap: RaceMinimap
@@ -55,7 +57,7 @@ func _ready() -> void:
 	_build_bottom()
 	_build_count()
 	feed = UI.vbox(6)
-	UI.place(feed, Vector2(0.5, 0.5), Vector2(-300, -120), Vector2(600, 260))
+	UI.place(feed, Vector2(0.5, 0.5), Vector2(-300, -250), Vector2(600, 120))
 	feed.alignment = BoxContainer.ALIGNMENT_BEGIN
 	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(feed)
@@ -105,6 +107,7 @@ func _build_top() -> void:
 	add_child(lp)
 	# classificação ao vivo
 	var sp := _navy_panel(0, 16)
+	standings_panel = sp
 	UI.place(sp, Vector2(0, 0), Vector2(18, 250), Vector2(300, 0))
 	var sv := UI.vbox(0)
 	sv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -470,19 +473,30 @@ func _punch(c: Control) -> void:
 
 
 func message(text: String, col := UI.TEXT, size := 34) -> void:
-	var l := _shadow(UI.label(text, size, col, "Black", HORIZONTAL_ALIGNMENT_CENTER))
-	l.custom_minimum_size = Vector2(600, 0)
+	# uma "pílula" por vez (no máximo 2 empilhadas), sem poluir a pista
+	var pill := PanelContainer.new()
+	var st := UI.box(Color(0.03, 0.05, 0.13, 0.78), 22, Color(col.r, col.g, col.b, 0.75), 2, 0)
+	st.content_margin_left = 22
+	st.content_margin_right = 22
+	st.content_margin_top = 4
+	st.content_margin_bottom = 6
+	pill.add_theme_stylebox_override("panel", st)
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := UI.label(text, clampi(int(size * 0.72), 20, 30), col, "Black", HORIZONTAL_ALIGNMENT_CENTER)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	feed.add_child(l)
-	if feed.get_child_count() > 4:
-		feed.get_child(0).queue_free()
-	l.pivot_offset = Vector2(300, 20)
-	l.scale = Vector2(0.6, 0.6)
-	var tw := l.create_tween()
-	tw.tween_property(l, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(1.4)
-	tw.tween_property(l, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(l.queue_free)
+	pill.add_child(l)
+	feed.add_child(pill)
+	while feed.get_child_count() > 2:
+		var old := feed.get_child(0)
+		feed.remove_child(old)
+		old.queue_free()
+	pill.modulate.a = 0.0
+	var tw := pill.create_tween()
+	tw.tween_property(pill, "modulate:a", 1.0, 0.12)
+	tw.tween_interval(1.3)
+	tw.tween_property(pill, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(pill.queue_free)
 
 
 # ───────────────────────── cartas ─────────────────────────
@@ -494,87 +508,156 @@ func show_cards(ids: Array, gate_idx: int, total: int) -> void:
 	card_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	card_layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(card_layer)
-	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.02, 0.04, 0.72)
+	if standings_panel:
+		standings_panel.visible = false
+	for m in feed.get_children():
+		m.queue_free()
+	# escurece só a faixa das cartas: a corrida continua visível (pausada) atrás
+	var dim := TextureRect.new()
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.25, 0.75, 1.0])
+	grad.colors = PackedColorArray([Color(0.01, 0.02, 0.06, 0.0), Color(0.01, 0.02, 0.06, 0.62), Color(0.01, 0.02, 0.06, 0.62), Color(0.01, 0.02, 0.06, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0.5, 0.0)
+	gt.fill_to = Vector2(0.5, 1.0)
+	gt.width = 4
+	gt.height = 128
+	dim.texture = gt
+	dim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dim.stretch_mode = TextureRect.STRETCH_SCALE
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.offset_top = 330
+	dim.offset_bottom = -170
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_layer.add_child(dim)
-	var v := UI.vbox(18)
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 30
-	v.offset_right = -30
-	v.offset_top = 200
-	v.offset_bottom = -80
-	card_layer.add_child(v)
-	v.add_child(UI.label("PORTÃO DE HABILIDADE %d/%d" % [gate_idx, total], 26, UI.CYAN, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(UI.label("ESCOLHA UMA CARTA", 52, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
-	if sim and sim.player:
-		var syn := sim.player.categories
-		var parts: Array[String] = []
-		for cat in syn:
-			parts.append("%s ×%d" % [CardSystem.CATEGORY_NAMES[cat], int(syn[cat])])
-		if not parts.is_empty():
-			v.add_child(UI.label("Usadas: " + "  ·  ".join(parts), 22, UI.MUTED, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
-	for i in ids.size():
-		var card := _card_widget(ids[i], i)
-		v.add_child(card)
+	var n := ids.size()
+	var cols := 3 if n <= 3 else 2
+	var cw := 216.0 if cols == 3 else 300.0
+	var ch := 430.0 if n <= 3 else 300.0
+	var top := 520.0 if n <= 3 else 440.0
+	var head := UI.hbox(8)
+	UI.place(head, Vector2(0, 0), Vector2(26, top - 56), Vector2(668, 44))
+	head.add_child(_shadow(UI.label("Escolha uma carta de habilidade", 28, Color.WHITE, "Bold")))
+	head.add_child(UI.spacer())
+	head.add_child(_shadow(UI.label("PORTÃO %d/%d · PAUSADO" % [gate_idx, total], 20, UI.CYAN, "Black")))
+	card_layer.add_child(head)
+	var grid := GridContainer.new()
+	grid.columns = cols
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	var gw := cols * cw + (cols - 1) * 12
+	UI.place(grid, Vector2(0.5, 0), Vector2(-gw * 0.5, top), Vector2(gw, 0))
+	card_layer.add_child(grid)
+	for i in n:
+		var card := _card_widget(ids[i], i, Vector2(cw, ch))
+		grid.add_child(card)
 		card.modulate.a = 0.0
-		var tw := card.create_tween()
-		tw.tween_interval(0.06 * i)
-		tw.tween_property(card, "modulate:a", 1.0, 0.2)
-	if ids.size() <= 3:
-		v.add_child(UI.label("Dica: combine 2 cartas da mesma categoria para ativar uma sinergia.", 21, UI.MUTED, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
+		card.pivot_offset = Vector2(cw, ch) * 0.5
+		card.scale = Vector2(0.7, 0.7)
+		var tw := card.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(card, "modulate:a", 1.0, 0.18).set_delay(0.07 * i)
+		tw.tween_property(card, "scale", Vector2.ONE, 0.32).set_delay(0.07 * i)
+	var tip := _shadow(UI.label("2 cartas da mesma categoria ativam uma sinergia", 20, UI.MUTED, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
+	UI.place(tip, Vector2(0, 0), Vector2(0, top + (ch if n <= 3 else ch * 2 + 12) + 14), Vector2(720, 30))
+	card_layer.add_child(tip)
 
 
-func _card_widget(id: String, i: int) -> Control:
+func _card_value(c: Dictionary) -> String:
+	var d := int(c.duration)
+	if String(c.mech).begins_with("atk_"):
+		return "Ataque · %d s" % d if d > 0 else "Ataque"
+	if d < 0:
+		return "Até o fim da corrida"
+	if d == 0:
+		return "Instantânea"
+	return "Dura %d s" % d
+
+
+func _card_widget(id: String, i: int, sz: Vector2) -> Control:
 	var c := DataDB.card(id)
 	var col: Color = CardSystem.CATEGORY_COLORS.get(c.category, Color.WHITE)
 	var rcol: Color = CardSystem.RARITY_COLORS.get(c.rarity, Color.WHITE)
+	var is_drv: bool = sim != null and sim.player != null and sim.player.drv.get("cards", []).has(id)
 	var btn := Button.new()
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.custom_minimum_size = Vector2(0, 176)
-	var st := UI.box(Color("15161b"), 18, col, 3, 16)
-	st.border_width_left = 12
+	btn.custom_minimum_size = sz
+	var bg := Color("141a2e").lerp(rcol, 0.12)
+	var st := UI.box(bg, 20, rcol, 3, 0)
+	st.shadow_color = Color(rcol.r, rcol.g, rcol.b, 0.45)
+	st.shadow_size = 10
 	btn.add_theme_stylebox_override("normal", st)
 	var hv := st.duplicate()
-	hv.bg_color = Color("1f2128")
+	hv.bg_color = bg.lightened(0.08)
 	btn.add_theme_stylebox_override("hover", hv)
 	btn.add_theme_stylebox_override("pressed", hv)
-	var h := UI.hbox(18)
-	h.set_anchors_preset(Control.PRESET_FULL_RECT)
-	h.offset_left = 30
-	h.offset_right = -20
-	h.offset_top = 14
-	h.offset_bottom = -14
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(h)
-	var icon_bg := PanelContainer.new()
-	icon_bg.add_theme_stylebox_override("panel", UI.box(col.darkened(0.6), 16, col, 2, 0))
-	icon_bg.custom_minimum_size = Vector2(120, 120)
-	icon_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icon_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := UI.vbox(6)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 12
+	v.offset_right = -12
+	v.offset_top = 12
+	v.offset_bottom = -12
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(v)
+	# selo de raridade/categoria
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", UI.box(rcol, 14, Color(0, 0, 0, 0), 0, 4))
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pl := UI.label("%s · %s" % [CardSystem.RARITY_NAMES[c.rarity], CardSystem.CATEGORY_NAMES[c.category]], 17 if sz.x < 250 else 19, UI.INK if c.rarity in ["comum", "lendario"] else Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+	pl.clip_text = true
+	pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(pl)
+	v.add_child(pill)
+	var isz := 104.0 if sz.y > 380 else 72.0
+	var halo := PanelContainer.new()
+	var hs := UI.box(col.darkened(0.55), int(isz * 0.62), col.lightened(0.1), 3, 6)
+	hs.shadow_color = Color(col.r, col.g, col.b, 0.55)
+	hs.shadow_size = 14
+	halo.add_theme_stylebox_override("panel", hs)
+	halo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ic := CardIcon.new()
 	ic.icon = c.icon
-	ic.color = col.lightened(0.2)
-	ic.custom_minimum_size = Vector2(110, 110)
+	ic.color = col.lightened(0.45)
+	ic.custom_minimum_size = Vector2(isz, isz)
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_bg.add_child(ic)
-	h.add_child(icon_bg)
-	var tv := UI.vbox(2)
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(tv)
-	var head := UI.hbox(10)
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(UI.label(String(c.name).to_upper(), 32, Color.WHITE, "Black"))
-	tv.add_child(head)
-	var tags := UI.label("%s  ·  %s" % [CardSystem.CATEGORY_NAMES[c.category].to_upper(), CardSystem.RARITY_NAMES[c.rarity].to_upper()], 20, rcol, "Bold")
-	tv.add_child(tags)
-	var d := UI.label(c.desc, 22, UI.METAL, "SemiBold")
+	halo.add_child(ic)
+	v.add_child(halo)
+	var nm := UI.label(String(c.name), 25 if sz.x < 250 else 28, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+	nm.add_theme_constant_override("line_spacing", -8)
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(nm)
+	var d := UI.label(String(c.desc), 18, UI.METAL, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER)
+	d.add_theme_constant_override("line_spacing", -5)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.custom_minimum_size = Vector2(420, 0)
-	tv.add_child(d)
-	if sim and sim.player and sim.player.drv.get("cards", []).has(id):
-		tv.add_child(UI.label("★ Carta do piloto: +15% intensidade", 19, UI.GOLD, "Bold"))
+	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(d)
+	if is_drv:
+		v.add_child(UI.label("★ Carta do piloto +15%", 17, UI.GOLD, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UI.label(_card_value(c), 21, rcol.lightened(0.25), "Black", HORIZONTAL_ALIGNMENT_CENTER))
+	# progresso da sinergia da categoria (2 cartas = sinergia)
+	var used := 0
+	if sim and sim.player:
+		used = int(sim.player.categories.get(c.category, 0))
+	var pips := UI.hbox(6)
+	pips.alignment = BoxContainer.ALIGNMENT_CENTER
+	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for k in 3:
+		var pp := PanelContainer.new()
+		pp.custom_minimum_size = Vector2(46 if sz.x < 250 else 60, 18)
+		var filled := k < used
+		var nxt := k == used
+		pp.add_theme_stylebox_override("panel", UI.box(col if filled else Color(0, 0, 0, 0.35), 7, col if nxt else Color(1, 1, 1, 0.2), 2, 0))
+		pp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if nxt:
+			var plus := UI.label("+", 16, col.lightened(0.3), "Black", HORIZONTAL_ALIGNMENT_CENTER)
+			plus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			pp.add_child(plus)
+		pips.add_child(pp)
+	v.add_child(pips)
 	btn.pressed.connect(func(): _pick(i))
 	return btn
 
@@ -584,6 +667,8 @@ func _pick(i: int) -> void:
 		return
 	card_layer.queue_free()
 	card_layer = null
+	if standings_panel:
+		standings_panel.visible = true
 	card_picked.emit(i)
 
 
@@ -631,97 +716,324 @@ func show_results(s: Dictionary) -> void:
 	if card_layer:
 		card_layer.queue_free()
 		card_layer = null
+	if result_layer:
+		result_layer.queue_free()
+	for c in get_children():
+		if c is Control:
+			c.visible = false
 	result_layer = Control.new()
 	result_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(result_layer)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.02, 0.03, 0.9)
+	dim.color = Color(0.02, 0.03, 0.08, 0.86)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	result_layer.add_child(dim)
-	var scroll := ScrollContainer.new()
-	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scroll.offset_left = 28
-	scroll.offset_right = -28
-	scroll.offset_top = 60
-	scroll.offset_bottom = -210
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	result_layer.add_child(scroll)
+	last_summary = s
+	_podium_page(s)
+	Audio.play("win" if int(s.pos) <= 3 else "lose", -2.0, 1.0, 0.0)
+
+
+func _page() -> Control:
+	for c in result_layer.get_children():
+		if c is ColorRect:
+			continue
+		c.queue_free()
+	var page := Control.new()
+	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	result_layer.add_child(page)
+	page.modulate.a = 0.0
+	page.create_tween().tween_property(page, "modulate:a", 1.0, 0.2)
+	return page
+
+
+static func _gap_text(t: float, best: float) -> String:
+	if t <= 0.0 or t >= 1e8:
+		return "—"
+	return ("+%.2f" % (t - best)).replace(".", ",")
+
+
+## Página 1: pódio com os três primeiros (retratos, coroa, blocos) e a lista do resto.
+func _podium_page(s: Dictionary) -> void:
+	var page := _page()
+	var results: Array = s.results
+	var pos := int(s.pos)
+	var best := float(results[0].time) if not results.is_empty() else 0.0
+	var head := UI.vbox(0)
+	UI.place(head, Vector2.ZERO, Vector2(32, 70), Vector2(656, 120))
+	page.add_child(head)
+	head.add_child(UI.label(String(s.label).to_upper() + " · CLASSIFICAÇÃO", 20, UI.YELLOW, "Black"))
+	var hh := UI.hbox()
+	hh.add_child(_shadow(UI.label("Classificação", 48, Color.WHITE, "Black")))
+	hh.add_child(UI.spacer())
+	hh.add_child(_shadow(UI.label("Sua posição #%d" % pos, 34, UI.YELLOW if pos <= 3 else Color.WHITE, "Black")))
+	head.add_child(hh)
+	# pódio (2º, 1º, 3º)
+	var slots := [[1, 30, 150, 260, Color("c9d1de")], [0, 255, 180, 230, UI.GOLD], [2, 480, 150, 290, Color("d98a4e")]]
+	for sl in slots:
+		var i: int = sl[0]
+		if i >= results.size():
+			continue
+		var r: Dictionary = results[i]
+		var x: float = sl[1]
+		var ps: float = sl[2]
+		var y: float = sl[3]
+		var col: Color = sl[4]
+		var w := 210.0
+		var d := DataDB.driver(String(r.driver))
+		var por := DriverPortrait.new().setup(d)
+		UI.place(por, Vector2.ZERO, Vector2(x + (w - ps) * 0.5, y), Vector2(ps, ps))
+		por.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		page.add_child(por)
+		if bool(r.player):
+			var ring := Panel.new()
+			ring.add_theme_stylebox_override("panel", UI.box(Color(0, 0, 0, 0), 20, UI.YELLOW, 4, 0))
+			UI.place(ring, Vector2.ZERO, Vector2(x + (w - ps) * 0.5 - 5, y - 5), Vector2(ps + 10, ps + 10))
+			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			page.add_child(ring)
+		if i == 0:
+			var crown := Crown.new()
+			UI.place(crown, Vector2.ZERO, Vector2(x + w * 0.5 - 40, y - 62), Vector2(80, 60))
+			crown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			page.add_child(crown)
+		var nv := UI.vbox(0)
+		UI.place(nv, Vector2.ZERO, Vector2(x - 10, y + ps + 6), Vector2(w + 20, 90))
+		page.add_child(nv)
+		nv.add_child(_shadow(UI.label(String(r.name) + (" (você)" if bool(r.player) else ""), 24, UI.YELLOW if bool(r.player) else Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)))
+		nv.add_child(UI.label(UI.fmt_time(float(r.time)) if i == 0 else _gap_text(float(r.time), best), 21, UI.METAL, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
+		var bh: float = [150.0, 110.0, 86.0][i]
+		var blk := PanelContainer.new()
+		var bst := UI.box(col.darkened(0.15), 16, col.lightened(0.3), 3, 0)
+		bst.border_width_top = 0
+		bst.border_width_left = 0
+		bst.border_width_right = 0
+		bst.border_width_bottom = 6
+		bst.border_color = col.darkened(0.45)
+		blk.add_theme_stylebox_override("panel", bst)
+		UI.place(blk, Vector2.ZERO, Vector2(x, 640 - bh), Vector2(w, bh))
+		var nl := UI.label(str(i + 1), 72, Color(0.1, 0.1, 0.16, 0.85), "Black", HORIZONTAL_ALIGNMENT_CENTER)
+		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		blk.add_child(nl)
+		page.add_child(blk)
+		blk.pivot_offset = Vector2(w * 0.5, bh)
+		blk.scale = Vector2(1, 0.05)
+		blk.create_tween().tween_property(blk, "scale", Vector2.ONE, 0.45).set_delay(0.1 * (2 - i)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# lista do 4º em diante
+	var sc := ScrollContainer.new()
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.offset_top = 660
+	sc.offset_left = 30
+	sc.offset_right = -30
+	sc.offset_bottom = -150
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(sc)
+	var lv := UI.vbox(8)
+	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(lv)
+	for i in range(3, results.size()):
+		var r: Dictionary = results[i]
+		var me := bool(r.player)
+		var d := DataDB.driver(String(r.driver))
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", UI.box(Color(0.12, 0.17, 0.3, 0.95) if me else Color(1, 1, 1, 0.05), 12, UI.YELLOW if me else Color(0, 0, 0, 0), 2 if me else 0, 10))
+		var h := UI.hbox(14)
+		row.add_child(h)
+		var bar := ColorRect.new()
+		bar.color = Color(d.get("team_color", "#888888"))
+		bar.custom_minimum_size = Vector2(6, 52)
+		h.add_child(bar)
+		var pl := UI.label(str(i + 1), 30, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+		pl.custom_minimum_size = Vector2(44, 0)
+		h.add_child(pl)
+		var nm := UI.label(String(r.name) + ("  (você)" if me else ""), 27, UI.YELLOW if me else Color.WHITE, "Black")
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nm.clip_text = true
+		h.add_child(nm)
+		h.add_child(UI.label(_gap_text(float(r.time), best), 24, UI.METAL, "Bold"))
+		lv.add_child(row)
+		row.modulate.a = 0.0
+		row.create_tween().tween_property(row, "modulate:a", 1.0, 0.2).set_delay(0.4 + 0.05 * i)
+	if pos <= 3:
+		_confetti(page)
+	var bb := UI.button("Ver recompensas", "primary", 32, 100)
+	bb.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bb.offset_left = 34
+	bb.offset_right = -34
+	bb.offset_top = -130
+	bb.offset_bottom = -30
+	bb.pressed.connect(func(): _rewards_page(s))
+	page.add_child(bb)
+
+
+func _confetti(page: Control) -> void:
+	var cp := CPUParticles2D.new()
+	cp.position = Vector2(360, -20)
+	cp.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	cp.emission_rect_extents = Vector2(380, 10)
+	cp.amount = 90
+	cp.lifetime = 3.2
+	cp.preprocess = 0.6
+	cp.direction = Vector2(0, 1)
+	cp.spread = 25.0
+	cp.initial_velocity_min = 120.0
+	cp.initial_velocity_max = 260.0
+	cp.gravity = Vector2(0, 160)
+	cp.angular_velocity_min = -360.0
+	cp.angular_velocity_max = 360.0
+	cp.angle_min = 0.0
+	cp.angle_max = 360.0
+	cp.scale_amount_min = 5.0
+	cp.scale_amount_max = 11.0
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+	g.colors = PackedColorArray([UI.GOLD, Color("ff4d6d"), UI.CYAN, UI.GREEN, Color("b46bff"), Color.WHITE])
+	cp.color_initial_ramp = g
+	page.add_child(cp)
+
+
+## Página 2: resultado, objetivo e recompensas em cartões.
+func _rewards_page(s: Dictionary) -> void:
+	var page := _page()
+	var pos := int(s.pos)
 	var v := UI.vbox(14)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(v)
-	var pos: int = s.pos
-	var title := "VITÓRIA!" if pos == 1 else ("PÓDIO!" if pos <= 3 else "%dº LUGAR" % pos)
-	var tcol := UI.GOLD if pos == 1 else (UI.METAL if pos <= 3 else UI.TEXT)
-	v.add_child(UI.label(String(s.label).to_upper(), 24, UI.MUTED, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
-	var big := UI.label(title, 92, tcol, "Black", HORIZONTAL_ALIGNMENT_CENTER)
-	v.add_child(big)
-	v.add_child(UI.label("P%d de %d   ·   %s" % [pos, s.field, UI.fmt_time(s.time)] + ("   ·   RECORDE!" if s.get("record", false) else ""), 30, UI.TEXT, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
-	var st := "Ultrapassagens %d   ·   Colisões %d   ·   Largada %d%%" % [s.overtakes, s.collisions, int(round(float(s.launch_q) * 100))]
-	v.add_child(UI.label(st, 22, UI.METAL, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
-	# objetivo / liga / GP
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 34
+	v.offset_right = -34
+	v.offset_top = 150
+	v.offset_bottom = -250
+	page.add_child(v)
+	v.add_child(UI.label("RESULTADO", 22, UI.YELLOW, "Black"))
+	var h := UI.hbox(26)
+	var big := _shadow(UI.label("#%d" % pos, 110, UI.GOLD if pos <= 3 else Color.WHITE, "Black"), 5)
+	h.add_child(big)
+	var tv := UI.vbox(0)
+	tv.alignment = BoxContainer.ALIGNMENT_CENTER
+	var title := "Vitória!" if pos == 1 else ("Pódio!" if pos <= 3 else "%dº lugar" % pos)
+	tv.add_child(UI.label(title, 54, Color.WHITE, "Black"))
+	var sub := "%s · %s" % [String(s.label), UI.fmt_time(float(s.time))]
+	var sl := UI.label(sub, 22, UI.METAL, "SemiBold")
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sl.custom_minimum_size.x = 420
+	tv.add_child(sl)
+	if s.get("record", false):
+		tv.add_child(UI.label("NOVO RECORDE!", 24, UI.CYAN, "Black"))
+	h.add_child(tv)
+	v.add_child(h)
+	v.add_child(UI.label("Ultrapassagens %d   ·   Colisões %d   ·   Largada %d%%" % [s.overtakes, s.collisions, int(round(float(s.launch_q) * 100))], 21, UI.MUTED, "SemiBold"))
 	if not s.league.is_empty():
 		var lg: Dictionary = s.league
 		var stars := "★".repeat(int(lg.stars)) + "☆".repeat(3 - int(lg.stars))
 		var txt := "Objetivo cumprido  %s" % stars if lg.completed else "Objetivo não cumprido — tente de novo!"
-		v.add_child(UI.label(txt, 30, UI.GOLD if lg.completed else Color("ff7070"), "Black", HORIZONTAL_ALIGNMENT_CENTER))
+		v.add_child(UI.label(txt, 30, UI.GOLD if lg.completed else Color("ff7070"), "Black"))
 		if lg.unlocked_next:
-			v.add_child(UI.label("Próxima etapa liberada!", 24, UI.GREEN, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
+			v.add_child(UI.label("Próxima etapa liberada!", 24, UI.GREEN, "Bold"))
 	if not s.gp.is_empty():
-		var g: Dictionary = s.gp
-		v.add_child(UI.label(("GRAND PRIX ENCERRADO — %dº no geral" % g.rank) if g.finished else ("Classificação geral: %dº" % g.rank), 28, UI.GOLD, "Black", HORIZONTAL_ALIGNMENT_CENTER))
-	# recompensas
-	var rp := UI.panel(UI.PANEL, 16, UI.LINE, 1, 18)
-	var rv := UI.vbox(10)
-	rp.add_child(rv)
-	rv.add_child(UI.label("RECOMPENSAS", 24, UI.ORANGE, "Black"))
-	var rh := UI.hbox(22)
+		var gp: Dictionary = s.gp
+		v.add_child(UI.label(("GRAND PRIX ENCERRADO — %dº no geral" % gp.rank) if gp.finished else ("Classificação geral: %dº" % gp.rank), 28, UI.GOLD, "Black"))
+	v.add_child(UI.spacer(10))
+	v.add_child(UI.label("Recompensas", 34, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	var cards: Array[Control] = []
 	for k in ["credits", "fragments", "materials", "tokens"]:
 		if int(s.granted.get(k, 0)) > 0:
-			rh.add_child(UI.currency_chip(k, int(s.granted[k]), 30))
-	rv.add_child(rh)
-	var xp_line := "+%d XP" % int(s.granted.get("xp", 0))
-	if int(s.get("level_ups", 0)) > 0:
-		xp_line += "   ·   NÍVEL %d!" % int(GameManager.p().level)
-	if int(s.get("pass_ups", 0)) > 0:
-		xp_line += "   ·   Passe +%d nível" % int(s.pass_ups)
-	rv.add_child(UI.label(xp_line, 24, UI.TEXT, "Bold"))
-	for part in s.get("parts", []):
-		rv.add_child(UI.label("Nova peça: %s nível %d" % [ShipStats.CAT_NAMES[part.cat], int(part.level)], 24, UI.CYAN, "Bold"))
+			var ic := CurrencyIcon.new()
+			ic.kind = k
+			cards.append(_reward_card(Economy.NAMES[k], ic, "+" + UI.fmt_int(int(s.granted[k])), Economy.COLORS[k]))
+	if int(s.granted.get("xp", 0)) > 0:
+		var xl := UI.label("XP", 54, UI.CYAN, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+		cards.append(_reward_card("Experiência" + (" · Nv %d!" % int(GameManager.p().level) if int(s.get("level_ups", 0)) > 0 else ""), xl, "+%d" % int(s.granted.xp), UI.CYAN))
 	if s.has("driver"):
-		rv.add_child(UI.label("Maestria do piloto +%d XP" % int(s.driver.mastery_xp), 22, UI.METAL, "SemiBold"))
-	v.add_child(rp)
-	# classificação
-	var cp := UI.panel(UI.PANEL, 16, UI.LINE, 1, 14)
-	var cv := UI.vbox(4)
-	cp.add_child(cv)
-	for r in s.results:
-		var row := UI.hbox(10)
-		var me: bool = r.player
-		row.add_child(UI.label("%d" % r.pos, 24, UI.GOLD if r.pos <= 3 else UI.MUTED, "Black"))
-		var nm := UI.label(r.name + ("  (VOCÊ)" if me else ""), 24, UI.ORANGE if me else UI.TEXT, "Bold")
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		nm.clip_text = true
-		row.add_child(nm)
-		row.add_child(UI.label(UI.fmt_time(r.time), 22, UI.METAL, "SemiBold"))
-		cv.add_child(row)
-	v.add_child(cp)
-	# botões
+		var d := DataDB.driver(String(GameManager.p().active_driver))
+		var por := DriverPortrait.new().setup(d)
+		cards.append(_reward_card("Maestria", por, "+%d" % int(s.driver.mastery_xp), Color("b46bff")))
+	if int(s.get("pass_ups", 0)) > 0:
+		var fl := MenuIcon.new().setup("flag", UI.GOLD)
+		cards.append(_reward_card("Passe", fl, "+%d nível" % int(s.pass_ups), UI.GOLD))
+	for part in s.get("parts", []):
+		var col := Color("9aa3b5")
+		var lvl := int(part.level)
+		col = [Color("9aa3b5"), Color("3d9bff"), Color("2ed47a"), Color("b46bff"), Color("ffb020")][ShipStats.visual_tier(lvl)]
+		var pi := MenuIcon.new().setup(String(part.cat), col.lightened(0.3))
+		cards.append(_reward_card("Nova peça", pi, "%s %d" % [ShipStats.CAT_NAMES[part.cat], lvl], col))
+	var k := 0
+	for c in cards:
+		grid.add_child(c)
+		c.modulate.a = 0.0
+		c.pivot_offset = Vector2(100, 110)
+		c.scale = Vector2(0.6, 0.6)
+		var tw := c.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(c, "modulate:a", 1.0, 0.2).set_delay(0.12 * k)
+		tw.tween_property(c, "scale", Vector2.ONE, 0.35).set_delay(0.12 * k)
+		k += 1
+	var gw := 3 * 200 + 2 * 14
+	var gc := CenterContainer.new()
+	gc.custom_minimum_size = Vector2(gw, 0)
+	gc.add_child(grid)
+	v.add_child(gc)
+	UI.pop(big, 0.5)
 	var bb := UI.vbox(12)
 	bb.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bb.offset_left = 30
-	bb.offset_right = -30
-	bb.offset_top = -196
-	bb.offset_bottom = -20
-	result_layer.add_child(bb)
-	var cont := UI.button("CONTINUAR", "primary")
+	bb.offset_left = 34
+	bb.offset_right = -34
+	bb.offset_top = -226
+	bb.offset_bottom = -30
+	page.add_child(bb)
+	var cont := UI.button("Continuar", "primary", 32, 100)
 	cont.pressed.connect(func(): continue_requested.emit())
 	bb.add_child(cont)
+	var row := UI.hbox(12)
+	var back := UI.button("Classificação", "secondary", 24, 76)
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back.pressed.connect(func(): _podium_page(s))
+	row.add_child(back)
 	if s.mode != "gp":
-		var rep := UI.button("REPETIR CORRIDA", "secondary", 26, 76)
+		var rep := UI.button("Repetir corrida", "secondary", 24, 76)
+		rep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rep.pressed.connect(func(): retry_requested.emit())
-		bb.add_child(rep)
-	UI.pop(big, 0.5)
-	Audio.play("win" if pos <= 3 else "lose", -2.0, 1.0, 0.0)
+		row.add_child(rep)
+	bb.add_child(row)
+	Audio.play("reward", -4.0)
+
+
+func _reward_card(title: String, icon: Control, amount: String, col: Color) -> Control:
+	var pnl := PanelContainer.new()
+	var st := UI.box(Color(0.05, 0.08, 0.16, 0.97), 18, col.darkened(0.1), 2, 12)
+	st.shadow_color = Color(col.r, col.g, col.b, 0.3)
+	st.shadow_size = 8
+	pnl.add_theme_stylebox_override("panel", st)
+	pnl.custom_minimum_size = Vector2(200, 220)
+	var v := UI.vbox(6)
+	pnl.add_child(v)
+	var t := UI.label(title, 19, UI.METAL, "Bold", HORIZONTAL_ALIGNMENT_CENTER)
+	t.clip_text = true
+	v.add_child(t)
+	icon.custom_minimum_size = Vector2(96, 96)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icon.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(icon)
+	var a := UI.label(amount, 30 if amount.length() < 9 else 22, col.lightened(0.2), "Black", HORIZONTAL_ALIGNMENT_CENTER)
+	a.clip_text = true
+	v.add_child(a)
+	return pnl
+
+
+class Crown extends Control:
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var pts := PackedVector2Array([Vector2(w * 0.06, h * 0.9), Vector2(w * 0.02, h * 0.25), Vector2(w * 0.3, h * 0.55), Vector2(w * 0.5, h * 0.05),
+			Vector2(w * 0.7, h * 0.55), Vector2(w * 0.98, h * 0.25), Vector2(w * 0.94, h * 0.9)])
+		draw_colored_polygon(pts, Color("ffc83d"))
+		var o := pts.duplicate()
+		o.append(pts[0])
+		draw_polyline(o, Color("b9771a"), 3.0, true)
+		draw_rect(Rect2(w * 0.06, h * 0.78, w * 0.88, h * 0.14), Color("e0a127"))
+		for x in [0.02, 0.5, 0.98]:
+			draw_circle(Vector2(w * x, h * (0.05 if x == 0.5 else 0.25)), w * 0.06, Color("fff1b8"))
+		draw_circle(Vector2(w * 0.5, h * 0.62), w * 0.08, Color("3dc3ff"))
 
 
 # ───────────────────────── widgets desenhados ─────────────────────────
