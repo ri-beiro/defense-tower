@@ -97,8 +97,8 @@ export function menuScene(): string {
     placeTower('ballista', 2, -1, 1440, 840, 1.35);
   const core = place('core-sky', () => D.coreShrine('sky'), 800, 860, 1.6);
   const vb = ENEMY_BOX.voidColossus;
-  const colossus = ART3D_KEYS.has('enemy-voidColossus-0')
-    ? place3d('enemy-voidColossus-0', vb[0], vb[1], vb[2], 800, 360, 1.25, 'class="rift-boss" opacity="0.3"')
+  const colossus = ART3D_KEYS.has('enemy-voidColossus-w0')
+    ? place3d('enemy-voidColossus-w0', vb[0], vb[1], vb[2], 800, 360, 1.25, 'class="rift-boss" opacity="0.3"')
     : place('boss-v', () => enemySvg('voidColossus', 0), 800, 330, 1.25, 'class="rift-boss" opacity="0.3"');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
 <defs>

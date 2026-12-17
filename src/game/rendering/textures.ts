@@ -2,7 +2,7 @@ import type { EnemyId, TowerId } from '../core/types';
 import { ENEMIES } from '../data/enemies';
 import { TOWER_ORDER } from '../data/towers';
 import { ENEMY_ART as SVG_ENEMY_ART, enemySvg, type EnemyArt } from './art/enemies';
-import { ANIM_FRAMES, ART3D_KEYS, ENEMY_BOX, art3dUrl } from './art3d';
+import { ART3D_KEYS, DECOR_BOX, ENEMY_BOX, ENEMY_CLIPS, SOLDIER_CLIPS, art3dUrl } from './art3d';
 import * as D from './art/decor';
 import { svgUrl } from './art/svg';
 import { TOWER_H, TOWER_W, towerSvg, turretSvg } from './art/towers';
@@ -37,15 +37,44 @@ export const ENEMY_ART: Record<EnemyId, EnemyArt> = Object.fromEntries(
   }),
 ) as Record<EnemyId, EnemyArt>;
 
+/** Ciclos de animação: andar/correr, ataque, parado e morte. */
+export type Clip = 'w' | 'a' | 'd' | 'r' | 'i';
+export const SOLDIER_BOX = { w: 48, h: 56, foot: 4.5 };
+
+/**
+ * Caixa lógica de um quadro e a origem (ponto de chão) normalizada.
+ * Ataque e morte são renderizados numa tela com folga (saltos e quedas) — mesma
+ * regra de tools/art3d/jobs-units.mjs: 1.6× a largura, 1.5× a altura, 0.2·h abaixo do chão.
+ */
+export function clipBox(w: number, h: number, foot: number, clip: Clip): { w: number; h: number; ox: number; oy: number } {
+  if (clip !== 'a' && clip !== 'd') return { w, h, ox: 0.5, oy: (h - foot) / h };
+  const W = Math.round(w * 1.6);
+  const H = Math.round(h * 1.5);
+  return { w: W, h: H, ox: 0.5, oy: Math.round(H - foot - h * 0.2) / H };
+}
+
+const KEY_RE = /^(enemy|soldier)-(\w+)-([wadri])(\d+)$/;
+
+/** Caixa do quadro a partir da chave (enemy-raider-a2, soldier-guard-r0 …). */
+export function frameBox(key: string) {
+  const m = KEY_RE.exec(key);
+  if (!m) return null;
+  const clip = m[3] as Clip;
+  if (m[1] === 'soldier') return clipBox(SOLDIER_BOX.w, SOLDIER_BOX.h, SOLDIER_BOX.foot, clip);
+  const a = ENEMY_ART[m[2] as EnemyId];
+  return clipBox(a.w, a.h, a.foot, clip);
+}
+
 /** Tamanho lógico de cada sprite 3D (deve bater com o enquadramento da renderização). */
 function art3dSize(key: string): { w: number; h: number } {
   if (key.startsWith('tower-')) return { w: TOWER_W, h: TOWER_H };
   if (key.startsWith('turret-bombard')) return { w: 80, h: 64 };
   if (key.startsWith('turret-ballista')) return { w: 96, h: 64 };
   if (key.startsWith('turret-')) return { w: 64, h: 64 };
-  if (key.startsWith('soldier-')) return { w: 48, h: 56 };
-  const a = ENEMY_ART[key.split('-')[1] as EnemyId];
-  return { w: a.w, h: a.h };
+  const d = DECOR_BOX[key];
+  if (d) return { w: d[0], h: d[1] };
+  const b = frameBox(key);
+  return b ? { w: b.w, h: b.h } : { w: 64, h: 64 };
 }
 
 async function rasterize(src: string, scale: number): Promise<{ canvas: HTMLCanvasElement; w: number; h: number }> {
@@ -76,8 +105,26 @@ async function rasterize(src: string, scale: number): Promise<{ canvas: HTMLCanv
 
 export const towerKey = (id: TowerId, tier: number, spec: number) => `tower-${id}-${tier}-${spec}`;
 export const turretKey = (id: TowerId, tier: number, spec: number) => `turret-${id}-${Math.min(tier, 3)}-${spec}`;
-export const enemyKey = (id: EnemyId, frame: number) => `enemy-${id}-${frame}`;
-export const soldierKey = (kind: string, frame: number) => `soldier-${kind}-${frame}`;
+export const enemyKey = (id: EnemyId, clip: Clip, frame: number) => `enemy-${id}-${clip}${frame}`;
+export const soldierKey = (kind: string, clip: Clip, frame: number) => `soldier-${kind}-${clip}${frame}`;
+
+/** Número de quadros de um ciclo (0 = ciclo ausente; o andar sempre existe). */
+export function enemyClipFrames(id: EnemyId, clip: Clip): number {
+  const c = ENEMY_CLIPS[id];
+  if (!c) return clip === 'w' ? 2 : 0;
+  return c[clip as 'w' | 'a' | 'd'] ?? 0;
+}
+export function soldierClipFrames(clip: Clip): number {
+  if (!ART3D_KEYS.has('soldier-guard-r0')) return clip === 'r' ? 2 : 0;
+  return SOLDIER_CLIPS[clip as keyof typeof SOLDIER_CLIPS] ?? 0;
+}
+
+/** Chefes são enormes: rasterizados com teto de escala para poupar memória de vídeo no celular. */
+const BOSS_IDS = new Set(Object.values(ENEMIES).filter((e) => e.boss).map((e) => e.id as string));
+function texScaleFor(key: string, scale: number) {
+  const m = KEY_RE.exec(key);
+  return m && m[1] === 'enemy' && BOSS_IDS.has(m[2]) ? Math.min(scale, 1.2) : scale;
+}
 
 type Job = [string, () => string];
 
@@ -96,10 +143,16 @@ function jobs(): Job[] {
     }
   }
   for (const id of Object.keys(ENEMIES) as EnemyId[]) {
-    for (let f = 0; f < ANIM_FRAMES; f++) add(enemyKey(id, f), () => enemySvg(id, f % 2));
+    for (const c of ['w', 'a', 'd'] as const) {
+      const n = enemyClipFrames(id, c);
+      for (let f = 0; f < n; f++) add(enemyKey(id, c, f), () => enemySvg(id, f % 2));
+    }
   }
   for (const k of ['guard', 'wall', 'blade', 'knight'] as const) {
-    for (let f = 0; f < ANIM_FRAMES; f++) add(soldierKey(k, f), () => D.soldierSvg(k, f % 2));
+    for (const c of ['r', 'a', 'i', 'd'] as const) {
+      const n = soldierClipFrames(c);
+      for (let f = 0; f < n; f++) add(soldierKey(k, c, f), () => D.soldierSvg(k, f % 2));
+    }
   }
   for (const [k, s] of Object.entries(D.PROJECTILES)) out.push([`proj-${k}`, () => s]);
   out.push(['proj-arcane', () => D.orbSvg('#b48cff', 8)]);
@@ -111,16 +164,16 @@ function jobs(): Job[] {
   const palettes = ['forest', 'canyon', 'sky'] as const;
   for (const p of palettes) {
     for (let v = 0; v < 3; v++) {
-      out.push([`pine-${p}-${v}`, () => D.pineTree(v, p)]);
-      out.push([`round-${p}-${v}`, () => D.roundTree(v, p)]);
+      add(`pine-${p}-${v}`, () => D.pineTree(v, p));
+      add(`round-${p}-${v}`, () => D.roundTree(v, p));
     }
     out.push([`core-${p}`, () => D.coreShrine(p)]);
   }
   for (let v = 0; v < 3; v++) {
-    out.push([`bush-${v}`, () => D.bush(v)]);
-    out.push([`rock-${v}`, () => D.rock(v)]);
-    out.push([`redRock-${v}`, () => D.redRock(v)]);
-    out.push([`flowers-${v}`, () => D.flowers(v)]);
+    add(`bush-${v}`, () => D.bush(v));
+    add(`rock-${v}`, () => D.rock(v));
+    add(`redRock-${v}`, () => D.redRock(v));
+    add(`flowers-${v}`, () => D.flowers(v));
   }
   const single: Record<string, () => string> = {
     bigTree: D.bigTree,
@@ -145,7 +198,7 @@ function jobs(): Job[] {
     bridge150: () => D.bridge(150),
     bridge170: () => D.bridge(170),
   };
-  for (const [k, fn] of Object.entries(single)) out.push([k, fn]);
+  for (const [k, fn] of Object.entries(single)) add(k, fn);
   return out;
 }
 
@@ -162,7 +215,7 @@ export async function buildTextureBank(scale: number, onProgress?: (p: number) =
   const BATCH = 12;
   for (let i = 0; i < list.length; i += BATCH) {
     const slice = list.slice(i, i + BATCH);
-    const results = await Promise.all(slice.map(([, fn]) => rasterize(fn(), scale)));
+    const results = await Promise.all(slice.map(([key, fn]) => rasterize(fn(), texScaleFor(key, scale))));
     slice.forEach(([key], j) => bank.set(key, { key, canvas: results[j].canvas, w: results[j].w, h: results[j].h }));
     done += slice.length;
     onProgress?.(done / list.length);
@@ -178,4 +231,4 @@ export function rasterScale() {
   return bankScale || 1;
 }
 
-export { TOWER_W, TOWER_H, ANIM_FRAMES };
+export { TOWER_W, TOWER_H };

@@ -89,3 +89,33 @@ Torres, torretas, criaturas, chefes e guardiões passaram a ser **modelos 3D low
 - **Equipamento montado nos ossos**: elmos, escudos e espadas são presos aos ossos da cabeça e das mãos dos cavaleiros antes da renderização.
 
 Pipeline e instruções para regenerar: `tools/art3d/README.md`.
+
+## Animação e mundo vivo (v4)
+
+### O que os tower defense mais jogados fazem
+
+| Jogo | Dado | O que levamos para o AETHERGUARD |
+| --- | --- | --- |
+| Rush Royale | 73 mi+ de instalações; ~US$ 500 mi de receita acumulada ([Game Developer](https://www.gamedeveloper.com/press-release/rush-royale-tops-tower-defence-genre-achieving-record-player-engagement-with-over-73-million-installs), [Game Developer](https://www.gamedeveloper.com/press-release/rush-royale-achieves-500-million-in-lifetime-revenue)) | Feedback forte e curto em cada fusão/melhoria — aqui, a coluna de luz e o "estica-e-assenta" da torre |
+| Bloons TD 6 | Gráficos 2.5D/3D; 3 caminhos × 5 níveis + Paragons; cada nível muda o modelo ([Wikipedia](https://wikipedia.com/wiki/Bloons_TD_6), [Upgrade FX](https://www.bloonswiki.com/Upgrade_FX)) | Cada estágio já é um modelo maior; a melhoria tem efeito próprio, não só troca de sprite |
+| Kingdom Rush | Visual desenhado, legível, melhorias dentro da partida; ainda centenas de jogadores simultâneos no Steam ([AV Club](https://www.avclub.com/kingdom-rush-review-pc), [SteamDB](https://steamdb.info/charts/?tagid=1645), [Steambase](https://steambase.io/apps/246420)) | Quartel com guardiões que bloqueiam e lutam corpo a corpo, com animação de combate real |
+| Gênero no celular | 170 mi+ de jogadores de TD mobile; títulos de topo no Android em 2025 ([App Developer Magazine](https://appdevelopermagazine.com/mobile-tower-defense-game-stats/), [Sensor Tower](https://sensortower.com/blog/2025-q1-android-top-5-tower%20defense%20games-units-us-6012932d241bc16eb85e0db8)) | Orçamento de memória de vídeo: chefes rasterizados com teto de escala (1,2×) |
+
+### Princípios de animação aplicados
+
+| Princípio | Fonte | Onde está no jogo |
+| --- | --- | --- |
+| Ciclos completos, não 2 poses | [12 princípios em jogos](https://www.gamedeveloper.com/production/the-12-principles-of-animation-in-video-games) | Criaturas: andar 6 quadros, ataque 4, morte 4; guardiões: correr, golpear, respirar, tombar |
+| Passo acompanha a velocidade | [12 princípios para animação de jogo](https://www.gamedeveloper.com/game-platforms/12-principles-for-game-animation) | Ciclos/s = velocidade real ÷ 42 (lentidão e congelamento desaceleram ou travam o passo) |
+| Comprimir e esticar curto | [GameAnalytics — juice](https://www.gameanalytics.com/blog/squeezing-more-juice-out-of-your-game-design) | Golpe: achatamento de ~0,1 s + recuo de 4 px contra a marcha; construção assenta com achatamento |
+| Antecipação sem atrasar o jogo | [Adicionando peso — antecipação](https://gamedeveloper.com/design/adding-weight-to-your-game-design-part-2-anticipation) | Torretas recuam/encolhem nos 0,2 s antes do disparo (o tiro sai no tempo da simulação) |
+| Hit-stop nos golpes decisivos | [GameAnalytics — juice](https://www.gameanalytics.com/blog/squeezing-more-juice-out-of-your-game-design) | 0,16 s na morte de chefe e 0,09 s na troca de fase; nunca em golpes comuns |
+| Reação mostra o resultado | [I-20XX — clareza visual](https://www.gamedeveloper.com/design/crafting-the-visuals-of-i-20xx-i-for-maximum-comprehensibility) | Morte: clarão branco, queda do modelo, pausa e dissolução (em vez de sumir) |
+| Inimigo telegrafa o ataque | [Tempest Tower](https://unity.com/blog/half-past-yellow-creating-enemy-visuals-tempest-tower) | Ao ser bloqueada (ou conjurando), a criatura troca para o ciclo de ataque |
+
+### Mapas em 3D
+
+O cenário (pinheiros, árvores comuns/outonais/nevadas/bétulas por bioma, arbustos, rochas, flores,
+árvore anciã, arco e colunas em ruína, estátua equestre, caveira, fogueira, pilares do céu e
+aglomerados de cristal) usa os mesmos modelos low-poly das torres, com a mesma câmera e luz —
+o mapa e as unidades agora parecem do mesmo mundo. A arte vetorial antiga ficou só como reserva.

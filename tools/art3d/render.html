@@ -57,6 +57,9 @@ function prepObject(g, part) {
         }
         if (c.metalness !== undefined) c.metalness = Math.min(c.metalness, part.metal ?? 0.25);
         if (c.roughness !== undefined) c.roughness = Math.max(c.roughness, 0.45);
+        if (part.metalMat) {
+          for (const [re, mt, ro] of part.metalMat) if (new RegExp(re, 'i').test(m.name)) { c.metalness = mt; c.roughness = ro; }
+        }
         return c;
       });
       o.material = Array.isArray(o.material) ? nm : nm[0];
@@ -163,42 +166,53 @@ window.render = async (spec) => {
   cam.updateMatrixWorld(true);
   // escala: renderiza cada quadro de ajuste em uma sonda e mede os pixels opacos
   let s = spec.fixedScale;
+  // spec.fit: especificação alternativa só para o enquadramento (ex.: ciclo de andar),
+  // para que ataque/morte usem exatamente a mesma escala e o mesmo ponto de chão,
+  // mesmo quando renderizados numa tela maior (folga para saltos e quedas).
+  const fspec = spec.fit ? { ...spec, ...spec.fit } : spec;
   if (!s) {
-    s = Infinity;
-    var U = { L: 0, R: -Infinity, T: 0, B: -Infinity }; U.L = -Infinity; U.T = -Infinity;
-    const PW = 1400, PH = 1400, pax = 700, pay = 900, s0 = 24;
-    for (const ft of spec.fitT ?? [spec.t ?? 0]) {
-      const { scene: ps, root: pr } = await buildScene(spec, ft);
-      pr.scale.multiplyScalar(s0);
-      pr.updateMatrixWorld(true);
-      ps.add(new THREE.AmbientLight(0xffffff, 3));
-      renderer.setSize(PW, PH);
-      const pc = new THREE.OrthographicCamera(-pax, PW - pax, pay, -(PH - pay), -5000, 5000);
-      pc.position.copy(dir.clone().multiplyScalar(100));
-      pc.lookAt(0, 0, 0);
-      pc.updateMatrixWorld(true);
-      renderer.render(ps, pc);
-      const c2 = document.createElement('canvas');
-      c2.width = PW; c2.height = PH;
-      const x2 = c2.getContext('2d');
-      x2.drawImage(renderer.domElement, 0, 0);
-      const d = x2.getImageData(0, 0, PW, PH).data;
-      let x0 = PW, x1 = 0, y0 = PH, y1 = 0;
-      for (let y = 0; y < PH; y += 2) for (let x = 0; x < PW; x += 2) {
-        if (d[(y * PW + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const fW = Math.round(fspec.w * spec.px), fH = Math.round(fspec.h * spec.px);
+    const fFoot = fH - fspec.ay * spec.px;
+    const ckey = JSON.stringify([fspec.parts, fspec.fitT ?? fspec.t, fspec.w, fspec.h, fspec.ay, spec.px, spec.elev, spec.yaw, spec.margin]);
+    window.__fit = window.__fit || {};
+    let c = window.__fit[ckey];
+    if (!c) {
+      const U = { L: -Infinity, R: -Infinity, T: -Infinity, B: -Infinity };
+      const PW = 1400, PH = 1400, pax = 700, pay = 900, s0 = 24;
+      for (const ft of fspec.fitT ?? [fspec.t ?? 0]) {
+        const { scene: ps, root: pr } = await buildScene(fspec, ft);
+        pr.scale.multiplyScalar(s0);
+        pr.updateMatrixWorld(true);
+        ps.add(new THREE.AmbientLight(0xffffff, 3));
+        renderer.setSize(PW, PH);
+        const pc = new THREE.OrthographicCamera(-pax, PW - pax, pay, -(PH - pay), -5000, 5000);
+        pc.position.copy(dir.clone().multiplyScalar(100));
+        pc.lookAt(0, 0, 0);
+        pc.updateMatrixWorld(true);
+        renderer.render(ps, pc);
+        const c2 = document.createElement('canvas');
+        c2.width = PW; c2.height = PH;
+        const x2 = c2.getContext('2d');
+        x2.drawImage(renderer.domElement, 0, 0);
+        const d = x2.getImageData(0, 0, PW, PH).data;
+        let x0 = PW, x1 = 0, y0 = PH, y1 = 0;
+        for (let y = 0; y < PH; y += 2) for (let x = 0; x < PW; x += 2) {
+          if (d[(y * PW + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        }
+        const e = { L: (pax - x0) / s0, R: (x1 - pax) / s0, T: (pay - y0) / s0, B: (y1 - pay) / s0 };
+        U.L = Math.max(U.L, e.L); U.R = Math.max(U.R, e.R); U.T = Math.max(U.T, e.T); U.B = Math.max(U.B, e.B);
       }
-      const e = { L: (pax - x0) / s0, R: (x1 - pax) / s0, T: (pay - y0) / s0, B: (y1 - pay) / s0 };
-      U.L = Math.max(U.L, e.L); U.R = Math.max(U.R, e.R); U.T = Math.max(U.T, e.T); U.B = Math.max(U.B, e.B);
+      const m = spec.margin ?? 0.94;
+      const sc = Math.min((fW * m) / (U.L + U.R), ((fH - fFoot) * m) / (U.T + U.B));
+      c = window.__fit[ckey] = { s: sc, cx: (sc * (U.R - U.L)) / 2, bottomY: -sc * U.B };
     }
     renderer.setSize(W, H);
-    const m = spec.margin ?? 0.94;
+    s = c.s;
+    // centro horizontal da união e base (pés) na linha da âncora desta tela
     const footPx = H - ay;
-    s = Math.min((W * m) / (U.L + U.R), ((H - footPx) * m) / (U.T + U.B));
-    // reposiciona o enquadramento: centro horizontal da união e base (pés) na linha da âncora
-    const cx = (s * (U.R - U.L)) / 2;
-    const bottomY = -s * U.B; // y (câmera) do ponto mais baixo
-    cam.left = cx - W / 2; cam.right = cx + W / 2;
-    cam.bottom = bottomY - footPx; cam.top = cam.bottom + H;
+    const shiftX = ax - W / 2; // âncora fora do centro desloca o quadro
+    cam.left = c.cx - W / 2 - shiftX; cam.right = c.cx + W / 2 - shiftX;
+    cam.bottom = c.bottomY - footPx; cam.top = cam.bottom + H;
     cam.updateProjectionMatrix();
   }
   const { scene, root } = await buildScene(spec, spec.t ?? 0);

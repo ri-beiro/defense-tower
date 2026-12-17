@@ -86,7 +86,7 @@ export function enemyIconUrl(id: EnemyId): string {
   const k = `e:${id}`;
   let u = cache.get(k);
   if (!u) {
-    const key = `enemy-${id}-0`;
+    const key = `enemy-${id}-w0`;
     u = ART3D_KEYS.has(key) ? art3dUrl(key) : svgUrl(enemySvg(id, 0));
     cache.set(k, u);
   }

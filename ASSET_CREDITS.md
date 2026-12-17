@@ -8,14 +8,16 @@ Os sprites em `public/art3d/` são renderizações próprias (iluminação, core
 | --- | --- |
 | [Ultimate Fantasy/RTS — Real Time Strategy Pack](https://quaternius.com/packs/ultimatefantasyrts.html) | Torres de vigia (Sentinela), casas-torre (Bombarda), templos (Arcanista e Druida), quartéis |
 | [Modular Medieval Building Pack](https://quaternius.com/packs/modularmedievalbuildings.html) | Torres de pedra recoloridas (Totem Glacial, Tesla, Balista, Obelisco) |
-| [Ultimate RPG Pack](https://quaternius.com/packs/ultimaterpg.html) | Cristais das torretas e Fragmento |
+| [Ultimate RPG Pack](https://quaternius.com/packs/ultimaterpg.html) | Cristais das torretas, Fragmento e aglomerados de cristal do cenário |
 | [Modular Weapons Pack](https://quaternius.com/packs/medievalweapons.html) | Arco e flecha da balista, escudos e espada dourada |
 | [Platformer Game Kit](https://quaternius.com/packs/ultimateplatformer.html) | Canhão da Bombarda, Sabotador |
-| [Animated Knight Pack](https://quaternius.com/packs/knightcharacter.html) | Guardiões, Escudeiro Rúnico, elmos e espadas |
+| [Animated Knight Pack](https://quaternius.com/packs/knightcharacter.html) | Guardiões e Escudeiro Rúnico (correr, golpear, respirar, tombar), elmos e espadas |
 | [Animated Dinosaur Pack](https://quaternius.com/packs/animateddinosaurs.html) | Saqueador, Brutamonte, Colosso do Vazio |
 | [Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) | Corredor, Mãe das Raízes |
 | [Easy Enemy Pack](https://quaternius.com/packs/easyenemy.html) | Enxame de Larvas, Escavador, Verme das Cinzas |
 | [Ultimate Space Kit](https://quaternius.com/packs/ultimatespacekit.html) | Espectro Voador, Xamã, Estilhaçador |
+| [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) | Árvores por bioma (pinheiros, árvores comuns, outonais, nevadas, bétulas, secas), arbustos, rochas, flores |
+| [Modular Dungeons Pack](https://quaternius.com/packs/modulardungeon.html) e [Modular Dungeon Pack](https://quaternius.com/packs/medievaldungeon.html) | Arco e colunas em ruínas, estátua equestre, caveira, fogueira, pilares do céu |
 
 ### Arte vetorial original
 Cenários, mapa-múndi, projéteis, partículas, ícones de interface, ícone do aplicativo e telas de abertura são **originais**, criados em código como SVG neste repositório (`src/game/rendering/art`, `src/app/art`, `public/icon.svg`). A arte SVG antiga das torres e criaturas continua no código como reserva.

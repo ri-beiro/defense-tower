@@ -4,7 +4,7 @@ import type { SimEvent } from '../core/events';
 import type { Enemy, EnemyId, Projectile, Soldier, Tower, TowerId } from '../core/types';
 import { WORLD_H, WORLD_W } from '../data/maps';
 import { audio, type Sfx } from '../audio/audio';
-import { ANIM_FRAMES, ENEMY_ART, enemyKey, rasterScale, soldierKey, textureBank, towerKey, turretKey } from './textures';
+import { type Clip, ENEMY_ART, enemyClipFrames, enemyKey, frameBox, rasterScale, soldierClipFrames, soldierKey, textureBank, towerKey, turretKey } from './textures';
 import { TOWER_TOP } from './art3d';
 import { TOWER_ANCHOR_Y, TOWER_H, towerHeadOffset } from './art/towers';
 import { MARGIN_X, MARGIN_Y, paintMap, type ScatterItem } from './mapPainter';
@@ -22,10 +22,17 @@ interface EnemyView {
   glow?: Phaser.GameObjects.Image;
   shield?: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Image;
+  /** ciclo atual (andar/ataque) e quadro */
+  clip: Clip;
   frame: number;
   animT: number;
   id: EnemyId;
   baseScale: number;
+  /** 0→1 no surgimento (pop elástico) */
+  spawnK: number;
+  /** reação ao golpe: 1 no impacto, decai rápido (achatamento + recuo) */
+  squash: number;
+  lastFlash: number;
   dying: boolean;
   burrowFx: number;
 }
@@ -48,8 +55,13 @@ interface TowerView {
 interface SoldierView {
   img: Phaser.GameObjects.Image;
   kind: string;
+  clip: Clip;
   t: number;
   frame: number;
+  px: number;
+  py: number;
+  /** tempo desde o último deslocamento (evita alternar correr/parado a cada quadro) */
+  still: number;
 }
 
 interface Bolt {
@@ -102,6 +114,8 @@ export class BattleScene extends Phaser.Scene {
   private markers: { img: Phaser.GameObjects.Image; life: number; max: number; kind: string; x: number; y: number }[] = [];
   private timePulseOverlay!: Phaser.GameObjects.Rectangle;
   private lastSpeed = 1;
+  /** hit-stop: congela o tempo por um instante nos golpes decisivos (morte/fase de chefe) */
+  private hitStopT = 0;
   private rs = 1;
 
   constructor() {
@@ -553,6 +567,7 @@ export class BattleScene extends Phaser.Scene {
         this.sfx(e.boss ? 'bigDeath' : 'death', e.x, 0.6);
         this.sfx('coin', e.x, 0.5);
         if (e.boss) {
+          this.hitStopT = 0.16;
           this.shake(10, 700);
           for (let i = 0; i < 5; i++) this.time.delayedCall(i * 160, () => {
             this.ringFx(e.x + Phaser.Math.Between(-40, 40), e.y + Phaser.Math.Between(-40, 20), 120, 0xffe36a, 500);
@@ -575,26 +590,58 @@ export class BattleScene extends Phaser.Scene {
       case 'build': {
         const t = this.ctl.sim.towers.find((x) => x.uid === e.towerUid);
         if (t) {
+          // construção: a torre desce, assenta com achatamento (peso) e levanta poeira
           const v = this.ensureTowerView(t);
-          v.base.setScale(v.base.scaleX * 0.3, v.base.scaleY * 0.1);
-          this.tweens.add({ targets: v.base, scaleX: this.logicalScale(v.key) * TOWER_SCALE, scaleY: this.logicalScale(v.key) * TOWER_SCALE, duration: 420, ease: 'Back.easeOut' });
-          if (v.turret) {
-            v.turret.setAlpha(0);
-            this.tweens.add({ targets: v.turret, alpha: 1, duration: 300, delay: 300 });
-          }
+          const s = this.logicalScale(v.key) * TOWER_SCALE;
+          const y0 = v.base.y;
+          v.base.setY(y0 - 80).setAlpha(0).setScale(s * 0.88, s * 1.12);
+          const sh = v.shadow;
+          const shS = sh ? sh.scaleX : 0;
+          sh?.setScale(shS * 0.3, sh.scaleY * 0.3).setAlpha(0.15);
+          if (v.turret) v.turret.setAlpha(0);
+          this.tweens.add({
+            targets: v.base,
+            y: y0,
+            alpha: 1,
+            duration: 240,
+            ease: 'Quad.easeIn',
+            onComplete: () => {
+              v.base.setScale(s * 1.16, s * 0.8);
+              this.tweens.add({ targets: v.base, scaleX: s, scaleY: s, duration: 420, ease: 'Back.easeOut' });
+              em.dust.emitParticleAt(e.x, e.y + 8, 20);
+              em.smoke.emitParticleAt(e.x, e.y + 4, 4);
+              this.ringFx(e.x, e.y + 8, 70, 0xe8c25a, 420, 0.6);
+              this.shake(2, 90);
+              if (v.turret) this.tweens.add({ targets: v.turret, alpha: 1, duration: 220, delay: 160 });
+            },
+          });
+          if (sh) this.tweens.add({ targets: sh, scaleX: shS, scaleY: (shS * 0.75) / 1.7, alpha: 0.5, duration: 240, ease: 'Quad.easeIn' });
+        } else {
+          em.dust.emitParticleAt(e.x, e.y, 14);
         }
-        em.dust.emitParticleAt(e.x, e.y, 14);
-        this.ringFx(e.x, e.y, 60, 0xe8c25a, 380, 0.6);
         this.sfx('build');
         break;
       }
       case 'upgrade': {
         const t = this.ctl.sim.towers.find((x) => x.uid === e.towerUid);
         if (t) {
+          // melhoria: antecipação (agacha), estica com o novo modelo e assenta elástico + coluna de luz
           const v = this.ensureTowerView(t);
           const s = this.logicalScale(v.key) * TOWER_SCALE;
-          v.base.setScale(s * 1.18, s * 0.85);
-          this.tweens.add({ targets: v.base, scaleX: s, scaleY: s, duration: 420, ease: 'Elastic.easeOut' });
+          v.base.setScale(s * 1.12, s * 0.84);
+          this.tweens.chain({
+            targets: v.base,
+            tweens: [
+              { scaleX: s * 0.92, scaleY: s * 1.12, duration: 130, ease: 'Quad.easeOut' },
+              { scaleX: s, scaleY: s, duration: 520, ease: 'Elastic.easeOut' },
+            ],
+          });
+          const col = e.spec >= 0 ? 0xffe36a : 0x9ff0ff;
+          const pillar = this.add.image(e.x, e.y - 40, 'fx-soft').setTint(col).setBlendMode(Phaser.BlendModes.ADD).setDepth(t.y + 3).setAlpha(0.9);
+          const ps = this.logicalScale('fx-soft');
+          pillar.setScale(ps * 0.9, ps * 0.6);
+          this.tweens.add({ targets: pillar, scaleY: ps * 5.5, scaleX: ps * 0.5, y: e.y - 160, alpha: 0, duration: 700, ease: 'Quad.easeOut', onComplete: () => pillar.destroy() });
+          em.dust.emitParticleAt(e.x, e.y + 8, 8);
         }
         this.ringFx(e.x, e.y - 30, 90, e.spec >= 0 ? 0xffe36a : 0x9ff0ff, 520);
         em.star.emitParticleAt(e.x, e.y - 50, e.spec >= 0 ? 30 : 16);
@@ -604,7 +651,9 @@ export class BattleScene extends Phaser.Scene {
       case 'sell': {
         const v = this.towerViews.get(e.towerUid);
         if (v) {
-          this.tweens.add({ targets: [v.base, v.turret].filter(Boolean), alpha: 0, scaleY: 0.1, duration: 260, onComplete: () => this.destroyTowerView(v) });
+          // venda: a torre afunda no chão levantando poeira
+          this.tweens.add({ targets: [v.base, v.turret].filter(Boolean), alpha: 0, y: '+=26', scaleY: '*=0.55', duration: 360, ease: 'Quad.easeIn', onComplete: () => this.destroyTowerView(v) });
+          if (v.shadow) this.tweens.add({ targets: v.shadow, alpha: 0, duration: 360 });
           this.towerViews.delete(e.towerUid);
         }
         em.dust.emitParticleAt(e.x, e.y, 16);
@@ -632,6 +681,7 @@ export class BattleScene extends Phaser.Scene {
           if (e.enemy === 'rootMother') em.leaf.emitParticleAt(en.x, en.y - 60, 40);
         }
         this.sfx('bossPhase');
+        this.hitStopT = 0.09;
         this.shake(6, 500);
         break;
       }
@@ -806,18 +856,18 @@ export class BattleScene extends Phaser.Scene {
   private ensureEnemyView(e: Enemy): EnemyView {
     let v = this.enemyViews.get(e.uid);
     if (v) return v;
-    const key = enemyKey(e.def.id, 0);
+    const key = enemyKey(e.def.id, 'w', 0);
     const img = this.getImage(key);
     const art = ENEMY_ART[e.def.id];
     img.setOrigin(0.5, (art.h - art.foot) / art.h);
     const baseScale = this.logicalScale(key) * ENEMY_SCALE * (e.elite ? 1.15 : 1);
     img.setScale(baseScale * 0.2);
-    this.tweens.add({ targets: img, scaleX: baseScale, scaleY: baseScale, duration: 300, ease: 'Back.easeOut' });
     // sombra de contato: ancora a criatura no chão e separa do fundo
     const shadow = this.getImage('fx-soft').setTint(0x000000).setDepth(-300);
     const sw = (e.def.radius * 2.3 * ENEMY_SCALE) / 50;
     shadow.setScale(this.logicalScale('fx-soft') * sw, this.logicalScale('fx-soft') * sw * 0.42).setAlpha(e.def.flying ? 0.22 : 0.42);
-    v = { img, shadow, frame: 0, animT: Math.random(), id: e.def.id, baseScale, dying: false, burrowFx: 0 };
+    v = { img, shadow, clip: 'w', frame: 0, animT: Math.random() * 6, id: e.def.id, baseScale, spawnK: 0.2, squash: 0, lastFlash: 0, dying: false, burrowFx: 0 };
+    this.tweens.add({ targets: v, spawnK: 1, duration: 320, ease: 'Back.easeOut' });
     if (e.elite) {
       v.glow = this.getImage('fx-soft').setTint(0xffc94a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
       v.glow.setScale(this.logicalScale('fx-soft') * (art.w / 50));
@@ -833,27 +883,58 @@ export class BattleScene extends Phaser.Scene {
     if (v.dying) return;
     v.dying = true;
     this.enemyViews.delete(uid);
-    v.img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    this.tweens.killTweensOf(v);
+    const img = v.img;
+    const n = enemyClipFrames(v.id, 'd');
+    if (v.glow) this.releaseImage(v.glow);
+    if (v.shield) this.releaseImage(v.shield);
+    const s = v.baseScale;
+    img.setScale(s);
+    const done = () => {
+      img.setTintMode(Phaser.TintModes.MULTIPLY);
+      this.releaseImage(img);
+    };
+    if (n > 0) {
+      // morte animada: clarão branco no impacto, queda (quadros do modelo), pausa e dissolução
+      img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+      this.time.delayedCall(70, () => img.setTintMode(Phaser.TintModes.MULTIPLY).setTint(0xd8d0e0));
+      const setF = (f: number) => {
+        const key = enemyKey(v.id, 'd', f);
+        const b = frameBox(key);
+        img.setTexture(key);
+        if (b) img.setOrigin(b.ox, b.oy);
+      };
+      setF(0);
+      this.tweens.addCounter({
+        from: 0,
+        to: n - 0.001,
+        duration: boss ? 1300 : 520,
+        ease: 'Quad.easeOut',
+        onUpdate: (tw) => setF(Math.floor(tw.getValue() ?? 0)),
+        onComplete: () => {
+          this.tweens.add({ targets: v.shadow, alpha: 0, duration: 380, delay: boss ? 700 : 260, onComplete: () => this.releaseImage(v.shadow) });
+          this.tweens.add({ targets: img, alpha: 0, y: img.y + 6, duration: 380, delay: boss ? 700 : 260, ease: 'Quad.easeIn', onComplete: done });
+        },
+      });
+      return;
+    }
+    img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     this.tweens.add({
-      targets: v.img,
+      targets: img,
       alpha: 0,
-      scaleY: v.baseScale * 0.2,
-      scaleX: v.baseScale * 1.3,
+      scaleY: s * 0.2,
+      scaleX: s * 1.3,
       angle: boss ? 0 : (Math.random() - 0.5) * 50,
       duration: boss ? 1200 : 320,
       ease: 'Quad.easeIn',
-      onComplete: () => {
-        v.img.setTintMode(Phaser.TintModes.MULTIPLY);
-        this.releaseImage(v.img);
-      },
+      onComplete: done,
     });
-    if (v.glow) this.releaseImage(v.glow);
-    if (v.shield) this.releaseImage(v.shield);
     this.releaseImage(v.shadow);
   }
 
   private recycleEnemyView(uid: number, v: EnemyView) {
     this.enemyViews.delete(uid);
+    this.tweens.killTweensOf(v);
     this.tweens.add({ targets: v.img, alpha: 0, duration: 200, onComplete: () => this.releaseImage(v.img) });
     if (v.glow) this.releaseImage(v.glow);
     if (v.shield) this.releaseImage(v.shield);
@@ -921,6 +1002,10 @@ export class BattleScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     const ctl = this.ctl;
+    if (this.hitStopT > 0) {
+      this.hitStopT -= delta / 1000;
+      delta *= 0.06;
+    }
     ctl.tick(delta);
     const sim = ctl.sim;
     const paused = ctl.paused || sim.phase === 'victory' || sim.phase === 'defeat';
@@ -971,19 +1056,21 @@ export class BattleScene extends Phaser.Scene {
       if (!v.turret) continue;
       const head = v.head;
       v.recoil = Math.max(0, v.recoil - dt * 6);
+      // antecipação: nos instantes antes do disparo a peça recua/encolhe (lê-se o "puxar a corda")
+      const pre = sim.enemies.length > 0 && t.cooldown > 0 && t.cooldown < 0.2 ? 1 - t.cooldown / 0.2 : 0;
       const tr = v.turret;
       const baseS = this.logicalScale(v.turretKey) * (t.def.id === 'archer' ? 1.04 : 0.93) * TURRET_3D;
       switch (t.def.id) {
         case 'archer': {
           tr.setPosition(t.x, t.y - head + 10);
           tr.setFlipX(Math.cos(t.angle) < 0);
-          tr.setScale(baseS * (1 - v.recoil * 0.08), baseS * (1 + v.recoil * 0.05));
+          tr.setScale(baseS * (1 - v.recoil * 0.08 + pre * 0.04), baseS * (1 + v.recoil * 0.05 - pre * 0.06));
           break;
         }
         case 'bombard':
         case 'ballista': {
           const left = Math.cos(t.angle) < 0;
-          const kick = v.recoil * 8;
+          const kick = v.recoil * 8 + pre * 3;
           tr.setPosition(t.x - Math.cos(t.angle) * kick, t.y - head + 4 - Math.sin(t.angle) * kick);
           tr.setRotation(t.angle);
           tr.setFlipY(left);
@@ -992,21 +1079,21 @@ export class BattleScene extends Phaser.Scene {
         }
         case 'arcane':
           tr.setPosition(t.x, t.y - head - 14 + Math.sin(v.t * 2.2) * 5);
-          tr.setScale(baseS * (1 + v.recoil * 0.35));
+          tr.setScale(baseS * (1 + v.recoil * 0.35 - pre * 0.1));
           tr.setRotation(Math.sin(v.t * 1.3) * 0.12);
           break;
         case 'tesla':
           tr.setPosition(t.x, t.y - head - 8);
-          tr.setScale(baseS * (1 + v.recoil * 0.4 + Math.sin(v.t * 8) * 0.04));
+          tr.setScale(baseS * (1 + v.recoil * 0.4 + Math.sin(v.t * 8) * 0.04 + pre * Math.sin(v.t * 60) * 0.05));
           break;
         case 'frost':
           tr.setPosition(t.x, t.y - head - 16 + Math.sin(v.t * 1.6) * 4);
-          tr.setScale(baseS * (1 + v.recoil * 0.25));
+          tr.setScale(baseS * (1 + v.recoil * 0.25 - pre * 0.08));
           tr.setRotation(Math.sin(v.t * 1.2) * 0.15);
           break;
         case 'obelisk':
           tr.setPosition(t.x, t.y - head - 12 + Math.sin(v.t * 1.8) * 4);
-          tr.setScale(baseS * (1 + Math.sin(v.t * 2) * 0.06 + v.recoil * 0.25));
+          tr.setScale(baseS * (1 + Math.sin(v.t * 2) * 0.06 + v.recoil * 0.25 - pre * 0.08));
           break;
         case 'druid':
           tr.setPosition(t.x, t.y - head - 12 + Math.sin(v.t * 3) * 3);
@@ -1033,20 +1120,40 @@ export class BattleScene extends Phaser.Scene {
       if (!e.alive) continue;
       const v = this.ensureEnemyView(e);
       const img = v.img;
-      const moving = sim.enemySpeed(e) > 0;
-      v.animT += dt * (moving ? 1 : 0.15) * (e.def.speed > 60 ? 9 : 5.5) * (ANIM_FRAMES / 2);
-      const frame = Math.floor(v.animT) % ANIM_FRAMES;
+      const st = e.status;
+      const spd = sim.enemySpeed(e);
+      // máquina de estados da animação: andar ↔ atacar (bloqueado por guardião ou conjurando)
+      const canAtk = enemyClipFrames(e.def.id, 'a') > 0;
+      const clip: Clip = canAtk && !e.burrowed && (e.blockedBy > 0 || e.channelTime > 0) ? 'a' : 'w';
+      if (clip !== v.clip) {
+        v.clip = clip;
+        v.animT = 0;
+        v.frame = -1;
+      }
+      const n = enemyClipFrames(e.def.id, clip);
+      const held = st.freezeTime > 0 || st.stunTime > 0;
+      // ciclos por segundo: o passo acompanha a velocidade real (lento → passos lentos)
+      const cps = held ? 0 : clip === 'a' ? 1.5 : spd > 0 ? Phaser.Math.Clamp(spd / 42, 0.7, 2.6) : 0.12;
+      v.animT += dt * cps * n;
+      const frame = Math.floor(v.animT) % n;
       if (frame !== v.frame) {
         v.frame = frame;
-        img.setTexture(enemyKey(e.def.id, frame));
+        const key = enemyKey(e.def.id, clip, frame);
+        img.setTexture(key);
+        const b = frameBox(key);
+        if (b) img.setOrigin(b.ox, b.oy);
       }
-      const bob = e.def.flying ? Math.sin(v.animT * 0.45) * 6 - 18 : 0;
-      img.setPosition(e.x, e.y + bob);
+      // reação ao golpe: achatamento curto + recuo contra a direção de marcha
+      if (e.hitFlash > v.lastFlash + 0.001) v.squash = 1;
+      v.lastFlash = e.hitFlash;
+      v.squash = Math.max(0, v.squash - dt * 9);
+      const sq = v.squash * v.squash;
+      const bob = e.def.flying ? Math.sin(performance.now() / 260 + e.uid) * 6 - 18 : 0;
+      img.setPosition(e.x - (e.dirX < 0 ? -1 : 1) * sq * 4, e.y + bob);
       v.shadow.setPosition(e.x, e.y + 2).setVisible(!e.burrowed);
       img.setFlipX(e.dirX < 0);
       img.setDepth(e.def.flying ? e.y + FLY_DEPTH : e.y);
       // estados visuais
-      const st = e.status;
       if (e.hitFlash > 0.06) {
         img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       } else {
@@ -1072,8 +1179,8 @@ export class BattleScene extends Phaser.Scene {
         }
       } else if (!v.dying) {
         img.setAlpha(1);
-        if (img.scaleX > v.baseScale * 0.95) img.setScale(v.baseScale);
-        if (img.scaleY < v.baseScale * 0.9 && !this.tweens.isTweening(img)) img.setScale(v.baseScale);
+        const k = v.baseScale * v.spawnK;
+        img.setScale(k * (1 + 0.14 * sq), k * (1 - 0.12 * sq));
       }
       if (v.glow) v.glow.setPosition(e.x, e.y - e.def.radius).setDepth(img.depth - 1).setVisible(!e.burrowed);
       if (v.shield) {
@@ -1110,21 +1217,42 @@ export class BattleScene extends Phaser.Scene {
       let v = this.soldierViews.get(s.uid);
       const kind = this.soldierKind(s);
       if (!v) {
-        const img = this.getImage(soldierKey(kind, 0)).setOrigin(0.5, 0.92);
-        img.setScale(this.logicalScale(soldierKey(kind, 0)) * 0.95);
-        v = { img, kind, t: Math.random(), frame: 0 };
+        const k0 = soldierKey(kind, 'r', 0);
+        const img = this.getImage(k0);
+        const b = frameBox(k0);
+        img.setOrigin(0.5, b ? b.oy : 0.92);
+        img.setScale(this.logicalScale(k0) * 1.2);
+        v = { img, kind, clip: 'r', t: Math.random() * 4, frame: -1, px: s.x, py: s.y, still: 1 };
         this.soldierViews.set(s.uid, v);
         if (s.temporary) this.emitters.star.emitParticleAt(s.x, s.y, 6);
       }
       const target = s.targetUid ? sim.enemies.find((e) => e.uid === s.targetUid) : undefined;
       const fighting = !!target && Math.hypot(target.x - s.x, target.y - s.y) < target.def.radius + 16;
-      v.t += dt * (fighting ? 12 : 10);
-      const f = Math.floor(v.t) % ANIM_FRAMES;
+      const moved = Math.hypot(s.x - v.px, s.y - v.py);
+      v.still = moved > 0.05 ? 0 : v.still + dt;
+      const walkDir = s.x - v.px;
+      v.px = s.x;
+      v.py = s.y;
+      // correr ao se deslocar, golpear em combate, respirar parado
+      let clip: Clip = fighting && soldierClipFrames('a') ? 'a' : v.still < 0.12 ? 'r' : soldierClipFrames('i') ? 'i' : 'r';
+      if (!soldierClipFrames(clip)) clip = 'r';
+      if (clip !== v.clip) {
+        v.clip = clip;
+        v.t = 0;
+        v.frame = -1;
+      }
+      const n = soldierClipFrames(clip);
+      v.t += dt * n * (clip === 'a' ? 1.4 : clip === 'r' ? 1.8 : 0.5);
+      const f = Math.floor(v.t) % n;
       if (f !== v.frame || v.kind !== kind) {
         v.frame = f;
         v.kind = kind;
-        v.img.setTexture(soldierKey(kind, f));
+        const key = soldierKey(kind, clip, f);
+        v.img.setTexture(key);
+        const b = frameBox(key);
+        if (b) v.img.setOrigin(b.ox, b.oy);
       }
+      if (!target && Math.abs(walkDir) > 0.05) v.img.setFlipX(walkDir < 0);
       v.img.setPosition(s.x, s.y).setDepth(s.y);
       if (target) v.img.setFlipX(target.x < s.x);
       if (s.temporary && s.life < 3) v.img.setAlpha(0.5 + Math.sin(performance.now() / 80) * 0.3);
@@ -1132,14 +1260,33 @@ export class BattleScene extends Phaser.Scene {
       if (s.hp < s.maxHp) {
         const w = 22;
         const r = Math.max(0, s.hp / s.maxHp);
-        this.bars.fillStyle(0x1a1210, 0.85).fillRect(s.x - w / 2 - 1, s.y - 54, w + 2, 5);
-        this.bars.fillStyle(0x6fc8ff, 1).fillRect(s.x - w / 2, s.y - 53, w * r, 3);
+        this.bars.fillStyle(0x1a1210, 0.85).fillRect(s.x - w / 2 - 1, s.y - 64, w + 2, 5);
+        this.bars.fillStyle(0x6fc8ff, 1).fillRect(s.x - w / 2, s.y - 63, w * r, 3);
       }
     }
     for (const [uid, v] of this.soldierViews) {
       if (!seen.has(uid)) {
-        this.releaseImage(v.img);
         this.soldierViews.delete(uid);
+        const dead = sim.soldiers.find((x) => x.uid === uid);
+        const n = soldierClipFrames('d');
+        if (dead && dead.hp <= 0 && n > 0) {
+          // tomba (quadros de morte do modelo) e some
+          const img = v.img;
+          this.tweens.addCounter({
+            from: 0,
+            to: n - 0.001,
+            duration: 480,
+            onUpdate: (tw) => {
+              const key = soldierKey(v.kind, 'd', Math.floor(tw.getValue() ?? 0));
+              img.setTexture(key);
+              const b = frameBox(key);
+              if (b) img.setOrigin(b.ox, b.oy);
+            },
+            onComplete: () => this.tweens.add({ targets: img, alpha: 0, duration: 300, delay: 250, onComplete: () => this.releaseImage(img) }),
+          });
+        } else {
+          this.tweens.add({ targets: v.img, alpha: 0, duration: 220, onComplete: () => this.releaseImage(v.img) });
+        }
       }
     }
   }
