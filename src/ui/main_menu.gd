@@ -12,6 +12,7 @@ const SCREENS := {
 	"pass": preload("res://src/ui/screens/pass_screen.gd"),
 	"missions": preload("res://src/ui/screens/missions_screen.gd"),
 	"settings": preload("res://src/ui/screens/settings_screen.gd"),
+	"prerace": preload("res://src/ui/screens/prerace_screen.gd"),
 }
 const TITLES := {"garage": "GARAGEM", "drivers": "PILOTOS", "leagues": "LIGAS", "circuits": "CIRCUITOS", "gp": "GRAND PRIX",
 	"pass": "RACING PASS", "missions": "MISSÕES", "settings": "CONFIGURAÇÕES"}
@@ -48,8 +49,8 @@ func _ready() -> void:
 	ui_layer.add_child(root_ui)
 	backdrop = TextureRect.new()
 	var grad := Gradient.new()
-	grad.set_color(0, Color("15161b"))
-	grad.set_color(1, Color("060608"))
+	grad.set_color(0, Color("17233f"))
+	grad.set_color(1, Color("080d1a"))
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
 	gt.fill_from = Vector2(0.5, 0.0)
@@ -89,105 +90,33 @@ func _ready() -> void:
 	QAAutoplay.attach_if_requested(self)
 
 
+## Showroom: o carro do jogador parado no grid de largada do circuito da próxima etapa
+## (pista, arquibancadas, cenário e luz do próprio circuito). A câmera orbita o carro.
 func _build_showroom() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("070709")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("2a2e38")
-	env.ambient_light_energy = 0.6
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.glow_intensity = 0.5
-	env.glow_hdr_threshold = 1.0
-	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("1a1c22")
-	sm.sky_horizon_color = Color("3a3f4a")
-	sm.ground_bottom_color = Color("050506")
-	sm.ground_horizon_color = Color("2a2d34")
-	sky.sky_material = sm
-	env.sky = sky
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	# piso refletivo e anéis de luz
-	var floor_mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(60, 60)
-	floor_mi.mesh = pm
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color("0e0f12")
-	fm.metallic = 0.6
-	fm.roughness = 0.22
-	floor_mi.material_override = fm
-	add_child(floor_mi)
+	var pr := Save.profile
+	var cid: String = DataDB.stage(int(pr.leagues.unlocked)).get("circuit", "reta_trovao")
+	if DataDB.circuit(cid).get("lighting", "") in ["noite", "por_do_sol"]:
+		cid = "reta_trovao"
+	var track := DataDB.track(cid)
+	var builder := TrackBuilder.new()
+	builder.build(track, self)
+	var envb := EnvironmentBuilder.new()
+	envb.build(track, builder, self, "medium" if OS.has_feature("mobile") else "high")
+	builder.set_start_lights(0)
 	turntable = Node3D.new()
+	turntable.transform = track.transform_at(-7.0, 0.0)
 	add_child(turntable)
-	var disc := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 3.9
-	cm.bottom_radius = 4.0
-	cm.height = 0.12
-	cm.radial_segments = 64
-	disc.mesh = cm
-	disc.position.y = 0.06
-	var dm := StandardMaterial3D.new()
-	dm.albedo_color = Color("1b1d23")
-	dm.metallic = 0.85
-	dm.roughness = 0.3
-	disc.material_override = dm
-	turntable.add_child(disc)
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 3.95
-	tm.outer_radius = 4.05
-	tm.rings = 64
-	ring.mesh = tm
-	ring.position.y = 0.12
-	ring.material_override = TrackBuilder.solid(UI.RED, 0.0, 0.4, 3.0)
-	add_child(ring)
 	car = CarVisual.new()
-	car.position.y = 0.12
 	turntable.add_child(car)
 	_refresh_car()
-	# luzes de estúdio
-	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-38, 35, 0)
-	key.light_energy = 1.4
-	key.shadow_enabled = true
-	key.directional_shadow_max_distance = 25.0
-	add_child(key)
-	for s in [-1.0, 1.0]:
-		var sp := SpotLight3D.new()
-		sp.position = Vector3(6.0 * s, 5.5, 2.0)
-		sp.look_at_from_position(sp.position, Vector3(0, 0.4, 0))
-		sp.spot_range = 20.0
-		sp.spot_angle = 35.0
-		sp.light_energy = 7.0
-		sp.light_color = Color("ffe9d6") if s < 0 else Color("cfe0ff")
-		add_child(sp)
-	var rim := OmniLight3D.new()
-	rim.position = Vector3(0, 2.5, -5.5)
-	rim.light_color = UI.RED
-	rim.light_energy = 3.0
-	rim.omni_range = 9.0
-	add_child(rim)
-	# painéis de luz verticais ao fundo
-	for i in 7:
-		var bar := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.18, 5.0, 0.18)
-		bar.mesh = bm
-		bar.position = Vector3((i - 3) * 3.2, 2.5, -9.0)
-		bar.material_override = TrackBuilder.solid(Color("ffffff") if i % 2 else UI.ORANGE, 0, 0.5, 2.2)
-		add_child(bar)
 	cam = Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
-	cam.fov = 58.0
+	cam.fov = 55.0
+	cam.far = 2600.0
 	add_child(cam)
 	cam.make_current()
+	yaw = 0.3
+	yaw_vel = 0.0
 
 
 func _refresh_car() -> void:
@@ -202,31 +131,37 @@ func _on_profile() -> void:
 	_build_topbar()
 
 
-## Posição de câmera por tela (o carro aparece em destaque em cima ou atrás do conteúdo).
+## Posição de câmera por tela. Na tela inicial a câmera fica atrás do carro, levemente de lado
+## (como a visão da largada); na garagem ela orbita o carro (arrastar gira, pinça aproxima).
 func set_camera_mode(mode: String) -> void:
 	match mode:
 		"home":
-			cam_target_dist = 8.4
-			cam_focus = Vector3(0, -1.25, 0)
+			cam_target_dist = 8.0
+			cam_focus = Vector3(0, -1.7, 0)
+			yaw = 0.3
+			yaw_vel = 0.0
 		"garage":
-			cam_target_dist = 7.0
-			cam_focus = Vector3(0, -1.6, 0)
+			cam_target_dist = 7.4
+			cam_focus = Vector3(0, -1.5, 0)
 		_:
 			cam_target_dist = 9.5
 			cam_focus = Vector3(0, -1.0, 0)
 
 
 func _process(delta: float) -> void:
-	if auto_spin:
-		yaw += yaw_vel * delta
-	else:
-		yaw_vel = lerpf(yaw_vel, 0.0, delta * 3.0)
-		yaw += yaw_vel * delta
-	turntable.rotation.y = yaw
+	if current_name == "garage":
+		if auto_spin:
+			yaw += 0.22 * delta
+		else:
+			yaw_vel = lerpf(yaw_vel, 0.0, delta * 3.0)
+			yaw += yaw_vel * delta
 	cam_dist = lerpf(cam_dist, cam_target_dist, minf(1.0, delta * 5.0))
-	var dir := Vector3(0.0, 0.42, 1.0).normalized()
-	cam.position = cam_focus + Vector3(0, 0.6, 0) + dir * cam_dist
-	cam.look_at(cam_focus + Vector3(0, 0.6, 0), Vector3.UP)
+	# órbita no referencial do carro (+Z = atrás do carro)
+	var local := Vector3(sin(yaw), 0.0, cos(yaw)) * cam_dist * 0.92 + Vector3(0, cam_dist * 0.4, 0)
+	var focus := cam_focus + Vector3(0, 0.6, 0)
+	var xf := turntable.global_transform
+	cam.global_position = xf * (focus + local)
+	cam.look_at(xf * focus, Vector3.UP)
 	car.animate(0.0, 0.0, 0.0, delta)
 
 
@@ -277,10 +212,11 @@ func _on_screen(name: String, a: Dictionary) -> void:
 	s.title = TITLES.get(name, "")
 	screen_holder.add_child(s)
 	current = s
-	auto_spin = name in ["home", "garage"]
+	auto_spin = name == "garage"
 	set_camera_mode(name)
-	car.visible = name in ["home", "garage"]
-	backdrop.visible = not car.visible
+	car.visible = name in ["home", "garage", "prerace"]
+	backdrop.visible = not car.visible and name != "prerace"
+	topbar.visible = name != "prerace"
 	_build_topbar()
 	s.modulate.a = 0.0
 	s.create_tween().tween_property(s, "modulate:a", 1.0, 0.18)
@@ -311,19 +247,19 @@ func _build_topbar() -> void:
 		c.queue_free()
 	var pr := Save.profile
 	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.03, 0.04, 0.0 if current_name == "home" else 0.92)
+	bg.color = Color(0.05, 0.08, 0.15, 0.0 if current_name == "home" else 0.95)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	topbar.add_child(bg)
 	var line := ColorRect.new()
-	line.color = UI.RED
+	line.color = UI.YELLOW
 	line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	line.offset_top = -3
 	line.visible = current_name != "home"
 	topbar.add_child(line)
-	var row := UI.hbox(14)
-	row.position = Vector2(22, 26)
-	row.size = Vector2(676, 64)
+	var row := UI.hbox(10)
+	row.position = Vector2(18, 22)
+	row.size = Vector2(684, 64)
 	topbar.add_child(row)
 	if current_name != "home":
 		var b := Button.new()
@@ -332,28 +268,49 @@ func _build_topbar() -> void:
 		b.custom_minimum_size = Vector2(72, 64)
 		b.add_theme_font_override("font", UI.font("Black"))
 		b.add_theme_font_size_override("font_size", 48)
-		b.add_theme_stylebox_override("normal", UI.box(UI.GRAPHITE, 12, UI.LINE, 1, 0))
-		b.add_theme_stylebox_override("hover", UI.box(UI.LINE, 12, UI.LINE, 1, 0))
-		b.add_theme_stylebox_override("pressed", UI.box(UI.LINE, 12, UI.LINE, 1, 0))
+		b.add_theme_stylebox_override("normal", UI.box(UI.PANEL2, 16, UI.LINE, 2, 0))
+		b.add_theme_stylebox_override("hover", UI.box(UI.GRAPHITE, 16, UI.LINE, 2, 0))
+		b.add_theme_stylebox_override("pressed", UI.box(UI.GRAPHITE, 16, UI.YELLOW, 2, 0))
 		b.pressed.connect(back)
 		row.add_child(b)
 	else:
-		# nível do jogador
-		var lv := PanelContainer.new()
-		lv.add_theme_stylebox_override("panel", UI.box(UI.RED, 12, Color(), 0, 10))
-		lv.custom_minimum_size = Vector2(72, 64)
-		lv.add_child(UI.label(str(pr.level), 32, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
-		row.add_child(lv)
-		var xv := UI.vbox(4)
-		xv.custom_minimum_size = Vector2(130, 0)
-		xv.add_child(UI.label("NÍVEL", 18, UI.MUTED, "Bold"))
-		xv.add_child(UI.bar(float(pr.xp) / Economy.xp_needed(int(pr.level)), UI.ORANGE, 10))
-		row.add_child(xv)
+		# piloto ativo (bandeira da nação fictícia) + nível do jogador
+		var d := DataDB.driver(pr.active_driver)
+		var chip := PanelContainer.new()
+		chip.add_theme_stylebox_override("panel", UI.box(Color(0.06, 0.09, 0.17, 0.85), 32, Color(1, 1, 1, 0.25), 2, 14))
+		chip.custom_minimum_size = Vector2(0, 62)
+		var ch := UI.hbox(10)
+		chip.add_child(ch)
+		var flag := ColorRect.new()
+		flag.color = Color(d.get("nation_color", "#c8102e"))
+		flag.custom_minimum_size = Vector2(30, 20)
+		flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ch.add_child(flag)
+		var nm := UI.label(String(d.get("name", "")).split(" ")[0], 24, Color.WHITE, "Bold")
+		ch.add_child(nm)
+		ch.add_child(UI.label("Nv %d" % int(pr.level), 18, UI.YELLOW, "Bold"))
+		chip.gui_input.connect(func(ev):
+			if ev is InputEventMouseButton and ev.pressed:
+				_on_screen("drivers", {}))
+		row.add_child(chip)
 	row.add_child(UI.spacer())
 	for k in ["credits", "fragments", "materials", "tokens"]:
-		var chip := UI.panel(Color(0, 0, 0, 0.5), 22, UI.LINE, 1, 10)
-		chip.add_child(UI.currency_chip(k, int(pr.currencies[k]), 22))
-		row.add_child(chip)
+		var cc := PanelContainer.new()
+		cc.add_theme_stylebox_override("panel", UI.box(Color(0.06, 0.09, 0.17, 0.85), 30, Color(1, 1, 1, 0.18), 2, 10))
+		cc.add_child(UI.currency_chip(k, int(pr.currencies[k]), 20))
+		row.add_child(cc)
+	if current_name == "home":
+		var gear := Button.new()
+		gear.focus_mode = Control.FOCUS_NONE
+		gear.custom_minimum_size = Vector2(56, 56)
+		gear.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+		gear.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+		gear.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+		var gi := MenuIcon.new().setup("gear", Color(0.85, 0.88, 0.95))
+		gi.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		gear.add_child(gi)
+		gear.pressed.connect(func(): _on_screen("settings", {}))
+		row.add_child(gear)
 	if current_name != "home" and current:
 		var t := UI.label(current.title, 44, Color.WHITE, "Black")
 		t.position = Vector2(26, 108)

@@ -1,8 +1,10 @@
 class_name RaceHUD
 extends Control
-## HUD da corrida (retrato): posição, volta, progresso com indicadores dos rivais, velocidade,
-## efeitos ativos, distância para rivais, contagem com barra de turbo, seleção de cartas,
-## pausa e tela de resultados. Toque esquerdo/direito troca de faixa.
+## HUD da corrida (retrato): posição grande, volta e tempo, classificação ao vivo com diferenças,
+## minimapa com portões e carros, nome do circuito, velocidade com barra, efeitos ativos,
+## contagem com barra de turbo, seleção de cartas, pausa e resultados.
+## Controle: toque em qualquer ponto da metade esquerda/direita da tela (ou deslize) troca de faixa;
+## durante a contagem, segurar a tela carrega o turbo.
 
 signal lane(dir: int)
 signal hold(on: bool)
@@ -12,27 +14,38 @@ signal quit_requested
 signal retry_requested
 signal continue_requested
 
+const NAVY := Color(0.075, 0.11, 0.2, 0.9)
+const NAVY_LINE := Color(0.26, 0.35, 0.55, 0.9)
+const STANDING_ROWS := 8
+const SWIPE_MIN := 60.0
+
 var sim: RaceSim
 var pos_lbl: Label
 var field_lbl: Label
 var lap_lbl: Label
 var time_lbl: Label
 var speed_lbl: Label
-var gap_ahead: Label
-var gap_behind: Label
-var progress: RaceProgress
+var speed_bar: SpeedBar
 var effects_box: HBoxContainer
 var feed: VBoxContainer
 var count_lbl: Label
 var turbo_root: Control
 var turbo_bar: TurboBar
 var hint_lbl: Label
+var lane_hint: Label
 var card_layer: Control
 var pause_layer: Control
 var result_layer: Control
+var minimap: RaceMinimap
+var circuit_name := ""
+var circuit_color := Color("4fc3f7")
+var _rows: Array = []          ## [{bg, bar, pos, name, gap}]
+var _rows_t := 0.0
 var _holding := false
-var _touch_ids := {}
+var _touch_start := {}         ## índice → posição inicial
+var _touch_swiped := {}
 var _effect_cache := ""
+var _lane_hint_shown := false
 
 
 func _ready() -> void:
@@ -42,7 +55,7 @@ func _ready() -> void:
 	_build_bottom()
 	_build_count()
 	feed = UI.vbox(6)
-	UI.place(feed, Vector2(0.5, 0.0), Vector2(-300, 260), Vector2(600, 300))
+	UI.place(feed, Vector2(0.5, 0.5), Vector2(-300, -120), Vector2(600, 260))
 	feed.alignment = BoxContainer.ALIGNMENT_BEGIN
 	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(feed)
@@ -56,100 +69,151 @@ func _shadow(l: Label, s := 3) -> Label:
 	return l
 
 
+func _navy_panel(pad := 10, radius := 16) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UI.box(NAVY, radius, NAVY_LINE, 2, pad))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
 func _build_top() -> void:
-	var top := Control.new()
-	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.custom_minimum_size = Vector2(0, 220)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top)
-	var grad := TextureRect.new()
-	var gt := GradientTexture2D.new()
-	var g := Gradient.new()
-	g.set_color(0, Color(0, 0, 0, 0.6))
-	g.set_color(1, Color(0, 0, 0, 0))
-	gt.gradient = g
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	grad.texture = gt
-	grad.set_anchors_preset(Control.PRESET_FULL_RECT)
-	grad.stretch_mode = TextureRect.STRETCH_SCALE
-	grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(grad)
 	# posição
-	var pbox := UI.hbox(2)
-	pbox.position = Vector2(28, 26)
+	var pbox := UI.hbox(6)
 	pbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(pbox)
-	pos_lbl = _shadow(UI.label("P8", 84, Color.WHITE, "Black"))
+	UI.place(pbox, Vector2(0, 0), Vector2(22, 70), Vector2(300, 110))
+	add_child(pbox)
+	pos_lbl = _shadow(UI.label("8", 104, Color.WHITE, "Black"), 4)
+	pos_lbl.add_theme_constant_override("outline_size", 8)
+	pos_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.09, 0.18, 0.9))
 	pbox.add_child(pos_lbl)
-	field_lbl = _shadow(UI.label("/8", 36, UI.METAL, "Bold"))
+	field_lbl = UI.label("/8", 44, Color(0.75, 0.8, 0.9, 0.9), "Black")
 	field_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	field_lbl.custom_minimum_size = Vector2(0, 100)
+	field_lbl.custom_minimum_size = Vector2(0, 96)
 	pbox.add_child(field_lbl)
-	lap_lbl = _shadow(UI.label("VOLTA 1/2", 26, UI.TEXT, "Bold"))
-	lap_lbl.position = Vector2(32, 128)
-	top.add_child(lap_lbl)
-	time_lbl = _shadow(UI.label("0:00.000", 24, UI.METAL, "SemiBold"))
-	time_lbl.position = Vector2(32, 160)
-	top.add_child(time_lbl)
-	# progresso
-	progress = RaceProgress.new()
-	progress.position = Vector2(220, 46)
-	progress.size = Vector2(380, 40)
-	top.add_child(progress)
-	gap_ahead = _shadow(UI.label("", 24, UI.GREEN, "Bold"))
-	gap_ahead.position = Vector2(222, 92)
-	top.add_child(gap_ahead)
-	gap_behind = _shadow(UI.label("", 24, Color("ff8a8a"), "Bold"))
-	gap_behind.position = Vector2(222, 124)
-	top.add_child(gap_behind)
+	# volta + tempo
+	var lp := _navy_panel(14, 16)
+	UI.place(lp, Vector2(0, 0), Vector2(18, 184), Vector2(300, 56))
+	var lh := UI.hbox(8)
+	lh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lp.add_child(lh)
+	lh.add_child(UI.label("VOLTA", 17, UI.MUTED, "SemiBold"))
+	lap_lbl = UI.label("1/2", 28, Color.WHITE, "Bold")
+	lh.add_child(lap_lbl)
+	lh.add_child(UI.spacer())
+	time_lbl = UI.label("0:00,00", 28, Color.WHITE, "Bold")
+	lh.add_child(time_lbl)
+	add_child(lp)
+	# classificação ao vivo
+	var sp := _navy_panel(0, 16)
+	UI.place(sp, Vector2(0, 0), Vector2(18, 250), Vector2(300, 0))
+	var sv := UI.vbox(0)
+	sv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sp.add_child(sv)
+	for i in STANDING_ROWS:
+		var row := PanelContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_stylebox_override("panel", UI.box(Color(0, 0, 0, 0), 4, Color(0, 0, 0, 0), 0, 0))
+		var h := UI.hbox(8)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(h)
+		var bar := ColorRect.new()
+		bar.custom_minimum_size = Vector2(6, 34)
+		h.add_child(bar)
+		var pl := UI.label("1", 22, Color.WHITE, "Bold", HORIZONTAL_ALIGNMENT_RIGHT)
+		pl.custom_minimum_size = Vector2(28, 34)
+		h.add_child(pl)
+		var nl := UI.label("", 22, Color.WHITE, "SemiBold")
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nl.clip_text = true
+		h.add_child(nl)
+		var gl := UI.label("", 20, Color(0.8, 0.85, 0.95), "Bold", HORIZONTAL_ALIGNMENT_RIGHT)
+		gl.custom_minimum_size = Vector2(70, 34)
+		h.add_child(gl)
+		h.add_child(UI.spacer(0, 4))
+		sv.add_child(row)
+		_rows.append({"bg": row, "bar": bar, "pos": pl, "name": nl, "gap": gl})
+	add_child(sp)
+	# minimapa + circuito
+	var mp := _navy_panel(8, 18)
+	UI.place(mp, Vector2(1, 0), Vector2(-292, 70), Vector2(274, 220))
+	minimap = RaceMinimap.new()
+	minimap.custom_minimum_size = Vector2(256, 204)
+	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mp.add_child(minimap)
+	add_child(mp)
+	var cp := _navy_panel(12, 14)
+	cp.name = "CircuitChip"
+	UI.place(cp, Vector2(1, 0), Vector2(-292, 300), Vector2(274, 48))
+	add_child(cp)
 	# pausa
 	var pb := Button.new()
 	pb.text = "II"
 	pb.focus_mode = Control.FOCUS_NONE
-	pb.custom_minimum_size = Vector2(84, 84)
 	pb.add_theme_font_override("font", UI.font("Black"))
-	pb.add_theme_font_size_override("font_size", 30)
-	pb.add_theme_stylebox_override("normal", UI.box(Color(0, 0, 0, 0.45), 42, Color(1, 1, 1, 0.25), 2, 0))
-	pb.add_theme_stylebox_override("hover", UI.box(Color(0, 0, 0, 0.6), 42, Color(1, 1, 1, 0.35), 2, 0))
-	pb.add_theme_stylebox_override("pressed", UI.box(Color(0.2, 0.2, 0.2, 0.6), 42, Color(1, 1, 1, 0.35), 2, 0))
-	UI.place(pb, Vector2(1, 0), Vector2(-108, 26), Vector2(84, 84))
+	pb.add_theme_font_size_override("font_size", 24)
+	pb.add_theme_stylebox_override("normal", UI.box(NAVY, 30, NAVY_LINE, 2, 0))
+	pb.add_theme_stylebox_override("hover", UI.box(NAVY.lightened(0.1), 30, NAVY_LINE, 2, 0))
+	pb.add_theme_stylebox_override("pressed", UI.box(NAVY.lightened(0.2), 30, NAVY_LINE, 2, 0))
+	UI.place(pb, Vector2(1, 0), Vector2(-78, 6), Vector2(60, 60))
 	pb.pressed.connect(func(): show_pause(true))
 	add_child(pb)
 
 
+func set_circuit(name: String, col: Color) -> void:
+	circuit_name = name
+	circuit_color = col
+	var cp: PanelContainer = get_node("CircuitChip")
+	for c in cp.get_children():
+		c.queue_free()
+	var h := UI.hbox(10)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var flag := ColorRect.new()
+	flag.color = col
+	flag.custom_minimum_size = Vector2(26, 18)
+	flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(flag)
+	var l := UI.label(name, 20, Color.WHITE, "SemiBold")
+	l.clip_text = true
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	cp.add_child(h)
+
+
 func _build_bottom() -> void:
-	var bot := Control.new()
-	bot.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bot)
-	speed_lbl = _shadow(UI.label("0", 92, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_RIGHT))
-	UI.place(speed_lbl, Vector2(1, 1), Vector2(-300, -190), Vector2(220, 110))
-	bot.add_child(speed_lbl)
-	var kmh := _shadow(UI.label("KM/H", 24, UI.ORANGE, "Bold"))
-	UI.place(kmh, Vector2(1, 1), Vector2(-74, -112), Vector2(70, 30))
-	bot.add_child(kmh)
+	speed_lbl = _shadow(UI.label("0", 96, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER), 4)
+	speed_lbl.add_theme_constant_override("outline_size", 8)
+	speed_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.09, 0.18, 0.85))
+	UI.place(speed_lbl, Vector2(0.5, 1), Vector2(-160, -196), Vector2(320, 110))
+	speed_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(speed_lbl)
+	var kmh := _shadow(UI.label("KM/H", 20, Color(0.85, 0.9, 1.0, 0.85), "Bold", HORIZONTAL_ALIGNMENT_CENTER))
+	UI.place(kmh, Vector2(0.5, 1), Vector2(-60, -94), Vector2(120, 26))
+	kmh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(kmh)
+	speed_bar = SpeedBar.new()
+	UI.place(speed_bar, Vector2(0.5, 1), Vector2(-200, -58), Vector2(400, 14))
+	speed_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(speed_bar)
 	effects_box = UI.hbox(8)
-	UI.place(effects_box, Vector2(0, 1), Vector2(26, -96), Vector2(420, 60))
-	bot.add_child(effects_box)
-	# setas de faixa (indicação de toque)
-	for side in [-1, 1]:
-		var a := LaneArrow.new()
-		a.dir = side
-		UI.place(a, Vector2(0 if side < 0 else 1, 1), Vector2(28 if side < 0 else -118, -118 if side < 0 else -300), Vector2(90, 90))
-		a.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		a.modulate.a = 0.5
-		bot.add_child(a)
+	effects_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	UI.place(effects_box, Vector2(0.5, 1), Vector2(-320, -272), Vector2(640, 60))
+	effects_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(effects_box)
+	lane_hint = _shadow(UI.label("TOQUE À ESQUERDA OU À DIREITA\nPARA TROCAR DE FAIXA", 26, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
+	UI.place(lane_hint, Vector2(0.5, 1), Vector2(-320, -420), Vector2(640, 90))
+	lane_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lane_hint.visible = false
+	add_child(lane_hint)
 
 
 func _build_count() -> void:
 	count_lbl = _shadow(UI.label("", 220, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER), 6)
-	UI.place(count_lbl, Vector2(0.5, 0.5), Vector2(-300, -360), Vector2(600, 260))
+	UI.place(count_lbl, Vector2(0.5, 0.5), Vector2(-300, -60), Vector2(600, 260))
 	count_lbl.custom_minimum_size = Vector2(600, 260)
 	count_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(count_lbl)
 	turbo_root = Control.new()
-	UI.place(turbo_root, Vector2(0.5, 1), Vector2(-280, -360), Vector2(560, 140))
+	UI.place(turbo_root, Vector2(0.5, 1), Vector2(-280, -420), Vector2(560, 140))
 	turbo_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(turbo_root)
 	turbo_bar = TurboBar.new()
@@ -161,24 +225,65 @@ func _build_count() -> void:
 	turbo_root.add_child(hint_lbl)
 
 
+func show_lane_hint() -> void:
+	if _lane_hint_shown:
+		return
+	_lane_hint_shown = true
+	lane_hint.visible = true
+	lane_hint.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_interval(3.0)
+	tw.tween_property(lane_hint, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(func(): lane_hint.visible = false)
+
+
 # ───────────────────────── entrada ─────────────────────────
+# Toque na metade esquerda/direita = troca de faixa no momento do toque (resposta imediata).
+# Deslizar para o lado também troca (vale o primeiro deslize do dedo). Durante a contagem,
+# qualquer dedo na tela carrega o turbo.
 
 func _gui_input(ev: InputEvent) -> void:
 	if card_layer or pause_layer or result_layer:
 		return
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
-			_touch_ids[ev.index] = true
+			_touch_start[ev.index] = ev.position
+			_touch_swiped.erase(ev.index)
 			_press(ev.position)
 		else:
-			_touch_ids.erase(ev.index)
-			if _touch_ids.is_empty() and _holding:
+			_touch_start.erase(ev.index)
+			_touch_swiped.erase(ev.index)
+			if _touch_start.is_empty() and _holding:
 				_holding = false
 				hold.emit(false)
 		accept_event()
-	elif ev is InputEventMouseButton and not DisplayServer.is_touchscreen_available():
-		# mouse puro (desktop sem emulação)
-		pass
+	elif ev is InputEventScreenDrag:
+		# deslize forte para o lado contrário ao do toque inicial também troca
+		var st: Vector2 = _touch_start.get(ev.index, ev.position)
+		var dx: float = ev.position.x - st.x
+		if not _touch_swiped.has(ev.index) and absf(dx) > SWIPE_MIN and absf(dx) > absf(ev.position.y - st.y):
+			_touch_swiped[ev.index] = true
+			var tap_dir := -1 if st.x < size.x * 0.5 else 1
+			var swipe_dir := -1 if dx < 0.0 else 1
+			if swipe_dir != tap_dir and _is_running():
+				lane.emit(swipe_dir)
+		accept_event()
+	elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and not _emulated_mouse(ev):
+		# desktop/editor sem tela de toque
+		if ev.pressed:
+			_press(ev.position)
+		elif _holding:
+			_holding = false
+			hold.emit(false)
+		accept_event()
+
+
+func _emulated_mouse(ev: InputEvent) -> bool:
+	return DisplayServer.is_touchscreen_available() or ev.device == InputEvent.DEVICE_ID_EMULATION
+
+
+func _is_running() -> bool:
+	return sim != null and sim.phase == RaceSim.Phase.RUNNING
 
 
 func _press(p: Vector2) -> void:
@@ -213,18 +318,19 @@ func update_hud(s: RaceSim) -> void:
 	var p := s.player
 	if p == null:
 		return
-	pos_lbl.text = "P%d" % p.position
+	pos_lbl.text = str(p.position)
 	field_lbl.text = "/%d" % s.racers.size()
-	lap_lbl.text = "VOLTA %d/%d" % [mini(p.lap, s.laps), s.laps]
-	time_lbl.text = UI.fmt_time(s.race_time if not p.finished else p.finish_time)
+	lap_lbl.text = "%d/%d" % [mini(p.lap, s.laps), s.laps]
+	time_lbl.text = _clock(s.race_time if not p.finished else p.finish_time)
 	speed_lbl.text = str(int(round(p.speed * 3.6)))
-	progress.sim = s
-	progress.queue_redraw()
-	# distância/tempo para os vizinhos
-	var a := s.nearest_ahead(p, 400.0)
-	var b := s.nearest_behind(p, 400.0)
-	gap_ahead.text = ("▲ %s  +%.1fs" % [_short(a.name), (a.dist - p.dist) / maxf(10.0, p.speed)]) if a else ""
-	gap_behind.text = ("▼ %s  -%.1fs" % [_short(b.name), (p.dist - b.dist) / maxf(10.0, p.speed)]) if b else ""
+	speed_bar.value = clampf(p.speed / maxf(1.0, p.v_top * 1.1), 0.0, 1.0)
+	speed_bar.queue_redraw()
+	minimap.sim = s
+	minimap.queue_redraw()
+	_rows_t -= get_process_delta_time()
+	if _rows_t <= 0.0:
+		_rows_t = 0.25
+		_update_standings(s)
 	if s.phase == RaceSim.Phase.COUNTDOWN:
 		turbo_root.visible = true
 		turbo_bar.charge = p.charge
@@ -234,9 +340,63 @@ func update_hud(s: RaceSim) -> void:
 	_update_effects(p)
 
 
+static func _clock(t: float) -> String:
+	var m := int(t / 60.0)
+	var sec := t - m * 60.0
+	return "%d:%s" % [m, ("%05.2f" % sec).replace(".", ",")]
+
+
 func _short(n: String) -> String:
 	var parts := n.split(" ")
-	return parts[parts.size() - 1].replace("\"", "").to_upper()
+	if parts.size() < 2:
+		return n
+	return "%s. %s" % [parts[0].substr(0, 1), parts[parts.size() - 1]]
+
+
+## Linhas exibidas: até 8. Com 16 carros mostra o pódio e a vizinhança do jogador.
+func _standing_order(s: RaceSim) -> Array:
+	var order := s.racers.duplicate()
+	order.sort_custom(func(a, b): return a.position < b.position)
+	if order.size() <= STANDING_ROWS:
+		return order
+	var pi := s.player.position - 1
+	var out: Array = [order[0], order[1], order[2]]
+	var lo := clampi(pi - 2, 3, order.size() - (STANDING_ROWS - 3))
+	for i in range(lo, lo + STANDING_ROWS - 3):
+		out.append(order[i])
+	return out
+
+
+func _update_standings(s: RaceSim) -> void:
+	var order := _standing_order(s)
+	var leader: Racer = null
+	for r in s.racers:
+		if r.position == 1:
+			leader = r
+	for i in _rows.size():
+		var row: Dictionary = _rows[i]
+		var bg: PanelContainer = row.bg
+		if i >= order.size():
+			bg.visible = false
+			continue
+		bg.visible = true
+		var r: Racer = order[i]
+		(row.bar as ColorRect).color = r.team_color
+		(row.pos as Label).text = str(r.position)
+		(row.name as Label).text = "VOCÊ" if r.is_player else _short(r.name)
+		var gap := ""
+		if r.position == 1:
+			gap = "LÍDER"
+		elif r.finished and leader and leader.finished:
+			gap = "+%s" % ("%.1f" % (r.finish_time - leader.finish_time)).replace(".", ",")
+		elif leader:
+			gap = "+%s" % ("%.1f" % ((leader.dist - r.dist) / maxf(12.0, r.speed))).replace(".", ",")
+		(row.gap as Label).text = gap
+		var fg := UI.INK if r.is_player else Color.WHITE
+		(row.pos as Label).add_theme_color_override("font_color", fg)
+		(row.name as Label).add_theme_color_override("font_color", fg)
+		(row.gap as Label).add_theme_color_override("font_color", UI.INK if r.is_player else (UI.MUTED if r.position == 1 else Color(0.82, 0.87, 0.96)))
+		bg.add_theme_stylebox_override("panel", UI.box(UI.YELLOW if r.is_player else Color(0, 0, 0, 0), 6, Color(0, 0, 0, 0), 0, 0))
 
 
 func _update_effects(p: Racer) -> void:
@@ -566,35 +726,22 @@ func show_results(s: Dictionary) -> void:
 
 # ───────────────────────── widgets desenhados ─────────────────────────
 
-class RaceProgress extends Control:
-	var sim: RaceSim
-
+class SpeedBar extends Control:
+	var value := 0.0
 	func _draw() -> void:
-		var w := size.x
-		var y := size.y * 0.5
-		draw_line(Vector2(0, y), Vector2(w, y), Color(1, 1, 1, 0.25), 6.0, true)
-		if sim == null:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_style_box(UI.box(Color(0.06, 0.09, 0.18, 0.75), int(size.y * 0.5), Color(0, 0, 0, 0), 0, 0), r)
+		var w := size.x * value
+		if w < 2.0:
 			return
-		var L := sim.race_len
-		for gd in sim.gate_dists:
-			var gx := clampf(gd / L, 0, 1) * w
-			draw_line(Vector2(gx, y - 12), Vector2(gx, y + 12), UI.CYAN, 3.0)
-		for l in range(1, sim.laps):
-			var lx := float(l) / sim.laps * w
-			draw_line(Vector2(lx, y - 9), Vector2(lx, y + 9), Color(1, 1, 1, 0.6), 2.0)
-		draw_line(Vector2(w, y - 14), Vector2(w, y + 14), Color.WHITE, 4.0)
-		for r in sim.racers:
-			if r.is_player:
-				continue
-			var x := clampf(r.dist / L, 0, 1) * w
-			draw_circle(Vector2(x, y), 7.0, r.team_color)
-			draw_arc(Vector2(x, y), 7.0, 0, TAU, 12, Color(0, 0, 0, 0.6), 1.5)
-		var p := sim.player
-		if p:
-			var px := clampf(p.dist / L, 0, 1) * w
-			draw_line(Vector2(0, y), Vector2(px, y), UI.ORANGE, 6.0, true)
-			draw_circle(Vector2(px, y), 12.0, Color.WHITE)
-			draw_circle(Vector2(px, y), 8.0, UI.RED)
+		var n := 24
+		for i in n:
+			var x0 := size.x * float(i) / n
+			if x0 >= w:
+				break
+			var t := float(i) / (n - 1)
+			var c := Color("2ed47a").lerp(Color("ffd23a"), clampf(t * 2.0, 0, 1)) if t < 0.5 else Color("ffd23a").lerp(Color("ff4b2b"), (t - 0.5) * 2.0)
+			draw_rect(Rect2(x0, 2, minf(size.x / n + 0.5, w - x0), size.y - 4), c)
 
 
 class TurboBar extends Control:
@@ -612,14 +759,3 @@ class TurboBar extends Control:
 		draw_rect(r, Color(1, 1, 1, 0.5), false, 2.0)
 		var lbl := "SUPERAQUECIDO!" if overheat else "TURBO"
 		draw_string(UI.font("Black"), Vector2(14, size.y * 0.72), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
-
-
-class LaneArrow extends Control:
-	var dir := 1
-
-	func _draw() -> void:
-		var c := size * 0.5
-		var s := float(dir)
-		draw_circle(c, 44, Color(0, 0, 0, 0.35))
-		var pts := PackedVector2Array([c + Vector2(-14 * s, -24), c + Vector2(16 * s, 0), c + Vector2(-14 * s, 24)])
-		draw_polyline(pts, Color.WHITE, 8.0, true)

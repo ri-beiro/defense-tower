@@ -12,6 +12,7 @@ ou de qualquer marca real foi usado. Marcas nas placas de publicidade são fict�
 | Texturas (asfalto, grama, areia, neve, concreto, brita, rocha vermelha, zebra, xadrez, placas, torcida, fachadas, brilho, fumaça) — `assets/textures/` | Original, procedural (`tools/textures/gen_textures.py`) | Próprio do projeto | **Provisório** (substituível por texturas fotográficas CC0) |
 | Marcas fictícias nas placas (VOLTARA, NORDIX, KAYRO, SOLMAR, ZENTRA, ORBIVA, MAREVA, FERRAZUL, TRIVOLT, APEX RUSH) | Original | Próprio do projeto | Definitivo |
 | Efeitos sonoros e músicas — `assets/audio/*.wav` | Original, sintetizado (`tools/audio/gen_audio.py`, numpy) | Próprio do projeto | **Provisório** (sons sintetizados; recomendável trocar por gravações licenciadas) |
+| Ilustrações dos cartões de circuito — `assets/ui/cards/*.png` (8 estilos) | Original, procedural (`tools/textures/gen_cards.py`) | Próprio do projeto | Definitivo (pode ganhar arte pintada) |
 | Ícone do app — `assets/ui/icon*.svg/png` | Original | Próprio do projeto | Definitivo |
 | Retratos dos pilotos | Desenhados em tempo real (`src/ui/driver_portrait.gd`) | Próprio do projeto | **Provisório** (capacete estilizado; pode virar arte 2D/3D) |
 | Ícones das cartas e moedas | Desenhados em tempo real (`src/ui/card_icon.gd`, `currency_icon.gd`) | Próprio do projeto | Definitivo |

@@ -40,6 +40,20 @@ tests/                   run_tests.gd + test_track / test_race / test_progressio
 tools/                   geradores (dados, circuitos, carro Blender, texturas, áudio) e sondas (GLB, balanceamento)
 ```
 
+## Interface (revisão 2 — referência visual enviada pelo usuário)
+
+- Paleta azul-marinho + amarelo (ação principal), painéis arredondados.
+- Corrida: posição grande, painel volta/tempo, classificação ao vivo (8 linhas, diferença para o líder,
+  jogador em amarelo), minimapa com portões e carros, nome do circuito, velocidade central com barra
+  colorida, etiquetas de nome sobre os rivais, câmera mais alta e afastada.
+- Controle: toque em qualquer lugar da metade esquerda/direita (ou deslize) troca de faixa; toques
+  durante uma troca ficam guardados por 0,5 s; troca mais rápida (0,24–0,46 s, recarga 0,15 s).
+- Menu: carro parado no grid do circuito da próxima etapa; atalhos redondos (Missões, Grand Prix, Passe
+  com anel de progresso, Circuitos); cartão da liga com emblema; botão "Iniciar corrida"; Garagem/Pilotos/Ligas.
+- Preparação da corrida: carrossel de circuitos ilustrados que para no circuito da corrida + lista dos
+  competidores com potência.
+- Não foram copiados nomes, traçados reais, marcas, ofertas pagas nem anúncios da referência.
+
 ## Sistemas (resumo de regras)
 
 - **Corrida**: simulação fixa a 60 Hz separada da renderização (interpolação). 3 faixas de 3,5 m; troca suave com tempo

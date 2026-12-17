@@ -38,7 +38,10 @@ static func attach_if_requested(parent: Node) -> QAAutoplay:
 		Engine.time_scale = float(a.speed)
 		Engine.max_physics_steps_per_frame = 32
 	if a.has("screen") and parent.has_method("_on_screen"):
-		parent.call_deferred("_on_screen", String(a.screen), {})
+		if a.screen == "prerace":
+			GameManager.call_deferred("start_league", int(Save.profile.leagues.unlocked))
+		else:
+			parent.call_deferred("_on_screen", String(a.screen), {})
 	q.process_mode = Node.PROCESS_MODE_ALWAYS
 	parent.add_child(q)
 	DirAccess.make_dir_recursive_absolute(q.out_dir)

@@ -24,6 +24,12 @@ var _prev_x: Array[float] = []
 var _steer: Array[float] = []
 var _last_speed := 0.0
 var cam_xf := Transform3D()
+var tags: Array = []                   # etiqueta de nome sobre cada carro rival (ou null)
+var _pending_lane := 0                 # toque recebido durante uma troca: executa assim que possível
+var _pending_t := 0.0
+
+const STYLE_COLORS := {"urbano": Color("9aa7c7"), "costeiro": Color("29b6f6"), "montanha": Color("66bb6a"), "deserto": Color("ffb74d"),
+	"moderno": Color("ab47bc"), "noturno": Color("3f51b5"), "tecnico": Color("ef5350"), "alta_velocidade": Color("ffd23a")}
 
 
 func _ready() -> void:
@@ -51,6 +57,7 @@ func _ready() -> void:
 		add_child(car)
 		car.setup(r.part_levels, r.team_color, r.team_color.lightened(0.55) if r.team_color.v < 0.5 else Color("f4f4f4"), r.helmet_color)
 		cars.append(car)
+		tags.append(null if r.is_player else _make_tag(car, r))
 		prev_state.append(Vector2(r.dist, r.x))
 		_prev_x.append(r.x)
 		_steer.append(0.0)
@@ -85,6 +92,7 @@ func _ready() -> void:
 	hud.retry_requested.connect(_retry)
 	hud.continue_requested.connect(func(): GameManager.back_to_menu())
 	hud.sim = sim
+	hud.set_circuit(DataDB.circuit(req.circuit).get("name", ""), STYLE_COLORS.get(track.style, Color("4fc3f7")))
 	engine = Audio.loop_player("engine_idle", self)
 	engine.volume_db = -8.0
 	engine.play()
@@ -126,8 +134,69 @@ func _quit() -> void:
 
 
 func _on_lane(dir: int) -> void:
-	if sim.phase == RaceSim.Phase.RUNNING and sim.change_lane(sim.player, dir):
+	if sim.phase != RaceSim.Phase.RUNNING:
+		return
+	if sim.change_lane(sim.player, dir):
 		Audio.play("lane", -6.0)
+		_pending_lane = 0
+	elif sim.player.is_changing() or sim.player.lane_cd > 0.0:
+		# ainda trocando: guarda o toque por um instante para não "perder" o comando
+		_pending_lane = dir
+		_pending_t = 0.5
+
+
+## Etiqueta flutuante com o nome do rival (pílula escura + bolinha da cor da equipe).
+func _make_tag(car: Node3D, r: Racer) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(0, 2.5, 0)
+	car.add_child(root)
+	var parts := r.name.split(" ")
+	var txt := r.name if parts.size() < 2 else "%s. %s" % [parts[0].substr(0, 1), parts[parts.size() - 1]]
+	var lbl := Label3D.new()
+	lbl.text = txt
+	lbl.font = UI.font("Bold")
+	lbl.font_size = 44
+	lbl.outline_size = 0
+	lbl.pixel_size = 0.00072
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.fixed_size = true
+	lbl.render_priority = 3
+	lbl.modulate = Color.WHITE
+	root.add_child(lbl)
+	var w := UI.font("Bold").get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
+	# pílula escura com contorno na cor da equipe (todas centradas: funciona com fixed_size)
+	for k in 2:
+		var bg := Sprite3D.new()
+		bg.texture = _pill_texture()
+		bg.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		bg.fixed_size = true
+		bg.no_depth_test = true
+		bg.render_priority = 1 + k
+		bg.pixel_size = lbl.pixel_size
+		var pad := 40.0 if k == 0 else 32.0
+		var hh := 66.0 if k == 0 else 58.0
+		bg.scale = Vector3((w + pad) / 64.0, hh / 32.0, 1.0)
+		bg.modulate = r.team_color.lightened(0.2) if k == 0 else Color(0.05, 0.07, 0.13, 0.85)
+		root.add_child(bg)
+	return root
+
+
+static var _pill: ImageTexture
+
+
+static func _pill_texture() -> ImageTexture:
+	if _pill:
+		return _pill
+	var img := Image.create(64, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		for x in 64:
+			# retângulo arredondado (raio 16) com borda suave
+			var cx := clampf(x + 0.5, 16.0, 48.0)
+			var d := Vector2(x + 0.5 - cx, y + 0.5 - 16.0).length()
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(16.0 - d, 0.0, 1.0)))
+	_pill = ImageTexture.create_from_image(img)
+	return _pill
 
 
 func _on_card(i: int) -> void:
@@ -149,6 +218,14 @@ func _physics_process(_delta: float) -> void:
 		return
 	for i in sim.racers.size():
 		prev_state[i] = Vector2(sim.racers[i].dist, sim.racers[i].x)
+	if _pending_lane != 0:
+		_pending_t -= RaceSim.DT
+		if _pending_t <= 0.0 or sim.phase != RaceSim.Phase.RUNNING:
+			_pending_lane = 0
+		elif not sim.player.is_changing() and sim.player.lane_cd <= 0.0:
+			var d := _pending_lane
+			_pending_lane = 0
+			_on_lane(d)
 	var was := sim.phase
 	sim.step(RaceSim.DT)
 	_handle_events()
@@ -189,6 +266,8 @@ func _handle_events() -> void:
 				charge_snd.stop()
 			"launch":
 				hud.go(e.q, e.perfect, e.overheat)
+				if int(GameManager.p().stats.get("races", 0)) < 3:
+					hud.show_lane_hint()
 				if e.perfect:
 					Audio.play("turbo", -2.0)
 					cam.kick(1.6)
@@ -301,6 +380,11 @@ func _process(delta: float) -> void:
 	if vfx.speed_lines:
 		vfx.speed_lines.emitting = sim.phase == RaceSim.Phase.RUNNING and (boosting or cam.speed_ratio > 0.92)
 	hud.update_hud(sim)
+	for i in tags.size():
+		var tg: Node3D = tags[i]
+		if tg:
+			var dd: float = sim.racers[i].dist - p.dist
+			tg.visible = dd > 1.5 and dd < 80.0 and sim.phase != RaceSim.Phase.FINISHED
 	# áudio do motor
 	if sim.phase == RaceSim.Phase.COUNTDOWN:
 		engine.pitch_scale = 0.8 + p.charge * 1.4

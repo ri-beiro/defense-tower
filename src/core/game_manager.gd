@@ -93,7 +93,19 @@ func start_gp_round() -> void:
 	_go_race()
 
 
+## Vindo do menu, passa pela tela de preparação (circuito + competidores) antes de carregar a pista.
 func _go_race() -> void:
+	var cs := get_tree().current_scene
+	if cs and cs.has_method("_on_screen"):
+		var from: String = cs.get("current_name")
+		if from != "" and from != "prerace":
+			return_screen = from
+		Events.screen_requested.emit("prerace", {})
+		return
+	go_race_now()
+
+
+func go_race_now() -> void:
 	get_tree().change_scene_to_file(RACE_SCENE)
 
 

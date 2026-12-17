@@ -1,17 +1,19 @@
 class_name UI
 extends RefCounted
-## Identidade visual premium (preto profundo, grafite, branco, vermelho/laranja, metálico) e
-## fábrica de componentes de interface construídos em código.
+## Identidade visual: painéis azul-marinho profundo, texto branco, destaque amarelo-âmbar
+## (ação principal) e vermelho (perigo). Fábrica de componentes de interface construídos em código.
 
-const BG := Color("08080a")
-const PANEL := Color("131418")
-const PANEL2 := Color("1b1d23")
-const GRAPHITE := Color("272a32")
-const LINE := Color("343844")
-const TEXT := Color("f3f3f5")
-const MUTED := Color("969cab")
+const BG := Color("0b1222")
+const PANEL := Color("131d33")
+const PANEL2 := Color("1a2742")
+const GRAPHITE := Color("22314f")
+const LINE := Color("33456b")
+const TEXT := Color("f3f5fa")
+const MUTED := Color("93a2c2")
 const RED := Color("e8112d")
-const ORANGE := Color("ff5a1f")
+const ORANGE := Color("ffa524")
+const YELLOW := Color("ffd23a")
+const INK := Color("17181c")
 const METAL := Color("c3c9d4")
 const GOLD := Color("ffc83d")
 const GREEN := Color("2ed47a")
@@ -66,28 +68,33 @@ static func button(text: String, kind := "primary", size := 30, min_h := 92) -> 
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", font("Bold"))
 	b.add_theme_font_size_override("font_size", size)
-	var c := RED
-	var fg := Color.WHITE
+	var c := YELLOW
+	var fg := INK
 	var border := Color(0, 0, 0, 0)
 	match kind:
 		"secondary":
-			c = GRAPHITE
+			c = PANEL2
 			border = LINE
+			fg = Color.WHITE
 		"ghost":
 			c = Color(1, 1, 1, 0.04)
 			border = Color(1, 1, 1, 0.22)
+			fg = Color.WHITE
 		"gold":
-			c = Color("e0a514")
-			fg = Color("141414")
+			c = Color("ff9f1c")
+			fg = INK
 		"green":
 			c = Color("1f9e5c")
+			fg = Color.WHITE
+		"danger":
+			c = RED
+			fg = Color.WHITE
 		"disabled":
-			c = Color("22242a")
-			fg = Color("5c616d")
-	var n := box(c, 12, border, 2 if border.a > 0 else 0, 22)
-	n.skew = Vector2(-0.12, 0) if kind == "primary" or kind == "gold" else Vector2.ZERO
-	if kind == "primary":
-		n.border_color = ORANGE
+			c = Color("18213a")
+			fg = Color("56648a")
+	var n := box(c, 16, border, 2 if border.a > 0 else 0, 22)
+	if kind == "primary" or kind == "gold":
+		n.border_color = c.darkened(0.3)
 		n.border_width_bottom = 5
 	var h := n.duplicate()
 	h.bg_color = c.lightened(0.12)
@@ -96,11 +103,11 @@ static func button(text: String, kind := "primary", size := 30, min_h := 92) -> 
 	b.add_theme_stylebox_override("normal", n)
 	b.add_theme_stylebox_override("hover", h)
 	b.add_theme_stylebox_override("pressed", p)
-	b.add_theme_stylebox_override("disabled", box(Color("1c1d22"), 12, LINE, 1, 22))
+	b.add_theme_stylebox_override("disabled", box(Color("18213a"), 16, LINE, 1, 22))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(st, fg)
-	b.add_theme_color_override("font_disabled_color", Color("5c616d"))
+	b.add_theme_color_override("font_disabled_color", Color("56648a"))
 	b.pressed.connect(func(): Audio.play("click", -4.0))
 	return b
 

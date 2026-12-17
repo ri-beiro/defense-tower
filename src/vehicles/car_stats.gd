@@ -58,7 +58,7 @@ static func physics(levels: Dictionary, drv: Dictionary = {}) -> Dictionary:
 	var v_top: float = (70.0 + 0.16 * s.top) * (1.0 + float(drv.get("top", 0.0)))
 	var accel: float = (8.0 + 0.06 * s.accel) * (1.0 + float(drv.get("accel", 0.0)))
 	var grip: float = (20.0 + 0.09 * s.grip + 0.04 * s.downforce) * (1.0 + float(drv.get("grip", 0.0)))
-	var lane_time := clampf(0.62 - 0.0032 * s.control, 0.28, 0.62) * (1.0 - float(drv.get("lane", 0.0)))
+	var lane_time := clampf(0.46 - 0.0024 * s.control, 0.24, 0.46) * (1.0 - float(drv.get("lane", 0.0)))
 	var col_loss: float = 0.16 * (1.0 - s.stability / 220.0) * (1.0 - float(drv.get("armor", 0.0)))
 	var debuff_res: float = s.stability / 400.0  # reduz efeitos de ataque recebidos (0..0.23)
 	return {"v_top": v_top, "accel": accel, "grip": grip, "lane_time": lane_time, "col_loss": col_loss,
