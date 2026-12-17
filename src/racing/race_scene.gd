@@ -1,0 +1,346 @@
+extends Node3D
+## Cena da corrida: liga a simulação (RaceSim) ao mundo 3D, à câmera, ao HUD e ao áudio.
+## A simulação roda em passo fixo no _physics_process; o visual interpola entre passos.
+
+var req: Dictionary
+var sim: RaceSim
+var track: TrackData
+var builder: TrackBuilder
+var envb: EnvironmentBuilder
+var cars: Array[CarVisual] = []
+var prev_state: Array[Vector2] = []    # (dist, x) antes do último passo
+var cam: ChaseCamera
+var hud: RaceHUD
+var vfx: RaceVFX
+var engine: AudioStreamPlayer
+var engine_others: AudioStreamPlayer
+var charge_snd: AudioStreamPlayer
+var flame: MeshInstance3D
+var bubble: MeshInstance3D
+var _player_finished_at := -1.0
+var _done := false
+var _paused := false
+var _prev_x: Array[float] = []
+var _steer: Array[float] = []
+var _last_speed := 0.0
+var cam_xf := Transform3D()
+
+
+func _ready() -> void:
+	req = GameManager.race_request
+	if req.is_empty():
+		# acesso direto à cena (teste): etapa 1
+		var st := DataDB.stage(1)
+		req = {"mode": "free", "stage": 1, "circuit": st.circuit, "laps": 2, "cards": true, "attacks": true, "label": "Teste",
+			"setup": {"field": 8, "seed": 1, "difficulty": 1, "ai_level": 1.0, "ai_spread": 1.0, "player_grid": 6, "player": GameManager.player_setup()}}
+		GameManager.race_request = req
+	var quality := _quality()
+	Engine.max_fps = 30 if quality == "low" else 60
+	track = DataDB.track(req.circuit)
+	builder = TrackBuilder.new()
+	builder.build(track, self)
+	envb = EnvironmentBuilder.new()
+	envb.build(track, builder, self, quality)
+	var racers := RaceSetup.build(req.setup)
+	sim = RaceSim.new()
+	sim.setup(track, racers, int(req.laps), int(req.setup.seed), bool(req.cards), bool(req.attacks))
+	for r in racers:
+		var car := CarVisual.new()
+		if not r.is_player:
+			car.lod_far = 90.0 if quality != "high" else 140.0
+		add_child(car)
+		car.setup(r.part_levels, r.team_color, r.team_color.lightened(0.55) if r.team_color.v < 0.5 else Color("f4f4f4"), r.helmet_color)
+		cars.append(car)
+		prev_state.append(Vector2(r.dist, r.x))
+		_prev_x.append(r.x)
+		_steer.append(0.0)
+	var pc := cars[sim.player.idx]
+	flame = RaceVFX.exhaust_flame(pc)
+	bubble = RaceVFX.shield_bubble(pc)
+	if track.lighting == "noite" or track.lighting == "por_do_sol":
+		var head := SpotLight3D.new()
+		head.position = Vector3(0, 0.6, -2.6)
+		head.rotation_degrees = Vector3(-6, 0, 0)
+		head.spot_range = 70.0
+		head.spot_angle = 30.0
+		head.light_energy = 6.0 if track.lighting == "noite" else 2.0
+		head.light_color = Color("fff4e0")
+		pc.add_child(head)
+	cam = ChaseCamera.new()
+	cam.shake_enabled = bool(GameManager.p().settings.get("shake", true))
+	add_child(cam)
+	cam.make_current()
+	vfx = RaceVFX.new()
+	add_child(vfx)
+	vfx.make_speed_lines(cam)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	hud = RaceHUD.new()
+	layer.add_child(hud)
+	hud.lane.connect(_on_lane)
+	hud.hold.connect(func(on: bool): sim.set_hold(on))
+	hud.card_picked.connect(_on_card)
+	hud.pause_toggled.connect(_on_pause)
+	hud.quit_requested.connect(_quit)
+	hud.retry_requested.connect(_retry)
+	hud.continue_requested.connect(func(): GameManager.back_to_menu())
+	hud.sim = sim
+	engine = Audio.loop_player("engine_idle", self)
+	engine.volume_db = -8.0
+	engine.play()
+	engine_others = Audio.loop_player("engine_loop", self)
+	engine_others.volume_db = -30.0
+	engine_others.play()
+	charge_snd = Audio.loop_player("charge", self)
+	charge_snd.volume_db = -14.0
+	Audio.music("music_race")
+	_place_all(1.0)
+	cam.target_xf = cam_xf
+	cam.snap()
+	cam.follow(0.016)
+	builder.set_start_lights(0)
+	QAAutoplay.attach_if_requested(self)
+
+
+func _quality() -> String:
+	var q: String = GameManager.p().settings.get("quality", "auto")
+	if q == "auto":
+		return "medium" if OS.has_feature("mobile") else "high"
+	return q
+
+
+func _retry() -> void:
+	get_tree().paused = false
+	var r := GameManager.race_request
+	r.setup.seed = int(Time.get_ticks_usec() % 1000000)
+	r.setup.player = GameManager.player_setup()
+	if r.mode == "gp":
+		GameManager.back_to_menu("gp")
+		return
+	get_tree().reload_current_scene()
+
+
+func _quit() -> void:
+	get_tree().paused = false
+	GameManager.back_to_menu()
+
+
+func _on_lane(dir: int) -> void:
+	if sim.phase == RaceSim.Phase.RUNNING and sim.change_lane(sim.player, dir):
+		Audio.play("lane", -6.0)
+
+
+func _on_card(i: int) -> void:
+	sim.pick_card(i)
+	Audio.play("card", -2.0)
+
+
+func _on_pause(p: bool) -> void:
+	_paused = p
+	get_tree().paused = p
+	if p:
+		engine.stream_paused = true
+	else:
+		engine.stream_paused = false
+
+
+func _physics_process(_delta: float) -> void:
+	if _paused or _done:
+		return
+	for i in sim.racers.size():
+		prev_state[i] = Vector2(sim.racers[i].dist, sim.racers[i].x)
+	var was := sim.phase
+	sim.step(RaceSim.DT)
+	_handle_events()
+	if was == RaceSim.Phase.COUNTDOWN:
+		var lit := clampi(int((RaceSim.COUNTDOWN - sim.countdown) / 0.6) + 1, 0, 5)
+		if sim.phase == RaceSim.Phase.COUNTDOWN:
+			builder.set_start_lights(lit)
+		else:
+			builder.set_start_lights(0, true)
+	# depois que o jogador termina, deixa os carros cruzarem por alguns segundos e fecha
+	if sim.player.finished and _player_finished_at < 0.0:
+		_player_finished_at = sim.time
+	if _player_finished_at >= 0.0 and sim.time - _player_finished_at > 2.5:
+		_finish()
+
+
+func _finish() -> void:
+	_done = true
+	sim.run_to_end(600.0, true)
+	sim.drain_events()
+	var summary := GameManager.apply_result(sim)
+	charge_snd.stop()
+	hud.show_results(summary)
+	Audio.music("music_menu")
+
+
+func _handle_events() -> void:
+	for e in sim.drain_events():
+		var me: bool = e.has("racer") and sim.player != null and int(e.racer) == sim.player.idx
+		match e.type:
+			"count":
+				hud.countdown(int(e.n))
+				Audio.play("count", -3.0, 1.0, 0.0)
+			"go":
+				Audio.play("go", -2.0, 1.0, 0.0)
+				engine.stream = Audio.streams["engine_loop"]
+				engine.play()
+				charge_snd.stop()
+			"launch":
+				hud.go(e.q, e.perfect, e.overheat)
+				if e.perfect:
+					Audio.play("turbo", -2.0)
+					cam.kick(1.6)
+					vfx.ring(cars[sim.player.idx].global_position, UI.GREEN, 10.0)
+				if e.overheat:
+					Audio.play("overheat", -2.0)
+			"overheat":
+				Audio.play("overheat", -4.0)
+				cam.shake(0.6)
+			"overtake":
+				hud.message("ULTRAPASSAGEM!  P%d" % int(e.pos), UI.GREEN, 40)
+				Audio.play("overtake", -3.0)
+				cam.kick(1.0)
+			"overtaken":
+				hud.message("Ultrapassado — P%d" % int(e.pos), Color("ff8a8a"), 28)
+				Audio.play("overtaken", -8.0)
+			"collision", "bump":
+				var a: int = e.racer
+				var b: int = e.get("other", a)
+				if me or b == sim.player.idx:
+					cam.shake(1.0 if e.type == "collision" else 0.5)
+					Audio.play("collision" if e.type == "collision" else "bump", -2.0)
+					if e.type == "collision":
+						hud.message("CONTATO!", Color("ff7a3a"), 34)
+						if bool(GameManager.p().settings.get("vibration", true)):
+							Input.vibrate_handheld(60)
+				var pa := cars[a].global_position.lerp(cars[b].global_position, 0.5)
+				if pa.distance_to(cam.global_position) < 80.0:
+					vfx.spark(pa)
+			"gate":
+				Audio.play("gate", -2.0)
+				hud.show_cards(e.cards, int(e.index), sim.gate_dists.size())
+			"card":
+				var c := DataDB.card(e.card)
+				var col: Color = CardSystem.CATEGORY_COLORS.get(c.category, Color.WHITE)
+				cars[int(e.racer)].flash(col, 1.4)
+				if me:
+					vfx.ring(cars[int(e.racer)].global_position, col, 11.0)
+					hud.message(String(c.name).to_upper(), col, 38)
+					if c.category == "velocidade" or c.mech in ["rocket", "triple_burst", "double_burst"]:
+						Audio.play("turbo", -4.0)
+						cam.kick(1.2)
+			"attack_hit":
+				var t: int = e.racer
+				cars[t].flash(Color(1, 0.15, 0.15), 2.0)
+				if cars[t].global_position.distance_to(cam.global_position) < 120.0:
+					vfx.ring(cars[t].global_position, Color(1, 0.2, 0.25), 8.0)
+				if me:
+					hud.message("ATINGIDO: %s" % DataDB.card(e.card).get("name", ""), Color("ff4d4d"), 32)
+					Audio.play("attack", -3.0)
+					cam.shake(0.5)
+				elif int(e.by) == sim.player.idx:
+					hud.message("Ataque acertou %s" % sim.racers[t].name, UI.ORANGE, 28)
+					Audio.play("attack", -6.0)
+			"attack_blocked", "attack_immune", "attack_reflect", "shield_save":
+				if me:
+					hud.message("ESCUDO BLOQUEOU!" if e.type != "attack_reflect" else "ATAQUE REFLETIDO!", UI.CYAN, 32)
+					Audio.play("shield", -3.0)
+				elif int(e.get("by", -1)) == sim.player.idx:
+					hud.message("Ataque bloqueado", UI.MUTED, 26)
+			"attack_miss":
+				if me:
+					hud.message("Sem rival no alcance", UI.MUTED, 26)
+			"synergy":
+				if me:
+					hud.message("SINERGIA: %s" % String(e.name).to_upper(), UI.GOLD, 36)
+					Audio.play("reward", -3.0)
+			"lap":
+				if int(e.lap) == sim.laps:
+					hud.message("ÚLTIMA VOLTA!", Color.WHITE, 42)
+				else:
+					hud.message("VOLTA %d" % int(e.lap), Color.WHITE, 36)
+			"finish":
+				if me:
+					hud.message("BANDEIRADA!  P%d" % int(e.pos), UI.GOLD, 46)
+			"lane_denied":
+				if me and e.reason == "bloqueio":
+					hud.message("Troca bloqueada!", Color("ff6060"), 26)
+					Audio.play("error", -8.0)
+			"burst":
+				if me:
+					Audio.play("turbo", -6.0)
+					cam.kick(0.8)
+
+
+func _process(delta: float) -> void:
+	if sim == null:
+		return
+	var f := Engine.get_physics_interpolation_fraction()
+	if _done or _paused:
+		f = 1.0
+	_place_all(f, delta)
+	var p := sim.player
+	var pc := cars[p.idx]
+	cam.target_xf = cam_xf
+	cam.lateral = p.x
+	cam.speed_ratio = clampf(p.speed / maxf(1.0, p.v_top), 0.0, 1.2)
+	var boosting := false
+	for e in p.effects:
+		if float(e.get("top", 0.0)) > 0.0 and e.id != "launch" and float(e.t) < 1.0e8:
+			boosting = true
+	if p.effects.any(func(e): return e.id == "launch"):
+		boosting = boosting or p.launch_q > 0.8
+	cam.boost = lerpf(cam.boost, 1.0 if boosting else 0.0, minf(1.0, delta * 5.0))
+	cam.follow(delta)
+	flame.visible = boosting and sim.phase == RaceSim.Phase.RUNNING
+	if flame.visible:
+		flame.scale = Vector3.ONE * randf_range(0.8, 1.25)
+	bubble.visible = p.shields() > 0
+	if vfx.speed_lines:
+		vfx.speed_lines.emitting = sim.phase == RaceSim.Phase.RUNNING and (boosting or cam.speed_ratio > 0.92)
+	hud.update_hud(sim)
+	# áudio do motor
+	if sim.phase == RaceSim.Phase.COUNTDOWN:
+		engine.pitch_scale = 0.8 + p.charge * 1.4
+		if sim.player_hold and not charge_snd.playing:
+			charge_snd.play()
+		elif not sim.player_hold and charge_snd.playing:
+			charge_snd.stop()
+		charge_snd.pitch_scale = 0.7 + p.charge * 1.2
+	else:
+		var ratio := clampf(p.speed / maxf(1.0, p.v_top), 0.0, 1.3)
+		# "marchas": o tom sobe e cai em ciclos, como trocas de marcha
+		var gear := fmod(ratio * 6.0, 1.0)
+		engine.pitch_scale = 0.55 + ratio * 0.9 + gear * 0.35
+		engine.volume_db = -9.0 + ratio * 3.0
+		var nearest := 999.0
+		for r in sim.racers:
+			if r != p:
+				nearest = minf(nearest, absf(r.dist - p.dist))
+		engine_others.volume_db = lerpf(-14.0, -40.0, clampf(nearest / 60.0, 0, 1))
+		engine_others.pitch_scale = 0.9 + ratio * 0.6
+	_last_speed = p.speed
+
+
+func _place_all(f: float, delta := 0.016) -> void:
+	for i in sim.racers.size():
+		var r := sim.racers[i]
+		var d := lerpf(prev_state[i].x, r.dist, f)
+		var x := lerpf(prev_state[i].y, r.x, f)
+		var xf := track.transform_at(d, x)
+		if i == sim.player.idx:
+			cam_xf = xf
+		# guinada na troca de faixa (velocidade lateral suavizada)
+		var vx := (x - _prev_x[i]) / maxf(delta, 0.001)
+		_prev_x[i] = x
+		var yaw := clampf(-atan2(vx, maxf(8.0, r.speed)), -0.3, 0.3)
+		_steer[i] = lerpf(_steer[i], clampf(-yaw * 3.0, -1.0, 1.0), minf(1.0, delta * 10.0))
+		xf.basis = xf.basis * Basis(Vector3.UP, -_steer[i] * 0.1)
+		var car := cars[i]
+		car.global_transform = xf
+		var acc := 0.0
+		if r.is_player:
+			acc = (r.speed - _last_speed) / maxf(delta, 0.001)
+		car.animate(r.speed if sim.phase != RaceSim.Phase.GATE else 0.0, _steer[i], acc, delta)

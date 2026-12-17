@@ -1,0 +1,535 @@
+{
+ "version": 1,
+ "drivers": [
+  {
+   "id": "rafa",
+   "name": "Rafa Moreno",
+   "nation": "valdoria",
+   "nation_name": "Valdória",
+   "nation_color": "#c8102e",
+   "rarity": "comum",
+   "attrs": {
+    "largada": 62,
+    "ritmo": 55,
+    "curvas": 52,
+    "estrategia": 50
+   },
+   "ability": "reflexo",
+   "ability_name": "Reflexo Afiado",
+   "ability_desc": "Janela verde da largada 20% maior.",
+   "cards": [
+    "nitro",
+    "vel_max"
+   ],
+   "ai": {
+    "aggression": 0.45,
+    "consistency": 0.6,
+    "style": "velocidade",
+    "lane_pref": 0
+   },
+   "helmet": "#f4c430",
+   "team_color": "#d7261e",
+   "cost_tokens": 0,
+   "starter": true
+  },
+  {
+   "id": "lena",
+   "name": "Lena Kovak",
+   "nation": "nordia",
+   "nation_name": "Nórdia",
+   "nation_color": "#5e7cbf",
+   "rarity": "comum",
+   "attrs": {
+    "largada": 50,
+    "ritmo": 56,
+    "curvas": 60,
+    "estrategia": 52
+   },
+   "ability": "curva_rapida",
+   "ability_name": "Curva Rápida",
+   "ability_desc": "Aderência +4% em todas as curvas.",
+   "cards": [
+    "tracado",
+    "escudo"
+   ],
+   "ai": {
+    "aggression": 0.3,
+    "consistency": 0.7,
+    "style": "defesa",
+    "lane_pref": 1
+   },
+   "helmet": "#e8e8e8",
+   "team_color": "#3b6fd8",
+   "cost_tokens": 0,
+   "starter": true
+  },
+  {
+   "id": "diego",
+   "name": "Diego Arantes",
+   "nation": "altamira",
+   "nation_name": "Altamira",
+   "nation_color": "#2e8b57",
+   "rarity": "comum",
+   "attrs": {
+    "largada": 54,
+    "ritmo": 60,
+    "curvas": 50,
+    "estrategia": 50
+   },
+   "ability": "reta_forte",
+   "ability_name": "Reta Forte",
+   "ability_desc": "Velocidade máxima +2,5% nas retas.",
+   "cards": [
+    "reta_livre",
+    "vacuo"
+   ],
+   "ai": {
+    "aggression": 0.55,
+    "consistency": 0.55,
+    "style": "velocidade",
+    "lane_pref": -1
+   },
+   "helmet": "#22b14c",
+   "team_color": "#1f8a4c",
+   "cost_tokens": 0,
+   "starter": false
+  },
+  {
+   "id": "mika",
+   "name": "Mika Tanaro",
+   "nation": "ilhas_corais",
+   "nation_name": "Ilhas Corais",
+   "nation_color": "#ff7f50",
+   "rarity": "comum",
+   "attrs": {
+    "largada": 52,
+    "ritmo": 52,
+    "curvas": 54,
+    "estrategia": 60
+   },
+   "ability": "carta_extra",
+   "ability_name": "Leitor de Portões",
+   "ability_desc": "Vê 4 cartas no primeiro portão de cada corrida.",
+   "cards": [
+    "leitura_pista",
+    "troca_rapida"
+   ],
+   "ai": {
+    "aggression": 0.4,
+    "consistency": 0.62,
+    "style": "estrategia",
+    "lane_pref": 0
+   },
+   "helmet": "#ff7f50",
+   "team_color": "#ff6a2b",
+   "cost_tokens": 0,
+   "starter": false
+  },
+  {
+   "id": "bruno",
+   "name": "Bruno Sallis",
+   "nation": "costa_lumen",
+   "nation_name": "Costa Lumen",
+   "nation_color": "#0091d5",
+   "rarity": "comum",
+   "attrs": {
+    "largada": 55,
+    "ritmo": 54,
+    "curvas": 55,
+    "estrategia": 52
+   },
+   "ability": "defesa_firme",
+   "ability_name": "Defesa Firme",
+   "ability_desc": "Perda de velocidade em colisões -30%.",
+   "cards": [
+    "parachoque",
+    "blindagem"
+   ],
+   "ai": {
+    "aggression": 0.6,
+    "consistency": 0.58,
+    "style": "defesa",
+    "lane_pref": 1
+   },
+   "helmet": "#4fc3f7",
+   "team_color": "#0b7bc4",
+   "cost_tokens": 0,
+   "starter": false
+  },
+  {
+   "id": "iris",
+   "name": "Iris Calloway",
+   "nation": "nova_albia",
+   "nation_name": "Nova Albia",
+   "nation_color": "#9aa4b1",
+   "rarity": "incomum",
+   "attrs": {
+    "largada": 60,
+    "ritmo": 60,
+    "curvas": 62,
+    "estrategia": 58
+   },
+   "ability": "vacuo_mestre",
+   "ability_name": "Mestre do Vácuo",
+   "ability_desc": "Vácuo 40% mais forte.",
+   "cards": [
+    "vacuo",
+    "ima"
+   ],
+   "ai": {
+    "aggression": 0.5,
+    "consistency": 0.68,
+    "style": "estrategia",
+    "lane_pref": 0
+   },
+   "helmet": "#c39bd3",
+   "team_color": "#7a3fb0",
+   "cost_tokens": 4,
+   "starter": false
+  },
+  {
+   "id": "jonas",
+   "name": "Jonas Ferreira",
+   "nation": "valdoria",
+   "nation_name": "Valdória",
+   "nation_color": "#c8102e",
+   "rarity": "incomum",
+   "attrs": {
+    "largada": 66,
+    "ritmo": 62,
+    "curvas": 56,
+    "estrategia": 56
+   },
+   "ability": "turbo_frio",
+   "ability_name": "Turbo Frio",
+   "ability_desc": "Superaquecer na largada não afoga o motor (largada boa).",
+   "cards": [
+    "nitro",
+    "explosao"
+   ],
+   "ai": {
+    "aggression": 0.62,
+    "consistency": 0.64,
+    "style": "velocidade",
+    "lane_pref": -1
+   },
+   "helmet": "#ffd54f",
+   "team_color": "#c9a227",
+   "cost_tokens": 4,
+   "starter": false
+  },
+  {
+   "id": "nadia",
+   "name": "Nadia Volkova",
+   "nation": "nordia",
+   "nation_name": "Nórdia",
+   "nation_color": "#5e7cbf",
+   "rarity": "incomum",
+   "attrs": {
+    "largada": 58,
+    "ritmo": 58,
+    "curvas": 60,
+    "estrategia": 64
+   },
+   "ability": "ataque_preciso",
+   "ability_name": "Ataque Preciso",
+   "ability_desc": "Cartas de ataque duram 30% mais.",
+   "cards": [
+    "pulso_emi",
+    "pressao"
+   ],
+   "ai": {
+    "aggression": 0.72,
+    "consistency": 0.66,
+    "style": "ataque",
+    "lane_pref": 1
+   },
+   "helmet": "#ef5350",
+   "team_color": "#a51d2d",
+   "cost_tokens": 4,
+   "starter": false
+  },
+  {
+   "id": "kofi",
+   "name": "Kofi Mensah",
+   "nation": "sahrim",
+   "nation_name": "Sahrim",
+   "nation_color": "#d4a017",
+   "rarity": "incomum",
+   "attrs": {
+    "largada": 60,
+    "ritmo": 64,
+    "curvas": 58,
+    "estrategia": 56
+   },
+   "ability": "recuperador",
+   "ability_name": "Recuperador",
+   "ability_desc": "Aceleração +15% após colisões e abaixo de 85% da máxima.",
+   "cards": [
+    "recuperacao",
+    "recuperacao_emergencial"
+   ],
+   "ai": {
+    "aggression": 0.48,
+    "consistency": 0.7,
+    "style": "equilibrado",
+    "lane_pref": 0
+   },
+   "helmet": "#ffb300",
+   "team_color": "#e07b00",
+   "cost_tokens": 4,
+   "starter": false
+  },
+  {
+   "id": "valentina",
+   "name": "Valentina Duarte",
+   "nation": "costa_lumen",
+   "nation_name": "Costa Lumen",
+   "nation_color": "#0091d5",
+   "rarity": "raro",
+   "attrs": {
+    "largada": 68,
+    "ritmo": 66,
+    "curvas": 66,
+    "estrategia": 64
+   },
+   "ability": "ultrapassadora",
+   "ability_name": "Ultrapassadora",
+   "ability_desc": "Troca de faixa 20% mais rápida.",
+   "cards": [
+    "ultrapassagem",
+    "troca_rapida"
+   ],
+   "ai": {
+    "aggression": 0.68,
+    "consistency": 0.74,
+    "style": "estrategia",
+    "lane_pref": -1
+   },
+   "helmet": "#ec407a",
+   "team_color": "#d81b60",
+   "cost_tokens": 9,
+   "starter": false
+  },
+  {
+   "id": "elias",
+   "name": "Elias Brandt",
+   "nation": "kessel",
+   "nation_name": "Kessel",
+   "nation_color": "#6a5acd",
+   "rarity": "raro",
+   "attrs": {
+    "largada": 64,
+    "ritmo": 70,
+    "curvas": 64,
+    "estrategia": 62
+   },
+   "ability": "sangue_frio",
+   "ability_name": "Sangue Frio",
+   "ability_desc": "O primeiro ataque sofrido em cada corrida é anulado.",
+   "cards": [
+    "estabilizador",
+    "boost_longo"
+   ],
+   "ai": {
+    "aggression": 0.42,
+    "consistency": 0.8,
+    "style": "defesa",
+    "lane_pref": 0
+   },
+   "helmet": "#90a4ae",
+   "team_color": "#455a64",
+   "cost_tokens": 9,
+   "starter": false
+  },
+  {
+   "id": "yuki",
+   "name": "Yuki Hoshida",
+   "nation": "ilhas_corais",
+   "nation_name": "Ilhas Corais",
+   "nation_color": "#ff7f50",
+   "rarity": "raro",
+   "attrs": {
+    "largada": 70,
+    "ritmo": 64,
+    "curvas": 68,
+    "estrategia": 66
+   },
+   "ability": "largada_janela",
+   "ability_name": "Largada de Ouro",
+   "ability_desc": "Janela verde 30% maior e arrancada +10%.",
+   "cards": [
+    "explosao",
+    "linha_ideal"
+   ],
+   "ai": {
+    "aggression": 0.55,
+    "consistency": 0.78,
+    "style": "equilibrado",
+    "lane_pref": 1
+   },
+   "helmet": "#ffffff",
+   "team_color": "#e53935",
+   "cost_tokens": 9,
+   "starter": false
+  },
+  {
+   "id": "vex",
+   "name": "Marco Aurélio Vex",
+   "nation": "altamira",
+   "nation_name": "Altamira",
+   "nation_color": "#2e8b57",
+   "rarity": "epico",
+   "attrs": {
+    "largada": 72,
+    "ritmo": 74,
+    "curvas": 70,
+    "estrategia": 70
+   },
+   "ability": "ultima_volta",
+   "ability_name": "Última Volta",
+   "ability_desc": "Velocidade máxima +3% na última volta.",
+   "cards": [
+    "turbo_duplo",
+    "foguete"
+   ],
+   "ai": {
+    "aggression": 0.66,
+    "consistency": 0.82,
+    "style": "velocidade",
+    "lane_pref": 0
+   },
+   "helmet": "#00e5ff",
+   "team_color": "#00838f",
+   "cost_tokens": 16,
+   "starter": false
+  },
+  {
+   "id": "aiyana",
+   "name": "Aiyana Storm",
+   "nation": "sahrim",
+   "nation_name": "Sahrim",
+   "nation_color": "#d4a017",
+   "rarity": "epico",
+   "attrs": {
+    "largada": 74,
+    "ritmo": 70,
+    "curvas": 74,
+    "estrategia": 74
+   },
+   "ability": "combo_mestre",
+   "ability_name": "Mestre do Combo",
+   "ability_desc": "Sinergias de categoria ativam com 1 carta a menos (mín. 2 cartas no total).",
+   "cards": [
+    "combo",
+    "onda_choque"
+   ],
+   "ai": {
+    "aggression": 0.74,
+    "consistency": 0.8,
+    "style": "ataque",
+    "lane_pref": -1
+   },
+   "helmet": "#7c4dff",
+   "team_color": "#311b92",
+   "cost_tokens": 16,
+   "starter": false
+  },
+  {
+   "id": "lobo",
+   "name": "Henrik \"Lobo\" Thorsen",
+   "nation": "nordia",
+   "nation_name": "Nórdia",
+   "nation_color": "#5e7cbf",
+   "rarity": "lendario",
+   "attrs": {
+    "largada": 80,
+    "ritmo": 80,
+    "curvas": 78,
+    "estrategia": 76
+   },
+   "ability": "caçador",
+   "ability_name": "Caçador",
+   "ability_desc": "Máxima +4% quando há rival até 15 m à frente.",
+   "cards": [
+    "ima",
+    "coracao_campeao"
+   ],
+   "ai": {
+    "aggression": 0.8,
+    "consistency": 0.88,
+    "style": "ataque",
+    "lane_pref": 0
+   },
+   "helmet": "#b0bec5",
+   "team_color": "#263238",
+   "cost_tokens": 28,
+   "starter": false
+  },
+  {
+   "id": "cometa",
+   "name": "Sofia \"Cometa\" Rinaldi",
+   "nation": "valdoria",
+   "nation_name": "Valdória",
+   "nation_color": "#c8102e",
+   "rarity": "lendario",
+   "attrs": {
+    "largada": 82,
+    "ritmo": 78,
+    "curvas": 80,
+    "estrategia": 80
+   },
+   "ability": "cometa",
+   "ability_name": "Cauda de Cometa",
+   "ability_desc": "Cada ultrapassagem dá um mini nitro (+4% por 1,5 s).",
+   "cards": [
+    "sequencia_turbo",
+    "foguete"
+   ],
+   "ai": {
+    "aggression": 0.7,
+    "consistency": 0.9,
+    "style": "velocidade",
+    "lane_pref": 1
+   },
+   "helmet": "#ff9100",
+   "team_color": "#ff3d00",
+   "cost_tokens": 28,
+   "starter": false
+  }
+ ],
+ "nations": {
+  "valdoria": {
+   "name": "Valdória",
+   "color": "#c8102e"
+  },
+  "costa_lumen": {
+   "name": "Costa Lumen",
+   "color": "#0091d5"
+  },
+  "nordia": {
+   "name": "Nórdia",
+   "color": "#5e7cbf"
+  },
+  "ilhas_corais": {
+   "name": "Ilhas Corais",
+   "color": "#ff7f50"
+  },
+  "altamira": {
+   "name": "Altamira",
+   "color": "#2e8b57"
+  },
+  "sahrim": {
+   "name": "Sahrim",
+   "color": "#d4a017"
+  },
+  "kessel": {
+   "name": "Kessel",
+   "color": "#6a5acd"
+  },
+  "nova_albia": {
+   "name": "Nova Albia",
+   "color": "#9aa4b1"
+  }
+ }
+}

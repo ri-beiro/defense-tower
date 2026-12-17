@@ -1,67 +1,36 @@
-# Aetherguard — O Último Bastião
+# APEX RUSH 3D
 
-Tower Defense de fantasia arcana para navegador, PWA e Android. Uma fenda se abriu nos céus e criaturas do Vazio marcham sobre os Núcleos do reino: construa, evolua e especialize torres, use os feitiços do Guardião e derrote três chefes com mecânicas próprias.
+Jogo de corrida estratégica 3D para Android (retrato), feito em **Godot 4.8** (GDScript tipado,
+renderizador Mobile). Inspirado na estrutura de jogos de corrida "idle" estratégicos, mas
+totalmente original: carros, pilotos, circuitos, cartas, marcas e arte próprios.
 
-- **3 regiões**, 10 ondas cada, chefe na onda 10: Bosque de Âmbar (com tutorial), Desfiladeiro Rubro e Ruínas Celestes.
-- **9 torres**, cada uma com 4 estágios e **2 especializações exclusivas** que mudam visual e comportamento.
-- **10 inimigos + 3 chefes** com fases (invocação, raízes que prendem torres, escavação e terremoto, escudo regenerativo e raio que desativa torres).
-- Dano centralizado com armadura, resistência mágica e estados (lentidão, congelamento, atordoamento, raízes, veneno, queimadura, redução de armadura, marcação, buffs).
-- Economia, antecipação de ondas com bônus, velocidades 1x/2x/3x, pausa, 3 habilidades com recarga.
-- Progressão: estrelas, cristais, 15 melhorias permanentes em 3 linhas, 18 conquistas, estatísticas, recordes, enciclopédia e modo Sobrevivência.
-- Save local versionado com migrações (sem login); camada de armazenamento pronta para nuvem.
-- Áudio 100% sintetizado (música procedural e efeitos), volumes independentes.
-- Toda a arte é vetorial e original, gerada em código.
+- 3 faixas, toque esquerda/direita para trocar de faixa, segure na contagem para carregar o turbo
+  da largada (janela verde, superaquecimento se passar do ponto).
+- 8 competidores por etapa (16 no Grand Prix) com IA própria (agressividade, consistência,
+  estilo, preferência de faixa, erros ocasionais) — **sem vantagens ocultas nem rubber-band**.
+- Portões de habilidade: a corrida pausa, você escolhe 1 de 3 cartas (32 cartas, 5 categorias,
+  sinergias). Modo "sem ataques" nas configurações.
+- Garagem 3D: 5 categorias de peça, fusão (merge) até o nível 13, 5 visuais por categoria.
+- 16 pilotos originais com raridade, atributos, habilidade, cartas, maestria e condição.
+- 30 etapas em 7 ligas, 24 circuitos originais (8 estilos, 6 iluminações), Grand Prix de 4 rodadas.
+- Economia offline (créditos, fragmentos, materiais, tokens), Racing Pass gratuito, missões diárias
+  com proteção contra mudança de relógio, 22 conquistas.
+- Save local versionado com checksum, escrita atômica, backup e recuperação.
 
-## Rodando
-
-```bash
-npm install
-npm run dev        # desenvolvimento em http://localhost:5173
-npm test           # testes unitários e de partida completa (vitest)
-npm run build      # build de produção em dist/ (PWA)
-npm run test:e2e   # roteiro Playwright no build (desktop + celular)
-```
-
-## APK Android
-
-O workflow `.github/workflows/android.yml` compila o APK a cada push e o publica como pré-lançamento na aba *Releases* do repositório (`aetherguard.apk`) e como artefato da execução.
-
-Localmente (requer Node 24, JDK 21 e Android SDK):
+## Rodar
 
 ```bash
-npm run apk:debug   # gera android/app/build/outputs/apk/debug/app-debug.apk
+godot --path .                     # editor/jogo
+godot --headless --path . -s res://tests/run_tests.gd   # testes automatizados
 ```
 
-Para instalar: copie o APK para o celular, abra-o e permita "instalar apps desconhecidos".
+## APK
 
-## Deploy web (Vercel)
-
-O projeto é um site estático do Vite: importe o repositório na Vercel; `vercel.json` já define comando de build e diretório de saída. Sem chaves, sem serviços pagos.
-
-## Controles
-
-| Ação | Toque | Teclado |
-| --- | --- | --- |
-| Construir | toque no local de pedra → toque duas vezes na torre | 1–9 com um local selecionado |
-| Melhorar / vender | toque na torre | U / S |
-| Chamar onda | botão vermelho no topo | N ou Enter |
-| Velocidade | botão 1x/2x/3x | F |
-| Pausa | botão de pausa | Espaço, P ou Esc |
-| Habilidades | botões à esquerda | Q, W, E |
-| Zoom / mover | pinça e arrastar | roda do mouse e arrastar |
+O workflow `.github/workflows/android.yml` roda os testes, exporta o APK (preset "Android",
+`export_presets.cfg`) e o publica como pré-lançamento `apk-build-N` nas Releases do GitHub.
+O keystore de depuração em `android_keys/` mantém a mesma assinatura entre builds (instalar por
+cima preserva o progresso).
 
 ## Estrutura
 
-```
-src/game/core        simulação determinística (passo fixo), dano, alvos, projéteis, soldados, chefes
-src/game/data        torres, inimigos, mapas, ondas, melhorias
-src/game/progression estrelas, recompensas, desbloqueios, conquistas
-src/game/persistence save versionado com migrações e adaptadores de armazenamento
-src/game/bridge      GameController: comandos tipados e snapshots para a interface
-src/game/rendering   cena Phaser 4, pintor de mapas e arte SVG original
-src/game/audio       motor Web Audio (música procedural e efeitos)
-src/app              interface React (telas, HUD, painéis)
-tests                testes do núcleo, progressão e partidas completas com bot
-```
-
-Veja também [DESIGN.md](DESIGN.md), [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) e [ASSET_CREDITS.md](ASSET_CREDITS.md).
+Veja `PROJECT_STATUS.md` (arquitetura, sistemas, fases e pendências) e `ASSET_CREDITS.md`.

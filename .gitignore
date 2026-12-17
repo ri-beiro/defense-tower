@@ -1,18 +1,14 @@
-node_modules
-dist
-coverage
-*.log
-.DS_Store
-test-results
-android/app/build
-android/build
-android/.gradle
-android/local.properties
-android/app/src/main/assets/public
-android/capacitor-cordova-android-plugins
-*.apk
-!docs/**/*.apk
-e2e-shots/
-dev-dist/
+# Godot
+.godot/
+.import/
+export_credentials.cfg
+*.translation
+# builds
+build/
 release/
+*.apk
+*.aab
+# ferramentas locais
 .cache/
+__pycache__/
+*.blend1

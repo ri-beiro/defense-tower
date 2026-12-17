@@ -1,0 +1,842 @@
+{
+ "version": 1,
+ "tiers": [
+  {
+   "id": "bronze",
+   "name": "Bronze",
+   "stages": 5
+  },
+  {
+   "id": "prata",
+   "name": "Prata",
+   "stages": 5
+  },
+  {
+   "id": "ouro",
+   "name": "Ouro",
+   "stages": 4
+  },
+  {
+   "id": "platina",
+   "name": "Platina",
+   "stages": 4
+  },
+  {
+   "id": "diamante",
+   "name": "Diamante",
+   "stages": 4
+  },
+  {
+   "id": "elite",
+   "name": "Elite",
+   "stages": 4
+  },
+  {
+   "id": "campeao",
+   "name": "Campeão",
+   "stages": 4
+  }
+ ],
+ "stages": [
+  {
+   "n": 1,
+   "name": "Estreia",
+   "tier": "bronze",
+   "tier_name": "Bronze",
+   "circuit": "reta_trovao",
+   "laps": 2,
+   "difficulty": 1,
+   "ai_level": 1.0,
+   "ai_spread": 1.2,
+   "player_grid": 3,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 50,
+   "reward": {
+    "credits": 300,
+    "fragments": 3,
+    "materials": 1,
+    "xp": 82,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 2,
+   "name": "Primeiras Curvas",
+   "tier": "bronze",
+   "tier_name": "Bronze",
+   "circuit": "costa_azulina",
+   "laps": 2,
+   "difficulty": 1,
+   "ai_level": 1.4,
+   "ai_spread": 1.2,
+   "player_grid": 3,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 60,
+   "reward": {
+    "credits": 334,
+    "fragments": 3,
+    "materials": 1,
+    "xp": 94,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 3,
+   "name": "Ritmo de Corrida",
+   "tier": "bronze",
+   "tier_name": "Bronze",
+   "circuit": "dunas_sahrim",
+   "laps": 2,
+   "difficulty": 1,
+   "ai_level": 1.8,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 75,
+   "reward": {
+    "credits": 372,
+    "fragments": 4,
+    "materials": 1,
+    "xp": 106,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 4,
+   "name": "Pressão no Pelotão",
+   "tier": "bronze",
+   "tier_name": "Bronze",
+   "circuit": "arena_horizonte",
+   "laps": 2,
+   "difficulty": 1,
+   "ai_level": 2.2,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 90,
+   "reward": {
+    "credits": 415,
+    "fragments": 4,
+    "materials": 2,
+    "xp": 118,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 5,
+   "name": "Final Bronze",
+   "tier": "bronze",
+   "tier_name": "Bronze",
+   "circuit": "velodromo_celeste",
+   "laps": 2,
+   "difficulty": 2,
+   "ai_level": 2.6,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 2
+   },
+   "recommended_power": 105,
+   "reward": {
+    "credits": 463,
+    "fragments": 4,
+    "materials": 2,
+    "xp": 130,
+    "tokens": 3
+   },
+   "final": true
+  },
+  {
+   "n": 6,
+   "name": "Prata Aberta",
+   "tier": "prata",
+   "tier_name": "Prata",
+   "circuit": "porto_rubro",
+   "laps": 2,
+   "difficulty": 2,
+   "ai_level": 3.0,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 120,
+   "reward": {
+    "credits": 517,
+    "fragments": 5,
+    "materials": 2,
+    "xp": 142,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 7,
+   "name": "Duelo Costeiro",
+   "tier": "prata",
+   "tier_name": "Prata",
+   "circuit": "baia_ventos",
+   "laps": 2,
+   "difficulty": 2,
+   "ai_level": 3.4,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 130,
+   "reward": {
+    "credits": 576,
+    "fragments": 5,
+    "materials": 2,
+    "xp": 154,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 8,
+   "name": "Corrida Noturna",
+   "tier": "prata",
+   "tier_name": "Prata",
+   "circuit": "noturno_lumen",
+   "laps": 2,
+   "difficulty": 3,
+   "ai_level": 3.8,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 145,
+   "reward": {
+    "credits": 642,
+    "fragments": 5,
+    "materials": 3,
+    "xp": 166,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 9,
+   "name": "Poeira e Asfalto",
+   "tier": "prata",
+   "tier_name": "Prata",
+   "circuit": "canion_ferrugem",
+   "laps": 2,
+   "difficulty": 3,
+   "ai_level": 4.2,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 160,
+   "reward": {
+    "credits": 716,
+    "fragments": 6,
+    "materials": 3,
+    "xp": 178,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 10,
+   "name": "Final Prata",
+   "tier": "prata",
+   "tier_name": "Prata",
+   "circuit": "anel_mach",
+   "laps": 2,
+   "difficulty": 3,
+   "ai_level": 4.6,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 2
+   },
+   "recommended_power": 175,
+   "reward": {
+    "credits": 799,
+    "fragments": 6,
+    "materials": 3,
+    "xp": 190,
+    "tokens": 5
+   },
+   "final": true
+  },
+  {
+   "n": 11,
+   "name": "Copa Ouro",
+   "tier": "ouro",
+   "tier_name": "Ouro",
+   "circuit": "marina_estelar",
+   "laps": 2,
+   "difficulty": 4,
+   "ai_level": 5.0,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 190,
+   "reward": {
+    "credits": 890,
+    "fragments": 6,
+    "materials": 3,
+    "xp": 202,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 12,
+   "name": "Vento Contra",
+   "tier": "ouro",
+   "tier_name": "Ouro",
+   "circuit": "complexo_vortice",
+   "laps": 2,
+   "difficulty": 4,
+   "ai_level": 5.4,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 200,
+   "reward": {
+    "credits": 993,
+    "fragments": 7,
+    "materials": 4,
+    "xp": 214,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 13,
+   "name": "Muralha de Ouro",
+   "tier": "ouro",
+   "tier_name": "Ouro",
+   "circuit": "serra_condor",
+   "laps": 2,
+   "difficulty": 4,
+   "ai_level": 5.8,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 215,
+   "reward": {
+    "credits": 1107,
+    "fragments": 7,
+    "materials": 4,
+    "xp": 226,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 14,
+   "name": "Final Ouro",
+   "tier": "ouro",
+   "tier_name": "Ouro",
+   "circuit": "falesias_mare",
+   "laps": 2,
+   "difficulty": 5,
+   "ai_level": 6.2,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 2
+   },
+   "recommended_power": 230,
+   "reward": {
+    "credits": 1235,
+    "fragments": 7,
+    "materials": 4,
+    "xp": 238,
+    "tokens": 7
+   },
+   "final": true
+  },
+  {
+   "n": 15,
+   "name": "Platina I",
+   "tier": "platina",
+   "tier_name": "Platina",
+   "circuit": "oasis_miragem",
+   "laps": 2,
+   "difficulty": 5,
+   "ai_level": 6.6,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 245,
+   "reward": {
+    "credits": 1377,
+    "fragments": 8,
+    "materials": 4,
+    "xp": 250,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 16,
+   "name": "Linha Fina",
+   "tier": "platina",
+   "tier_name": "Platina",
+   "circuit": "avenida_solaris",
+   "laps": 2,
+   "difficulty": 5,
+   "ai_level": 7.0,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 260,
+   "reward": {
+    "credits": 1535,
+    "fragments": 8,
+    "materials": 5,
+    "xp": 262,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 17,
+   "name": "Tempestade",
+   "tier": "platina",
+   "tier_name": "Platina",
+   "circuit": "autodromo_prisma",
+   "laps": 2,
+   "difficulty": 5,
+   "ai_level": 7.4,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 270,
+   "reward": {
+    "credits": 1712,
+    "fragments": 8,
+    "materials": 5,
+    "xp": 274,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 18,
+   "name": "Final Platina",
+   "tier": "platina",
+   "tier_name": "Platina",
+   "circuit": "vale_aguias",
+   "laps": 2,
+   "difficulty": 6,
+   "ai_level": 7.8,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 2
+   },
+   "recommended_power": 285,
+   "reward": {
+    "credits": 1908,
+    "fragments": 9,
+    "materials": 5,
+    "xp": 286,
+    "tokens": 9
+   },
+   "final": true
+  },
+  {
+   "n": 19,
+   "name": "Diamante Bruto",
+   "tier": "diamante",
+   "tier_name": "Diamante",
+   "circuit": "passo_nevado",
+   "laps": 2,
+   "difficulty": 6,
+   "ai_level": 8.2,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 300,
+   "reward": {
+    "credits": 2128,
+    "fragments": 9,
+    "materials": 5,
+    "xp": 298,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 20,
+   "name": "Lapidação",
+   "tier": "diamante",
+   "tier_name": "Diamante",
+   "circuit": "rota_meia_noite",
+   "laps": 2,
+   "difficulty": 6,
+   "ai_level": 8.6,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 315,
+   "reward": {
+    "credits": 2373,
+    "fragments": 9,
+    "materials": 6,
+    "xp": 310,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 21,
+   "name": "Brilho Noturno",
+   "tier": "diamante",
+   "tier_name": "Diamante",
+   "circuit": "labirinto_kessel",
+   "laps": 2,
+   "difficulty": 7,
+   "ai_level": 9.0,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 330,
+   "reward": {
+    "credits": 2646,
+    "fragments": 10,
+    "materials": 6,
+    "xp": 322,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 22,
+   "name": "Final Diamante",
+   "tier": "diamante",
+   "tier_name": "Diamante",
+   "circuit": "centro_nova_albia",
+   "laps": 3,
+   "difficulty": 7,
+   "ai_level": 9.4,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 2
+   },
+   "recommended_power": 340,
+   "reward": {
+    "credits": 2950,
+    "fragments": 10,
+    "materials": 6,
+    "xp": 334,
+    "tokens": 11
+   },
+   "final": true
+  },
+  {
+   "n": 23,
+   "name": "Elite I",
+   "tier": "elite",
+   "tier_name": "Elite",
+   "circuit": "circuito_relojoeiro",
+   "laps": 2,
+   "difficulty": 7,
+   "ai_level": 9.8,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 3
+   },
+   "recommended_power": 355,
+   "reward": {
+    "credits": 3289,
+    "fragments": 10,
+    "materials": 6,
+    "xp": 346,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 24,
+   "name": "Sem Margem",
+   "tier": "elite",
+   "tier_name": "Elite",
+   "circuit": "grampo_moinho",
+   "laps": 2,
+   "difficulty": 8,
+   "ai_level": 10.2,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 2
+   },
+   "recommended_power": 370,
+   "reward": {
+    "credits": 3668,
+    "fragments": 11,
+    "materials": 7,
+    "xp": 358,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 25,
+   "name": "Mestres da Curva",
+   "tier": "elite",
+   "tier_name": "Elite",
+   "circuit": "autodromo_prisma",
+   "laps": 2,
+   "difficulty": 8,
+   "ai_level": 10.6,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 2
+   },
+   "recommended_power": 385,
+   "reward": {
+    "credits": 4089,
+    "fragments": 11,
+    "materials": 7,
+    "xp": 370,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 26,
+   "name": "Final Elite",
+   "tier": "elite",
+   "tier_name": "Elite",
+   "circuit": "rota_meia_noite",
+   "laps": 3,
+   "difficulty": 8,
+   "ai_level": 11.0,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 1
+   },
+   "recommended_power": 400,
+   "reward": {
+    "credits": 4560,
+    "fragments": 11,
+    "materials": 7,
+    "xp": 382,
+    "tokens": 13
+   },
+   "final": true
+  },
+  {
+   "n": 27,
+   "name": "Rumo ao Título",
+   "tier": "campeao",
+   "tier_name": "Campeão",
+   "circuit": "anel_mach",
+   "laps": 2,
+   "difficulty": 9,
+   "ai_level": 11.4,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 2
+   },
+   "recommended_power": 410,
+   "reward": {
+    "credits": 5084,
+    "fragments": 12,
+    "materials": 7,
+    "xp": 394,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 28,
+   "name": "Rivais Lendários",
+   "tier": "campeao",
+   "tier_name": "Campeão",
+   "circuit": "falesias_mare",
+   "laps": 2,
+   "difficulty": 9,
+   "ai_level": 11.8,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 2
+   },
+   "recommended_power": 425,
+   "reward": {
+    "credits": 5669,
+    "fragments": 12,
+    "materials": 8,
+    "xp": 406,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 29,
+   "name": "Noite Decisiva",
+   "tier": "campeao",
+   "tier_name": "Campeão",
+   "circuit": "noturno_lumen",
+   "laps": 2,
+   "difficulty": 9,
+   "ai_level": 12.2,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 2
+   },
+   "recommended_power": 440,
+   "reward": {
+    "credits": 6321,
+    "fragments": 12,
+    "materials": 8,
+    "xp": 418,
+    "tokens": 0
+   },
+   "final": false
+  },
+  {
+   "n": 30,
+   "name": "Grande Final",
+   "tier": "campeao",
+   "tier_name": "Campeão",
+   "circuit": "grampo_moinho",
+   "laps": 3,
+   "difficulty": 10,
+   "ai_level": 12.6,
+   "ai_spread": 1.2,
+   "player_grid": 6,
+   "objective": {
+    "type": "position",
+    "max": 1
+   },
+   "recommended_power": 455,
+   "reward": {
+    "credits": 7048,
+    "fragments": 13,
+    "materials": 8,
+    "xp": 430,
+    "tokens": 15
+   },
+   "final": true
+  }
+ ],
+ "grand_prix": {
+  "rounds": 4,
+  "field": 16,
+  "laps": 2,
+  "points": [
+   25,
+   18,
+   15,
+   12,
+   10,
+   8,
+   6,
+   4,
+   2,
+   1
+  ],
+  "unlock_stage": 5,
+  "reward_by_rank": [
+   {
+    "credits": 6000,
+    "tokens": 8,
+    "materials": 12,
+    "xp": 600
+   },
+   {
+    "credits": 4200,
+    "tokens": 5,
+    "materials": 8,
+    "xp": 450
+   },
+   {
+    "credits": 3000,
+    "tokens": 3,
+    "materials": 6,
+    "xp": 350
+   },
+   {
+    "credits": 1800,
+    "tokens": 1,
+    "materials": 4,
+    "xp": 250
+   },
+   {
+    "credits": 1000,
+    "tokens": 0,
+    "materials": 2,
+    "xp": 160
+   }
+  ]
+ }
+}

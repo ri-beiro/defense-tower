@@ -1,0 +1,583 @@
+{
+ "version": 1,
+ "pass": {
+  "season_days": 28,
+  "levels": [
+   {
+    "level": 1,
+    "xp": 250,
+    "reward": {
+     "fragments": 6
+    }
+   },
+   {
+    "level": 2,
+    "xp": 250,
+    "reward": {
+     "credits": 680
+    }
+   },
+   {
+    "level": 3,
+    "xp": 250,
+    "reward": {
+     "materials": 4,
+     "fragments": 8
+    }
+   },
+   {
+    "level": 4,
+    "xp": 250,
+    "reward": {
+     "credits": 760
+    }
+   },
+   {
+    "level": 5,
+    "xp": 250,
+    "reward": {
+     "part_crate": 1,
+     "credits": 1500
+    }
+   },
+   {
+    "level": 6,
+    "xp": 250,
+    "reward": {
+     "materials": 4,
+     "fragments": 8
+    }
+   },
+   {
+    "level": 7,
+    "xp": 250,
+    "reward": {
+     "fragments": 8
+    }
+   },
+   {
+    "level": 8,
+    "xp": 250,
+    "reward": {
+     "credits": 920
+    }
+   },
+   {
+    "level": 9,
+    "xp": 250,
+    "reward": {
+     "materials": 4,
+     "fragments": 8
+    }
+   },
+   {
+    "level": 10,
+    "xp": 250,
+    "reward": {
+     "tokens": 4,
+     "materials": 10
+    }
+   },
+   {
+    "level": 11,
+    "xp": 250,
+    "reward": {
+     "fragments": 9
+    }
+   },
+   {
+    "level": 12,
+    "xp": 250,
+    "reward": {
+     "materials": 4,
+     "fragments": 8
+    }
+   },
+   {
+    "level": 13,
+    "xp": 250,
+    "reward": {
+     "fragments": 10
+    }
+   },
+   {
+    "level": 14,
+    "xp": 250,
+    "reward": {
+     "credits": 1160
+    }
+   },
+   {
+    "level": 15,
+    "xp": 250,
+    "reward": {
+     "part_crate": 1,
+     "credits": 1500
+    }
+   },
+   {
+    "level": 16,
+    "xp": 250,
+    "reward": {
+     "credits": 1240
+    }
+   },
+   {
+    "level": 17,
+    "xp": 250,
+    "reward": {
+     "fragments": 11
+    }
+   },
+   {
+    "level": 18,
+    "xp": 250,
+    "reward": {
+     "materials": 4,
+     "fragments": 8
+    }
+   },
+   {
+    "level": 19,
+    "xp": 250,
+    "reward": {
+     "fragments": 12
+    }
+   },
+   {
+    "level": 20,
+    "xp": 250,
+    "reward": {
+     "tokens": 4,
+     "materials": 10
+    }
+   },
+   {
+    "level": 21,
+    "xp": 250,
+    "reward": {
+     "materials": 4,
+     "fragments": 8
+    }
+   },
+   {
+    "level": 22,
+    "xp": 250,
+    "reward": {
+     "credits": 1480
+    }
+   },
+   {
+    "level": 23,
+    "xp": 250,
+    "reward": {
+     "fragments": 13
+    }
+   },
+   {
+    "level": 24,
+    "xp": 250,
+    "reward": {
+     "materials": 4,
+     "fragments": 8
+    }
+   },
+   {
+    "level": 25,
+    "xp": 250,
+    "reward": {
+     "part_crate": 1,
+     "credits": 1500
+    }
+   },
+   {
+    "level": 26,
+    "xp": 250,
+    "reward": {
+     "credits": 1640
+    }
+   },
+   {
+    "level": 27,
+    "xp": 250,
+    "reward": {
+     "materials": 4,
+     "fragments": 8
+    }
+   },
+   {
+    "level": 28,
+    "xp": 250,
+    "reward": {
+     "credits": 1720
+    }
+   },
+   {
+    "level": 29,
+    "xp": 250,
+    "reward": {
+     "fragments": 15
+    }
+   },
+   {
+    "level": 30,
+    "xp": 250,
+    "reward": {
+     "tokens": 4,
+     "materials": 10
+    }
+   }
+  ],
+  "challenges": [
+   {
+    "id": "pc_races",
+    "stat": "races",
+    "target": 25,
+    "xp": 500,
+    "desc": "Complete 25 corridas"
+   },
+   {
+    "id": "pc_overtakes",
+    "stat": "overtakes",
+    "target": 120,
+    "xp": 600,
+    "desc": "Faça 120 ultrapassagens"
+   },
+   {
+    "id": "pc_perfect",
+    "stat": "perfect_starts",
+    "target": 20,
+    "xp": 500,
+    "desc": "20 largadas perfeitas"
+   },
+   {
+    "id": "pc_wins",
+    "stat": "wins",
+    "target": 12,
+    "xp": 700,
+    "desc": "Vença 12 corridas"
+   },
+   {
+    "id": "pc_merges",
+    "stat": "merges",
+    "target": 15,
+    "xp": 400,
+    "desc": "Faça 15 fusões de peças"
+   },
+   {
+    "id": "pc_cards",
+    "stat": "cards_used",
+    "target": 60,
+    "xp": 400,
+    "desc": "Use 60 cartas"
+   }
+  ]
+ },
+ "missions": {
+  "per_day": 3,
+  "templates": [
+   {
+    "id": "m_races",
+    "stat": "races",
+    "targets": [
+     2,
+     3,
+     4
+    ],
+    "desc": "Complete {n} corridas",
+    "reward": {
+     "credits": 500
+    }
+   },
+   {
+    "id": "m_overtakes",
+    "stat": "overtakes",
+    "targets": [
+     6,
+     10,
+     15
+    ],
+    "desc": "Faça {n} ultrapassagens",
+    "reward": {
+     "fragments": 6
+    }
+   },
+   {
+    "id": "m_perfect",
+    "stat": "perfect_starts",
+    "targets": [
+     1,
+     2,
+     3
+    ],
+    "desc": "Consiga {n} largada(s) perfeita(s)",
+    "reward": {
+     "materials": 3
+    }
+   },
+   {
+    "id": "m_podiums",
+    "stat": "podiums",
+    "targets": [
+     1,
+     2,
+     3
+    ],
+    "desc": "Termine no pódio {n} vez(es)",
+    "reward": {
+     "credits": 800
+    }
+   },
+   {
+    "id": "m_cards",
+    "stat": "cards_used",
+    "targets": [
+     4,
+     6,
+     9
+    ],
+    "desc": "Use {n} cartas nos portões",
+    "reward": {
+     "fragments": 5
+    }
+   },
+   {
+    "id": "m_merge",
+    "stat": "merges",
+    "targets": [
+     1,
+     2,
+     3
+    ],
+    "desc": "Faça {n} fusão(ões) de peças",
+    "reward": {
+     "materials": 2
+    }
+   },
+   {
+    "id": "m_wins",
+    "stat": "wins",
+    "targets": [
+     1,
+     2
+    ],
+    "desc": "Vença {n} corrida(s)",
+    "reward": {
+     "tokens": 1
+    }
+   },
+   {
+    "id": "m_clean",
+    "stat": "clean_races",
+    "targets": [
+     1,
+     2
+    ],
+    "desc": "Termine {n} corrida(s) sem colisões",
+    "reward": {
+     "credits": 700
+    }
+   }
+  ]
+ },
+ "achievements": [
+  {
+   "id": "a_first_race",
+   "name": "Primeira Bandeirada",
+   "stat": "races",
+   "target": 1,
+   "reward": {
+    "credits": 300
+   }
+  },
+  {
+   "id": "a_races_50",
+   "name": "Rodagem",
+   "stat": "races",
+   "target": 50,
+   "reward": {
+    "tokens": 2
+   }
+  },
+  {
+   "id": "a_races_200",
+   "name": "Quilometragem Alta",
+   "stat": "races",
+   "target": 200,
+   "reward": {
+    "tokens": 5
+   }
+  },
+  {
+   "id": "a_first_win",
+   "name": "Primeira Vitória",
+   "stat": "wins",
+   "target": 1,
+   "reward": {
+    "credits": 800
+   }
+  },
+  {
+   "id": "a_wins_25",
+   "name": "Vencedor Nato",
+   "stat": "wins",
+   "target": 25,
+   "reward": {
+    "tokens": 3
+   }
+  },
+  {
+   "id": "a_wins_100",
+   "name": "Lenda das Pistas",
+   "stat": "wins",
+   "target": 100,
+   "reward": {
+    "tokens": 8
+   }
+  },
+  {
+   "id": "a_overtakes_100",
+   "name": "Ultrapassador",
+   "stat": "overtakes",
+   "target": 100,
+   "reward": {
+    "fragments": 20
+   }
+  },
+  {
+   "id": "a_overtakes_1000",
+   "name": "Sem Retrovisor",
+   "stat": "overtakes",
+   "target": 1000,
+   "reward": {
+    "tokens": 5
+   }
+  },
+  {
+   "id": "a_perfect_10",
+   "name": "Reflexo Puro",
+   "stat": "perfect_starts",
+   "target": 10,
+   "reward": {
+    "materials": 8
+   }
+  },
+  {
+   "id": "a_perfect_100",
+   "name": "Mestre da Largada",
+   "stat": "perfect_starts",
+   "target": 100,
+   "reward": {
+    "tokens": 4
+   }
+  },
+  {
+   "id": "a_merge_10",
+   "name": "Mecânico",
+   "stat": "merges",
+   "target": 10,
+   "reward": {
+    "credits": 1200
+   }
+  },
+  {
+   "id": "a_merge_100",
+   "name": "Engenheiro-Chefe",
+   "stat": "merges",
+   "target": 100,
+   "reward": {
+    "tokens": 4
+   }
+  },
+  {
+   "id": "a_level13",
+   "name": "Peça Suprema",
+   "stat": "max_part_level",
+   "target": 13,
+   "reward": {
+    "tokens": 10
+   }
+  },
+  {
+   "id": "a_level7",
+   "name": "Peça de Elite",
+   "stat": "max_part_level",
+   "target": 7,
+   "reward": {
+    "materials": 10
+   }
+  },
+  {
+   "id": "a_cards_100",
+   "name": "Estrategista",
+   "stat": "cards_used",
+   "target": 100,
+   "reward": {
+    "fragments": 25
+   }
+  },
+  {
+   "id": "a_drivers_6",
+   "name": "Equipe Montada",
+   "stat": "drivers_owned",
+   "target": 6,
+   "reward": {
+    "tokens": 3
+   }
+  },
+  {
+   "id": "a_drivers_16",
+   "name": "Todos a Bordo",
+   "stat": "drivers_owned",
+   "target": 16,
+   "reward": {
+    "tokens": 10
+   }
+  },
+  {
+   "id": "a_mastery_10",
+   "name": "Maestria Total",
+   "stat": "max_mastery",
+   "target": 10,
+   "reward": {
+    "tokens": 6
+   }
+  },
+  {
+   "id": "a_stage_10",
+   "name": "Prata Conquistada",
+   "stat": "stage_cleared",
+   "target": 10,
+   "reward": {
+    "tokens": 3
+   }
+  },
+  {
+   "id": "a_stage_30",
+   "name": "Campeão APEX",
+   "stat": "stage_cleared",
+   "target": 30,
+   "reward": {
+    "tokens": 15
+   }
+  },
+  {
+   "id": "a_gp_win",
+   "name": "Rei do Grand Prix",
+   "stat": "gp_wins",
+   "target": 1,
+   "reward": {
+    "tokens": 5
+   }
+  },
+  {
+   "id": "a_clean_20",
+   "name": "Pilotagem Limpa",
+   "stat": "clean_races",
+   "target": 20,
+   "reward": {
+    "materials": 10
+   }
+  }
+ ]
+}

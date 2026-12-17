@@ -1,0 +1,328 @@
+extends TestBase
+
+
+## Piloto/maestria típicos de um jogador que chegou à etapa (progressão normal).
+static func typical_driver(stage_n: int) -> Array:
+	if stage_n >= 25:
+		return ["vex", 8]
+	if stage_n >= 20:
+		return ["valentina", 6]
+	if stage_n >= 10:
+		return ["iris", 4]
+	if stage_n >= 5:
+		return ["rafa", 3]
+	return ["rafa", 1]
+
+
+func _cfg(stage_n: int, levels_val: int, seed: int, driver := "") -> Dictionary:
+	var st := DataDB.stage(stage_n)
+	var td := typical_driver(stage_n)
+	if driver == "":
+		driver = td[0]
+	var lv := {}
+	for c in CarStats.CATS:
+		lv[c] = levels_val
+	return {"field": 8, "seed": seed, "difficulty": st.difficulty, "ai_level": st.ai_level, "ai_spread": st.ai_spread,
+		"player_grid": st.player_grid, "player": {"driver": driver, "levels": lv, "mastery": td[1], "condition": 100.0}}
+
+
+func _sim(stage_n: int, levels_val: int, seed: int, autopilot := true) -> RaceSim:
+	var st := DataDB.stage(stage_n)
+	var racers := RaceSetup.build(_cfg(stage_n, levels_val, seed))
+	var sim := RaceSim.new()
+	sim.setup(DataDB.track(st.circuit), racers, st.laps, seed)
+	if autopilot:
+		sim.player.ai = AIBrain.from_driver(DataDB.driver(sim.player.driver_id), st.difficulty)
+	return sim
+
+
+func test_full_race_finishes() -> void:
+	var sim := _sim(1, 1, 42)
+	sim.run_to_end()
+	check(sim.phase == RaceSim.Phase.FINISHED, "todos terminam")
+	var res := sim.results()
+	check(res.size() == 8, "8 competidores no resultado")
+	var seen := {}
+	for r in res:
+		seen[r.pos] = true
+		check(r.time > 40.0 and r.time < 240.0, "tempo plausível (%.1f s)" % r.time)
+	check(seen.size() == 8, "posições únicas")
+	for i in range(1, res.size()):
+		check(res[i].time >= res[i - 1].time, "ordem por tempo")
+
+
+func test_deterministic() -> void:
+	var a := _sim(3, 2, 7)
+	a.run_to_end()
+	var b := _sim(3, 2, 7)
+	b.run_to_end()
+	var ra := a.results()
+	var rb := b.results()
+	var same := true
+	for i in ra.size():
+		if ra[i].idx != rb[i].idx or absf(ra[i].time - rb[i].time) > 0.0001:
+			same = false
+	check(same, "mesma semente = mesmo resultado")
+
+
+func test_lane_change() -> void:
+	var sim := _sim(1, 1, 3, false)
+	check(not sim.player_lane(1), "sem troca durante a contagem")
+	while sim.phase == RaceSim.Phase.COUNTDOWN:
+		sim.step()
+	for i in 240:
+		sim.step()
+	var p := sim.player
+	var l0 := p.lane
+	var dir := 1 if l0 < 1 else -1
+	# espera faixa livre para testar a troca limpa
+	var tries := 0
+	while not sim.lane_free(p, l0 + dir, 8.0, 8.0) and tries < 600:
+		sim.step()
+		tries += 1
+	check(sim.player_lane(dir), "troca aceita")
+	check(not sim.player_lane(dir), "não troca de novo durante a transição")
+	for i in 60:
+		sim.step()
+	check(p.lane == l0 + dir or p.collisions > 0, "chegou na nova faixa")
+	near(p.x, p.lane_x(p.lane), 0.01, "posição lateral assentada")
+	# limite da pista
+	p.lane = 1
+	p.x = 4.0
+	p.lane_cd = 0.0
+	check(not sim.change_lane(p, 1), "não sai da pista pela direita")
+
+
+func _launch_q(hold_time: float) -> float:
+	var sim := _sim(1, 1, 5, false)
+	var t := 0.0
+	while sim.phase == RaceSim.Phase.COUNTDOWN:
+		sim.set_hold(t >= RaceSim.COUNTDOWN - hold_time)
+		sim.step()
+		t += RaceSim.DT
+	return sim.player.launch_q
+
+
+func test_turbo_start() -> void:
+	var w := RaceSim.WINDOW_CENTER / RaceSim.CHARGE_RATE
+	check(_launch_q(w) >= 1.0, "segurar até o centro da janela = largada perfeita")
+	check(_launch_q(0.3) < 0.6, "soltar cedo = largada fraca")
+	near(_launch_q(2.9), 0.15, 0.001, "segurar demais = motor afogado")
+	check(_launch_q(0.0) < 0.2, "sem turbo = largada mínima")
+
+
+func test_turbo_advantage() -> void:
+	# mesma corrida, largada perfeita x afogada: a perfeita deve estar à frente após 5 s
+	var d := []
+	for hold in [RaceSim.WINDOW_CENTER / RaceSim.CHARGE_RATE, 2.9]:
+		var sim := _sim(1, 1, 9, false)
+		var t := 0.0
+		while sim.phase == RaceSim.Phase.COUNTDOWN:
+			sim.set_hold(t >= RaceSim.COUNTDOWN - hold)
+			sim.step()
+			t += RaceSim.DT
+		for i in 300:
+			sim.step()
+		d.append(sim.player.dist)
+	check(d[0] > d[1] + 5.0, "largada perfeita rende vantagem (%.1f m vs %.1f m)" % [d[0], d[1]])
+
+
+func test_gates_offer_cards() -> void:
+	var sim := _sim(1, 1, 11, true)
+	var gates := 0
+	var cards_ok := true
+	while sim.phase != RaceSim.Phase.FINISHED and sim.time < 400.0:
+		if sim.phase == RaceSim.Phase.COUNTDOWN:
+			sim.set_hold(sim.player.charge < 0.8)
+		if sim.phase == RaceSim.Phase.GATE:
+			gates += 1
+			var uniq := {}
+			for c in sim.offered:
+				uniq[c] = true
+			cards_ok = cards_ok and sim.offered.size() >= 3 and uniq.size() == sim.offered.size()
+			sim.pick_card(0)
+			check(sim.phase == RaceSim.Phase.RUNNING, "corrida retoma após escolha")
+		sim.step()
+	check(gates == RaceSim.GATE_FRACTIONS.size() * sim.laps, "um portão por posição e volta (%d)" % gates)
+	check(cards_ok, "3+ cartas distintas por portão")
+	check(sim.player.cards_used.size() == gates, "cartas aplicadas")
+
+
+func test_no_attacks_mode() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var r := RaceSetup.make_racer(0, "rafa", {"motor": 1, "body": 1, "tires": 1, "fwing": 1, "rwing": 1}, 1, 100)
+	var bad := 0
+	for i in 400:
+		for id in CardSystem.offer(r, 3, false, rng):
+			if DataDB.card(id).category == "ataque":
+				bad += 1
+	check(bad == 0, "modo sem ataques nunca oferece cartas de ataque")
+
+
+func test_cards_data() -> void:
+	var cats := {}
+	var ids := {}
+	for c in DataDB.cards():
+		cats[c.category] = int(cats.get(c.category, 0)) + 1
+		ids[c.id] = true
+		for k in ["id", "name", "category", "rarity", "desc", "duration", "intensity", "mech", "icon", "vfx"]:
+			check(c.has(k), "carta %s tem %s" % [c.get("id", "?"), k])
+	check(ids.size() >= 30, ">= 30 cartas")
+	check(cats.size() == 5, "5 categorias")
+
+
+func test_every_card_applies() -> void:
+	for c in DataDB.cards():
+		var sim := _sim(2, 2, 21, true)
+		while sim.phase == RaceSim.Phase.COUNTDOWN:
+			sim.step()
+		for i in 400:
+			sim.step()
+			if sim.phase == RaceSim.Phase.GATE:
+				sim.pick_card(0)
+		var p := sim.player
+		var v0 := p.speed
+		var ev := CardSystem.apply(sim, p, c.id)
+		check(ev.size() >= 1 and ev[0].type == "card", "%s aplica" % c.id)
+		for i in 120:
+			sim.step()
+			if sim.phase == RaceSim.Phase.GATE:
+				sim.pick_card(0)
+		check(p.speed > 0.0 and p.speed < 130.0, "%s mantém velocidade plausível" % c.id)
+
+
+func test_attack_and_shield() -> void:
+	var sim := _sim(1, 1, 31, false)
+	while sim.phase == RaceSim.Phase.COUNTDOWN:
+		sim.step()
+	for i in 200:
+		sim.step()
+	var p := sim.player
+	var target := sim.nearest_ahead(p, 80.0)
+	if target == null:
+		p.dist -= 30.0
+		target = sim.nearest_ahead(p, 80.0)
+	check(target != null, "existe alvo à frente")
+	if target == null:
+		return
+	CardSystem.apply(sim, target, "escudo")
+	var ev := CardSystem.apply(sim, p, "pulso_emi")
+	var blocked := false
+	for e in ev:
+		if e.type == "attack_blocked":
+			blocked = true
+	check(blocked, "escudo anula ataque")
+	var ev2 := CardSystem.apply(sim, p, "pulso_emi")
+	var hit := false
+	for e in ev2:
+		if e.type == "attack_hit":
+			hit = true
+	check(hit, "segundo ataque acerta")
+	check(target.mods(true, false).top < 0.0, "alvo sofre redução de máxima")
+
+
+func test_collision_side() -> void:
+	var sim := _sim(1, 1, 41, false)
+	while sim.phase == RaceSim.Phase.COUNTDOWN:
+		sim.step()
+	for i in 120:
+		sim.step()
+	var p := sim.player
+	var o: Racer = null
+	for r in sim.racers:
+		if r != p:
+			o = r
+			break
+	# força um rival ao lado e manda o jogador trocar para cima dele
+	p.lane = 0
+	p.lane_from = 0
+	p.x = 0.0
+	p.lane_t = 1.0
+	p.lane_cd = 0.0
+	o.lane = 1
+	o.lane_from = 1
+	o.x = 4.0
+	o.lane_t = 1.0
+	o.dist = p.dist + 1.0
+	o.speed = p.speed
+	for r in sim.racers:
+		if r != p and r != o and absf(r.dist - p.dist) < 12.0:
+			r.dist -= 40.0
+	var v0 := p.speed
+	check(sim.change_lane(p, 1), "troca iniciada")
+	var collided := false
+	for i in 40:
+		sim.step()
+		for e in sim.drain_events():
+			if e.type == "collision":
+				collided = true
+	check(collided, "colisão lateral detectada")
+	check(p.lane == 0, "instigador volta para a faixa de origem")
+	check(p.collisions >= 1 and o.collisions >= 1, "ambos registram o contato")
+
+
+func test_blocking_no_pass_through() -> void:
+	var sim := _sim(1, 1, 51, false)
+	while sim.phase == RaceSim.Phase.COUNTDOWN:
+		sim.step()
+	var p := sim.player
+	var ok := true
+	for i in 2400:
+		sim.step()
+		if sim.phase == RaceSim.Phase.GATE:
+			sim.pick_card(0)
+		for o in sim.racers:
+			if o != p and absf(o.x - p.x) < 1.0 and not o.is_changing() and not p.is_changing():
+				var dd := o.dist - p.dist
+				if absf(dd) < RaceSim.CAR_GAP - 0.05:
+					ok = false
+	check(ok, "carros na mesma faixa nunca se sobrepõem")
+
+
+func test_ai_behaviour() -> void:
+	var sim := _sim(10, 4, 61, true)
+	var lane_changes := 0
+	while sim.phase != RaceSim.Phase.FINISHED and sim.time < 500.0:
+		if sim.phase == RaceSim.Phase.GATE:
+			sim.pick_card(0)
+		sim.step()
+		for e in sim.drain_events():
+			if e.type == "lane" and e.racer != sim.player.idx:
+				lane_changes += 1
+	var ot := 0
+	for r in sim.racers:
+		if not r.is_player:
+			ot += r.overtakes
+	check(lane_changes > 10, "IA troca de faixa (%d)" % lane_changes)
+	check(ot > 0, "IA ultrapassa (%d)" % ot)
+
+
+## Simulação de balanceamento: jogador com o nível recomendado deve ter chance real, sem
+## vencer sempre; com peças muito abaixo, deve perder quase sempre (sem rubber-banding).
+func test_balance_winrates() -> void:
+	var report := []
+	for spec in [[1, 1], [5, 3], [10, 5], [15, 7], [20, 9], [25, 11], [30, 13]]:
+		var st := DataDB.stage(spec[0])
+		var lv := int(round(st.ai_level))
+		var res := {"eq": 0, "weak": 0, "eq_avg": 0.0}
+		var n := 10
+		for s in n:
+			for mode in ["eq", "weak"]:
+				var use_lv := lv if mode == "eq" else maxi(1, lv - 3)
+				var sim := _sim(spec[0], use_lv, 1000 + s * 17 + spec[0])
+				sim.run_to_end()
+				var pos := sim.player.position
+				if pos <= int(st.objective.max):
+					res[mode] += 1
+				if mode == "eq":
+					res.eq_avg += pos
+		report.append("etapa %d (IA %.1f, jogador nv %d): objetivo %d/%d, pos média %.1f; nv-3: %d/%d" % [spec[0], st.ai_level, lv, res.eq, n, res.eq_avg / n, res.weak, n])
+		# meta de design: com o carro recomendado e boa pilotagem o objetivo sai em >=40% das tentativas;
+		# com peças 3 níveis abaixo ele fica bem mais difícil (progressão de peças importa)
+		check(res.eq >= 4, "etapa %d alcançável com nível recomendado (%d/%d)" % [spec[0], res.eq, n])
+		check(res.weak <= res.eq, "etapa %d: peças fracas não ajudam" % spec[0])
+		if spec[0] >= 5:
+			check(res.weak <= 3, "etapa %d: carro 3 níveis abaixo raramente cumpre (%d/%d)" % [spec[0], res.weak, n])
+	for line in report:
+		print("    " + line)

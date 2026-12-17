@@ -1,0 +1,489 @@
+{
+ "version": 1,
+ "rarity_weights": {
+  "comum": 55,
+  "raro": 30,
+  "epico": 12,
+  "lendario": 3
+ },
+ "cards": [
+  {
+   "id": "nitro",
+   "name": "Nitro",
+   "category": "velocidade",
+   "rarity": "comum",
+   "duration": 3,
+   "intensity": 0.1,
+   "mech": "burst",
+   "desc": "Injeção instantânea: +10% de velocidade e arrancada por 3 s.",
+   "icon": "bolt",
+   "vfx": "nitro"
+  },
+  {
+   "id": "explosao",
+   "name": "Explosão",
+   "category": "velocidade",
+   "rarity": "raro",
+   "duration": 4,
+   "intensity": 0.45,
+   "mech": "accel",
+   "desc": "Aceleração +45% por 4 s. Ideal ao sair das curvas.",
+   "icon": "flame",
+   "vfx": "flame"
+  },
+  {
+   "id": "vel_max",
+   "name": "Velocidade Máxima",
+   "category": "velocidade",
+   "rarity": "comum",
+   "duration": 6,
+   "intensity": 0.06,
+   "mech": "top",
+   "desc": "Velocidade máxima +6% por 6 s.",
+   "icon": "gauge",
+   "vfx": "streak"
+  },
+  {
+   "id": "boost_longo",
+   "name": "Impulso Longo",
+   "category": "velocidade",
+   "rarity": "raro",
+   "duration": 12,
+   "intensity": 0.04,
+   "mech": "top",
+   "desc": "Velocidade máxima +4% por 12 s.",
+   "icon": "arrow",
+   "vfx": "streak"
+  },
+  {
+   "id": "recuperacao",
+   "name": "Recuperação",
+   "category": "velocidade",
+   "rarity": "comum",
+   "duration": 10,
+   "intensity": 0.6,
+   "mech": "recover",
+   "desc": "Aceleração +60% enquanto abaixo de 90% da máxima (10 s).",
+   "icon": "refresh",
+   "vfx": "flame"
+  },
+  {
+   "id": "turbo_duplo",
+   "name": "Turbo Duplo",
+   "category": "velocidade",
+   "rarity": "epico",
+   "duration": 8,
+   "intensity": 0.09,
+   "mech": "double_burst",
+   "desc": "Dois disparos de nitro: agora e em 4 s.",
+   "icon": "bolt2",
+   "vfx": "nitro"
+  },
+  {
+   "id": "reta_livre",
+   "name": "Reta Livre",
+   "category": "velocidade",
+   "rarity": "raro",
+   "duration": 10,
+   "intensity": 0.09,
+   "mech": "straight",
+   "desc": "Velocidade máxima +9% apenas nas retas (10 s).",
+   "icon": "road",
+   "vfx": "streak"
+  },
+  {
+   "id": "foguete",
+   "name": "Foguete",
+   "category": "velocidade",
+   "rarity": "lendario",
+   "duration": 4,
+   "intensity": 0.12,
+   "mech": "rocket",
+   "desc": "Máxima +12% e aceleração +50% por 4 s.",
+   "icon": "rocket",
+   "vfx": "nitro"
+  },
+  {
+   "id": "escudo",
+   "name": "Escudo",
+   "category": "defesa",
+   "rarity": "comum",
+   "duration": 15,
+   "intensity": 1,
+   "mech": "shield",
+   "desc": "Anula 1 ataque ou colisão nos próximos 15 s.",
+   "icon": "shield",
+   "vfx": "shield"
+  },
+  {
+   "id": "blindagem",
+   "name": "Blindagem",
+   "category": "defesa",
+   "rarity": "raro",
+   "duration": 15,
+   "intensity": 0.6,
+   "mech": "armor",
+   "desc": "Perda de velocidade em colisões -60% por 15 s.",
+   "icon": "armor",
+   "vfx": "shield"
+  },
+  {
+   "id": "parachoque",
+   "name": "Para-choque Reforçado",
+   "category": "defesa",
+   "rarity": "comum",
+   "duration": 12,
+   "intensity": 0.35,
+   "mech": "armor",
+   "desc": "Perda em colisões -35% por 12 s.",
+   "icon": "bumper",
+   "vfx": "shield"
+  },
+  {
+   "id": "estabilizador",
+   "name": "Estabilizador",
+   "category": "defesa",
+   "rarity": "raro",
+   "duration": 10,
+   "intensity": 0.04,
+   "mech": "immune",
+   "desc": "Imune a efeitos negativos e aderência +4% por 10 s.",
+   "icon": "gyro",
+   "vfx": "shield"
+  },
+  {
+   "id": "casco_reativo",
+   "name": "Casco Reativo",
+   "category": "defesa",
+   "rarity": "epico",
+   "duration": 15,
+   "intensity": 1,
+   "mech": "reflect",
+   "desc": "Anula 1 ataque e devolve o efeito ao atacante (15 s).",
+   "icon": "reflect",
+   "vfx": "shield"
+  },
+  {
+   "id": "muralha",
+   "name": "Muralha",
+   "category": "defesa",
+   "rarity": "epico",
+   "duration": 12,
+   "intensity": 2,
+   "mech": "shield",
+   "desc": "Anula 2 ataques ou colisões nos próximos 12 s.",
+   "icon": "wall",
+   "vfx": "shield"
+  },
+  {
+   "id": "troca_rapida",
+   "name": "Troca Rápida",
+   "category": "estrategia",
+   "rarity": "comum",
+   "duration": 12,
+   "intensity": 0.4,
+   "mech": "lane",
+   "desc": "Troca de faixa 40% mais rápida e sem recarga (12 s).",
+   "icon": "swap",
+   "vfx": "trail"
+  },
+  {
+   "id": "vacuo",
+   "name": "Vácuo",
+   "category": "estrategia",
+   "rarity": "comum",
+   "duration": 12,
+   "intensity": 1.2,
+   "mech": "slip",
+   "desc": "Efeito do vácuo x2,2 por 12 s.",
+   "icon": "wind",
+   "vfx": "trail"
+  },
+  {
+   "id": "ultrapassagem",
+   "name": "Ultrapassagem",
+   "category": "estrategia",
+   "rarity": "raro",
+   "duration": 10,
+   "intensity": 0.07,
+   "mech": "chase",
+   "desc": "Máxima +7% quando houver rival até 25 m à frente (10 s).",
+   "icon": "overtake",
+   "vfx": "streak"
+  },
+  {
+   "id": "aero_baixo",
+   "name": "Aero Baixo",
+   "category": "estrategia",
+   "rarity": "comum",
+   "duration": 10,
+   "intensity": 0.05,
+   "mech": "lowdrag",
+   "desc": "Máxima +5%, porém aderência -5% (10 s).",
+   "icon": "wing",
+   "vfx": "trail"
+  },
+  {
+   "id": "tracado",
+   "name": "Traçado Perfeito",
+   "category": "estrategia",
+   "rarity": "raro",
+   "duration": 10,
+   "intensity": 0.1,
+   "mech": "grip",
+   "desc": "Aderência nas curvas +10% por 10 s.",
+   "icon": "curve",
+   "vfx": "trail"
+  },
+  {
+   "id": "linha_ideal",
+   "name": "Linha Ideal",
+   "category": "estrategia",
+   "rarity": "epico",
+   "duration": 12,
+   "intensity": 0.08,
+   "mech": "ideal_line",
+   "desc": "Aderência +8% e troca de faixa 30% mais rápida (12 s).",
+   "icon": "line",
+   "vfx": "trail"
+  },
+  {
+   "id": "leitura_pista",
+   "name": "Leitura de Pista",
+   "category": "estrategia",
+   "rarity": "comum",
+   "duration": 0,
+   "intensity": 1,
+   "mech": "extra_choice",
+   "desc": "No próximo portão você verá 4 cartas e aderência +3% até lá.",
+   "icon": "eye",
+   "vfx": "trail"
+  },
+  {
+   "id": "pulso_emi",
+   "name": "Pulso EMI",
+   "category": "ataque",
+   "rarity": "raro",
+   "duration": 4,
+   "intensity": 0.06,
+   "mech": "atk_slow",
+   "desc": "Rival à frente (até 80 m): máxima -6% por 4 s.",
+   "icon": "emp",
+   "vfx": "emp"
+  },
+  {
+   "id": "bloqueio",
+   "name": "Bloqueio",
+   "category": "ataque",
+   "rarity": "comum",
+   "duration": 4,
+   "intensity": 1,
+   "mech": "atk_lock",
+   "desc": "Rival à frente (até 60 m) não troca de faixa por 4 s.",
+   "icon": "lock",
+   "vfx": "emp"
+  },
+  {
+   "id": "pressao",
+   "name": "Pressão",
+   "category": "ataque",
+   "rarity": "comum",
+   "duration": 5,
+   "intensity": 0.08,
+   "mech": "atk_grip",
+   "desc": "Rival à frente (até 40 m): aderência -8% por 5 s.",
+   "icon": "pressure",
+   "vfx": "emp"
+  },
+  {
+   "id": "desestabilizar",
+   "name": "Desestabilizar",
+   "category": "ataque",
+   "rarity": "raro",
+   "duration": 5,
+   "intensity": 0.3,
+   "mech": "atk_accel",
+   "desc": "Rival à frente (até 60 m): aceleração -30% por 5 s.",
+   "icon": "spiral",
+   "vfx": "emp"
+  },
+  {
+   "id": "ima",
+   "name": "Ímã",
+   "category": "ataque",
+   "rarity": "raro",
+   "duration": 10,
+   "intensity": 1.0,
+   "mech": "magnet",
+   "desc": "Vácuo com alcance dobrado e força x1,8 por 10 s.",
+   "icon": "magnet",
+   "vfx": "trail"
+  },
+  {
+   "id": "onda_choque",
+   "name": "Onda de Choque",
+   "category": "ataque",
+   "rarity": "epico",
+   "duration": 0,
+   "intensity": 0.05,
+   "mech": "atk_wave",
+   "desc": "Todos os rivais a até 30 m perdem 5% de velocidade.",
+   "icon": "wave",
+   "vfx": "emp"
+  },
+  {
+   "id": "multiplicador",
+   "name": "Multiplicador",
+   "category": "especial",
+   "rarity": "raro",
+   "duration": 0,
+   "intensity": 1.5,
+   "mech": "multiplier",
+   "desc": "A próxima carta escolhida terá intensidade x1,5.",
+   "icon": "x",
+   "vfx": "gold"
+  },
+  {
+   "id": "sequencia_turbo",
+   "name": "Sequência Turbo",
+   "category": "especial",
+   "rarity": "epico",
+   "duration": 9,
+   "intensity": 0.06,
+   "mech": "triple_burst",
+   "desc": "Três disparos de nitro: agora, em 3 s e em 6 s.",
+   "icon": "bolt3",
+   "vfx": "nitro"
+  },
+  {
+   "id": "recuperacao_emergencial",
+   "name": "Recuperação Emergencial",
+   "category": "especial",
+   "rarity": "raro",
+   "duration": 6,
+   "intensity": 0.08,
+   "mech": "emergency",
+   "desc": "Se estiver em 5º ou pior: nitro forte e máxima +8% (6 s). Senão, nitro leve.",
+   "icon": "medkit",
+   "vfx": "gold"
+  },
+  {
+   "id": "combo",
+   "name": "Combo",
+   "category": "especial",
+   "rarity": "epico",
+   "duration": -1,
+   "intensity": 0.018,
+   "mech": "combo",
+   "desc": "Máxima +1,8% por categoria diferente usada nesta corrida, até o fim.",
+   "icon": "combo",
+   "vfx": "gold"
+  },
+  {
+   "id": "coracao_campeao",
+   "name": "Coração de Campeão",
+   "category": "especial",
+   "rarity": "lendario",
+   "duration": -1,
+   "intensity": 0.04,
+   "mech": "champion",
+   "desc": "Até o fim: máxima +4%, aderência +4% e 1 escudo.",
+   "icon": "heart",
+   "vfx": "gold"
+  }
+ ],
+ "synergies": {
+  "category": {
+   "velocidade": {
+    "name": "Embalado",
+    "need": 2,
+    "desc": "2 cartas de Velocidade: máxima +2% até o fim.",
+    "mods": {
+     "top": 0.02
+    }
+   },
+   "defesa": {
+    "name": "Casca Grossa",
+    "need": 2,
+    "desc": "2 cartas de Defesa: perda em colisões -25% até o fim.",
+    "mods": {
+     "armor": 0.25
+    }
+   },
+   "estrategia": {
+    "name": "Leitura Fina",
+    "need": 2,
+    "desc": "2 cartas de Estratégia: troca de faixa 15% mais rápida.",
+    "mods": {
+     "lane": 0.15
+    }
+   },
+   "ataque": {
+    "name": "Predador",
+    "need": 2,
+    "desc": "2 cartas de Ataque: efeitos de ataque duram +25%.",
+    "mods": {
+     "atk_dur": 0.25
+    }
+   },
+   "especial": {
+    "name": "Showman",
+    "need": 2,
+    "desc": "2 cartas Especiais: aceleração +6% até o fim.",
+    "mods": {
+     "accel": 0.06
+    }
+   }
+  },
+  "combos": [
+   {
+    "id": "turbilhao",
+    "name": "Turbilhão",
+    "cards": [
+     "vacuo",
+     "ima"
+    ],
+    "desc": "Vácuo + Ímã: vácuo +30% até o fim.",
+    "mods": {
+     "slip": 0.3
+    }
+   },
+   {
+    "id": "fortaleza",
+    "name": "Fortaleza",
+    "cards": [
+     "escudo",
+     "blindagem"
+    ],
+    "desc": "Escudo + Blindagem: +1 escudo extra.",
+    "mods": {
+     "shield": 1
+    }
+   },
+   {
+    "id": "ignicao",
+    "name": "Ignição Total",
+    "cards": [
+     "nitro",
+     "explosao"
+    ],
+    "desc": "Nitro + Explosão: aceleração +8% até o fim.",
+    "mods": {
+     "accel": 0.08
+    }
+   },
+   {
+    "id": "cirurgiao",
+    "name": "Cirurgião",
+    "cards": [
+     "tracado",
+     "linha_ideal"
+    ],
+    "desc": "Traçado + Linha Ideal: aderência +4% até o fim.",
+    "mods": {
+     "grip": 0.04
+    }
+   }
+  ]
+ }
+}

@@ -1,4 +1,4 @@
-name: APK Android
+name: APK Android (Godot)
 
 on:
   push:
@@ -13,51 +13,88 @@ concurrency:
   group: apk-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  GODOT_VERSION: "4.8"
+  GODOT_TAG: "4.8-stable"
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
 
-      # o runner ubuntu-latest já traz o Android SDK em $ANDROID_HOME
-      - name: Licenças do Android SDK
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Cache do Godot e templates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_TAG }}-v1
 
-      - name: Instalar dependências
-        run: npm ci
-
-      - name: Testes
-        run: npm test
-
-      - name: Build web
-        run: npm run build
-
-      - name: Sincronizar Capacitor
-        run: npx cap sync android
-
-      - name: Compilar APK
-        working-directory: android
+      - name: Instalar Godot ${{ env.GODOT_TAG }}
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk ../aetherguard.apk
+          mkdir -p ~/godot
+          if [ ! -f ~/godot/godot ]; then
+            curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip"
+            unzip -q /tmp/godot.zip -d ~/godot
+            mv ~/godot/Godot_v${GODOT_TAG}_linux.x86_64 ~/godot/godot
+          fi
+          T=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          if [ ! -f "$T/android_debug.apk" ]; then
+            curl -fsSL -o /tmp/tpl.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
+            mkdir -p /tmp/tpl && unzip -q /tmp/tpl.tpz -d /tmp/tpl
+            mkdir -p "$T" && cp -r /tmp/tpl/templates/* "$T/"
+            rm -rf /tmp/tpl /tmp/tpl.tpz
+          fi
+          ls "$T" | head
+          ~/godot/godot --version
+
+      - name: Configurar SDK Android para o Godot
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-${GODOT_VERSION}.tres <<EOT
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$GITHUB_WORKSPACE/android_keys/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOT
+          sed -i 's/^ *//' ~/.config/godot/editor_settings-${GODOT_VERSION}.tres
+          cat ~/.config/godot/editor_settings-${GODOT_VERSION}.tres
+
+      - name: Importar projeto
+        run: ~/godot/godot --headless --path . --import || true
+
+      - name: Testes automatizados
+        run: ~/godot/godot --headless --path . -s res://tests/run_tests.gd
+
+      - name: Exportar APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/android_keys/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          mkdir -p build
+          ~/godot/godot --headless --path . --export-debug "Android" build/apexrush.apk
+          ls -la build
+          test -s build/apexrush.apk
 
       - name: Artefato
         uses: actions/upload-artifact@v4
         with:
-          name: aetherguard-apk
-          path: aetherguard.apk
+          name: apexrush-apk
+          path: build/apexrush.apk
           if-no-files-found: error
 
       - name: Publicar APK (pré-lançamento por branch)
@@ -65,10 +102,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('apk-build-{0}', github.run_number) }}
-          name: Aetherguard APK (build ${{ github.run_number }})
+          name: APEX RUSH 3D APK (build ${{ github.run_number }})
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
           target_commitish: ${{ github.sha }}
-          files: aetherguard.apk
+          files: build/apexrush.apk
           body: |
-            APK de teste do Aetherguard — O Último Bastião, gerado automaticamente a partir de `${{ github.ref_name }}` (${{ github.sha }}).
-            Para instalar no celular Android: baixe `aetherguard.apk`, abra o arquivo e permita "instalar apps desconhecidos" quando solicitado.
+            APK de teste do APEX RUSH 3D (Godot 4), gerado automaticamente a partir de `${{ github.ref_name }}` (${{ github.sha }}).
+            Para instalar no Android: baixe `apexrush.apk`, abra o arquivo e permita "instalar apps desconhecidos" quando solicitado.
+            Atualizações usam a mesma assinatura: instale por cima para manter o progresso salvo.

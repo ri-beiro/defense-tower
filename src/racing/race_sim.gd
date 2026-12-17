@@ -1,0 +1,499 @@
+class_name RaceSim
+extends RefCounted
+## Simulação determinística da corrida (passo fixo de 60 Hz). Não conhece nós nem gráficos:
+## a cena de corrida lê o estado e consome a fila de eventos. Isso permite testes headless,
+## simulações de balanceamento e garante que jogador e IA seguem exatamente as mesmas regras.
+
+enum Phase { COUNTDOWN, RUNNING, GATE, FINISHED }
+
+const DT := 1.0 / 60.0
+const CAR_GAP := 5.3          ## distância mínima entre carros na mesma faixa (m)
+const SIDE_OVERLAP := 2.4     ## sobreposição lateral que conta como mesma faixa (m)
+const BRAKE := 22.0           ## desaceleração máxima (m/s²)
+const COUNTDOWN := 3.0
+const CHARGE_RATE := 1.0 / 1.25
+const CHARGE_DECAY := 0.8
+const WINDOW_CENTER := 0.81
+const WINDOW_HALF := 0.09
+const LANE_COOLDOWN := 0.3
+const GATE_FRACTIONS: Array[float] = [0.3, 0.72]   ## posição dos portões em cada volta
+const SLIP_RANGE := 32.0
+const SLIP_GAIN := 0.05
+
+var track: TrackData
+var racers: Array[Racer] = []
+var player: Racer = null
+var laps := 2
+var race_len := 0.0
+var time := 0.0
+var race_time := 0.0
+var phase: Phase = Phase.COUNTDOWN
+var countdown := COUNTDOWN
+var gate_dists: Array[float] = []
+var cards_enabled := true
+var attacks_enabled := true
+var difficulty := 1
+var rng := RandomNumberGenerator.new()
+var events: Array[Dictionary] = []
+var offered: Array[String] = []
+var player_hold := false
+var finished_count := 0
+var order: Array[Racer] = []
+var _last_beep := 4
+
+
+func setup(t: TrackData, racer_list: Array[Racer], n_laps: int, seed: int, cards := true, attacks := true) -> void:
+	track = t
+	racers = racer_list
+	laps = n_laps
+	race_len = track.length * laps
+	rng.seed = seed
+	cards_enabled = cards
+	attacks_enabled = attacks
+	gate_dists.clear()
+	if cards_enabled:
+		for l in laps:
+			for f in GATE_FRACTIONS:
+				gate_dists.append((l + f) * track.length)
+	for r in racers:
+		if r.is_player:
+			player = r
+		r.first_attack_free = r.ability == "sangue_frio"
+		r.x = r.lane_x(r.lane)
+		r.lane_from = r.lane
+		r.vt_cache = r.v_top
+	order = racers.duplicate()
+	_update_positions(false)
+
+
+## Grade de largada: 3 por fileira, fileiras a cada 9 m, atrás da linha.
+static func grid_slot(i: int) -> Dictionary:
+	var row := i / 3
+	var col := i % 3
+	var lanes := [0, -1, 1]
+	return {"lane": lanes[col], "dist": -6.0 - row * 9.0 - col * 2.2}
+
+
+func push_event(e: Dictionary) -> void:
+	events.append(e)
+
+
+func drain_events() -> Array[Dictionary]:
+	var e := events
+	events = []
+	return e
+
+
+# ───────────────────────── entrada do jogador ─────────────────────────
+
+func set_hold(h: bool) -> void:
+	player_hold = h
+
+
+func player_lane(dir: int) -> bool:
+	if player == null or phase != Phase.RUNNING:
+		return false
+	return change_lane(player, dir)
+
+
+func pick_card(i: int) -> void:
+	if phase != Phase.GATE or i < 0 or i >= offered.size():
+		return
+	var id := offered[i]
+	offered = []
+	events.append_array(CardSystem.apply(self, player, id))
+	phase = Phase.RUNNING
+	push_event({"type": "gate_closed", "card": id})
+
+
+# ───────────────────────── regras compartilhadas ─────────────────────────
+
+func change_lane(r: Racer, dir: int) -> bool:
+	if dir == 0 or r.finished:
+		return false
+	var nl := r.lane + dir
+	if nl < -1 or nl > 1:
+		if r.is_player:
+			push_event({"type": "lane_denied", "racer": r.idx, "reason": "limite"})
+		return false
+	if r.is_changing() or r.lane_cd > 0.0:
+		return false
+	if r.mods(true, false).lock:
+		if r.is_player:
+			push_event({"type": "lane_denied", "racer": r.idx, "reason": "bloqueio"})
+		return false
+	r.lane_from = r.lane
+	r.lane = nl
+	r.lane_t = 0.0
+	push_event({"type": "lane", "racer": r.idx, "dir": dir})
+	return true
+
+
+func nearest_ahead(r: Racer, max_d: float) -> Racer:
+	var best: Racer = null
+	for o in racers:
+		if o == r or o.finished:
+			continue
+		var d := o.dist - r.dist
+		if d > 0.0 and d <= max_d and (best == null or d < best.dist - r.dist):
+			best = o
+	return best
+
+
+func nearest_behind(r: Racer, max_d: float) -> Racer:
+	var best: Racer = null
+	for o in racers:
+		if o == r or o.finished:
+			continue
+		var d := r.dist - o.dist
+		if d > 0.0 and d <= max_d and (best == null or d < r.dist - best.dist):
+			best = o
+	return best
+
+
+## Carro mais próximo à frente cuja posição lateral ocupa a faixa `l`.
+func nearest_in_lane(r: Racer, l: int, max_d: float) -> Racer:
+	var lx := float(l) * TrackData.LANE_W
+	var best: Racer = null
+	for o in racers:
+		if o == r:
+			continue
+		var d := o.dist - r.dist
+		if d > 0.0 and d <= max_d and absf(o.x - lx) < SIDE_OVERLAP + 0.6 and (best == null or d < best.dist - r.dist):
+			best = o
+	return best
+
+
+## Faixa livre ao redor de r: ninguém entre -behind e +ahead metros (considera troca em andamento).
+func lane_free(r: Racer, l: int, behind: float, ahead: float) -> bool:
+	if l < -1 or l > 1:
+		return false
+	var lx := float(l) * TrackData.LANE_W
+	for o in racers:
+		if o == r:
+			continue
+		var occupies := absf(o.x - lx) < SIDE_OVERLAP + 0.6 or o.lane == l
+		if not occupies:
+			continue
+		var d := o.dist - r.dist
+		# quem vem atrás mais rápido precisa de mais espaço
+		var extra := maxf(0.0, (o.speed - r.speed) * 0.6) if d < 0.0 else 0.0
+		if d > -(behind + extra) and d < ahead:
+			return false
+	return true
+
+
+# ───────────────────────── passo ─────────────────────────
+
+func step(dt: float = DT) -> void:
+	if phase == Phase.GATE or phase == Phase.FINISHED:
+		return
+	time += dt
+	match phase:
+		Phase.COUNTDOWN:
+			_countdown(dt)
+		Phase.RUNNING:
+			race_time += dt
+			_run(dt)
+		_:
+			pass
+
+
+func _countdown(dt: float) -> void:
+	countdown -= dt
+	var beep := int(ceil(countdown))
+	if beep < _last_beep and beep >= 1:
+		_last_beep = beep
+		push_event({"type": "count", "n": beep})
+	if player != null:
+		if player_hold:
+			player.charge = minf(1.0, player.charge + CHARGE_RATE * dt)
+			if player.charge >= 1.0 and not player.overheated:
+				player.overheated = true
+				push_event({"type": "overheat"})
+		else:
+			player.charge = maxf(0.0, player.charge - CHARGE_DECAY * dt)
+	if countdown <= 0.0:
+		_launch()
+		phase = Phase.RUNNING
+		push_event({"type": "go"})
+
+
+func launch_window(r: Racer) -> Vector2:
+	var half := WINDOW_HALF * float(r.drv.get("launch_window", 1.0))
+	return Vector2(WINDOW_CENTER - half, minf(0.985, WINDOW_CENTER + half))
+
+
+func _launch() -> void:
+	for r in racers:
+		var q := 0.0
+		if r.is_player:
+			var w := launch_window(r)
+			if r.overheated:
+				q = 0.75 if r.ability == "turbo_frio" else 0.15
+			elif r.charge >= w.x and r.charge <= w.y:
+				q = 1.0
+			elif r.charge < w.x:
+				q = 0.15 + 0.6 * r.charge / w.x
+			else:
+				q = 0.8 - (r.charge - w.y) / maxf(0.01, 1.0 - w.y) * 0.3
+			push_event({"type": "launch", "q": q, "perfect": q >= 1.0, "overheat": r.overheated})
+		else:
+			var mean := 0.4 + float(r.drv.get("launch_window", 1.0)) * 0.25 + (r.ai.skill if r.ai else 0.5) * 0.12
+			q = clampf(rng.randfn(mean, 0.18), 0.1, 1.0)
+			if q > 0.93:
+				q = 1.0
+		r.launch_q = q
+		var p := float(r.drv.get("launch_power", 1.0))
+		r.speed = 9.0 * q * p
+		r.add_effect({"id": "launch", "t": 2.6, "accel": 0.9 * q * p, "top": 0.03 * q})
+
+
+func _run(dt: float) -> void:
+	for r in racers:
+		if r.ai != null and not r.finished:
+			r.ai.update(self, r, dt)
+		_bursts(r)
+		_move(r, dt)
+	_contacts()
+	_update_positions(true)
+	_gates_and_finish()
+	for r in racers:
+		r.tick_effects(dt)
+		if r.lane_cd > 0.0:
+			r.lane_cd -= dt
+		if r.contact_cd > 0.0:
+			r.contact_cd -= dt
+
+
+func _bursts(r: Racer) -> void:
+	if r.bursts.is_empty():
+		return
+	var keep: Array[Dictionary] = []
+	for b in r.bursts:
+		if time >= float(b.at):
+			r.speed += r.v_top * float(b.amount) * 0.35
+			r.add_effect({"id": b.id, "t": float(b.dur), "top": b.amount, "accel": float(b.amount) * 3.0})
+			push_event({"type": "burst", "racer": r.idx})
+		else:
+			keep.append(b)
+	r.bursts = keep
+
+
+func _move(r: Racer, dt: float) -> void:
+	var k_here := track.curvature_at(r.dist)
+	var straight := absf(k_here) < 0.004
+	var ahead_any := nearest_ahead(r, 25.0)
+	var m := r.mods(straight, ahead_any != null)
+	var top_mul: float = 1.0 + m.top
+	if r.ability == "reta_forte" and straight:
+		top_mul += 0.025
+	if r.ability == "ultima_volta" and r.lap >= laps:
+		top_mul += 0.03
+	if r.ability == "caçador" and nearest_ahead(r, 15.0) != null:
+		top_mul += 0.04
+	if r.finished:
+		top_mul *= 0.8
+	var vt: float = r.v_top * top_mul
+	# vácuo: carro à frente na mesma faixa
+	var magnet := false
+	for e in r.effects:
+		if e.get("magnet", false):
+			magnet = true
+	var srange := SLIP_RANGE * (2.0 if magnet else 1.0)
+	var lead := nearest_in_lane(r, r.lane, srange)
+	if lead != null and not r.finished:
+		var gap := lead.dist - r.dist
+		if gap > 5.5:
+			var slip_mul: float = 1.0 + m.slip + (0.4 if r.ability == "vacuo_mestre" else 0.0)
+			vt *= 1.0 + SLIP_GAIN * (1.0 - gap / srange) * slip_mul
+	r.vt_cache = vt
+	var grip: float = r.grip * (1.0 + m.grip)
+	var v_allow := _allowed_speed(r, grip)
+	var target := minf(vt, v_allow)
+	var acc: float = r.accel * (1.0 + m.accel)
+	if r.ability == "recuperador" and r.speed < vt * 0.85:
+		acc *= 1.15
+	if r.speed < target:
+		var ratio: float = r.speed / vt
+		r.speed = minf(target, r.speed + acc * maxf(0.08, 1.0 - ratio * ratio) * dt)
+	else:
+		r.speed = maxf(target, r.speed - BRAKE * dt)
+	# troca de faixa
+	if r.lane_t < 1.0:
+		var lt: float = r.lane_time * (1.0 - m.lane)
+		r.lane_t = minf(1.0, r.lane_t + dt / maxf(0.15, lt))
+		var s := r.lane_t * r.lane_t * (3.0 - 2.0 * r.lane_t)
+		r.x = lerpf(r.lane_x(r.lane_from), r.lane_x(r.lane), s)
+		if r.lane_t >= 1.0:
+			r.lane_cd = LANE_COOLDOWN
+			r.lane_from = r.lane
+	# fator de trajetória: faixa interna percorre menos asfalto por metro de pista
+	var pf := clampf(1.0 / (1.0 - k_here * r.x), 0.9, 1.1)
+	r.dist += r.speed * dt * pf
+	r.max_speed_seen = maxf(r.max_speed_seen, r.speed)
+
+
+func _allowed_speed(r: Racer, grip: float) -> float:
+	var best := INF
+	var d := 0.0
+	while d <= 150.0:
+		var k := track.curvature_at(r.dist + d)
+		var ak := absf(k)
+		if ak > 0.0015:
+			var radius := 1.0 / ak - r.x * signf(k)
+			var vc := sqrt(grip * maxf(10.0, radius))
+			best = minf(best, sqrt(vc * vc + 2.0 * BRAKE * d))
+		d += 7.5
+	return best
+
+
+func _contacts() -> void:
+	var n := racers.size()
+	for i in n:
+		var a := racers[i]
+		for j in range(i + 1, n):
+			var b := racers[j]
+			var dd := b.dist - a.dist
+			if absf(dd) >= CAR_GAP:
+				continue
+			if absf(a.x - b.x) >= SIDE_OVERLAP:
+				continue
+			var front := b if dd >= 0.0 else a
+			var back := a if dd >= 0.0 else b
+			var changer: Racer = null
+			if a.is_changing() and not b.is_changing():
+				changer = a
+			elif b.is_changing() and not a.is_changing():
+				changer = b
+			elif a.is_changing() and b.is_changing():
+				changer = back
+			if changer != null and absf(dd) < CAR_GAP * 0.92:
+				_side_contact(changer, b if changer == a else a)
+			else:
+				# bloqueio na mesma faixa: quem vem atrás não atravessa o da frente
+				back.dist = front.dist - CAR_GAP
+				if back.speed > front.speed:
+					var closing := back.speed - front.speed
+					back.speed = front.speed
+					if closing > 9.0 and back.contact_cd <= 0.0:
+						back.speed *= 0.96
+						back.contact_cd = 0.8
+						back.collisions += 1
+						push_event({"type": "bump", "racer": back.idx, "other": front.idx})
+
+
+func _side_contact(changer: Racer, other: Racer) -> void:
+	# o carro que trocou de faixa volta para a faixa de origem (reposicionamento seguro)
+	var from := changer.lane_from
+	changer.lane_from = changer.lane
+	changer.lane = from
+	changer.lane_t = 1.0 - changer.lane_t
+	changer.lane_cd = 0.6
+	if changer.contact_cd > 0.0 and other.contact_cd > 0.0:
+		return
+	for r in [changer, other]:
+		var m: Dictionary = r.mods(true, false)
+		if r.consume_shield():
+			push_event({"type": "shield_save", "racer": r.idx})
+			continue
+		var loss: float = r.col_loss * (1.0 - float(m.armor)) * (1.0 if r == changer else 0.6)
+		r.speed *= 1.0 - loss
+		r.contact_cd = 0.8
+		r.collisions += 1
+	push_event({"type": "collision", "racer": changer.idx, "other": other.idx})
+
+
+func _update_positions(detect: bool) -> void:
+	var prev: Array[Racer] = order.duplicate()
+	order.sort_custom(func(p: Racer, q: Racer) -> bool:
+		if p.finished != q.finished:
+			return p.finished
+		if p.finished:
+			return p.finish_time < q.finish_time
+		return p.dist > q.dist)
+	for i in order.size():
+		order[i].position = i + 1
+	if not detect or player == null or player.finished:
+		return
+	var old_pos := prev.find(player)
+	var new_pos := order.find(player)
+	if new_pos < old_pos:
+		for i in range(new_pos + 1, old_pos + 1):
+			var o := order[i]
+			if prev.find(o) < old_pos:
+				player.overtakes += 1
+				push_event({"type": "overtake", "racer": player.idx, "other": o.idx, "pos": new_pos + 1})
+				if player.ability == "cometa":
+					player.add_effect({"id": "cometa", "t": 1.5, "top": 0.04, "accel": 0.15})
+	elif new_pos > old_pos:
+		for i in range(old_pos, new_pos):
+			push_event({"type": "overtaken", "racer": player.idx, "other": order[i].idx, "pos": new_pos + 1})
+	# ultrapassagens da IA (estatística + habilidade Cometa)
+	for i in order.size():
+		var r := order[i]
+		if r.is_player or r.finished:
+			continue
+		var pi := prev.find(r)
+		if i < pi:
+			r.overtakes += pi - i
+			if r.ability == "cometa":
+				r.add_effect({"id": "cometa", "t": 1.5, "top": 0.04, "accel": 0.15})
+
+
+func _gates_and_finish() -> void:
+	for r in racers:
+		if r.finished:
+			continue
+		var lap := int(floor(maxf(0.0, r.dist) / track.length)) + 1
+		if lap != r.lap and lap <= laps:
+			r.lap = lap
+			if r.is_player:
+				push_event({"type": "lap", "lap": lap})
+		while r.gate_idx < gate_dists.size() and r.dist >= gate_dists[r.gate_idx]:
+			r.gate_idx += 1
+			if r.is_player:
+				var n := 3 + r.extra_choice
+				if r.ability == "carta_extra" and r.gate_idx == 1:
+					n = 4
+				r.extra_choice = 0
+				offered = CardSystem.offer(r, n, attacks_enabled, rng)
+				phase = Phase.GATE
+				push_event({"type": "gate", "cards": offered.duplicate(), "index": r.gate_idx})
+			else:
+				var o := CardSystem.offer(r, 3, attacks_enabled, rng)
+				var pick := CardSystem.ai_pick(self, r, o)
+				if pick != "":
+					events.append_array(CardSystem.apply(self, r, pick))
+		if r.dist >= race_len:
+			r.finished = true
+			# interpolação do instante exato de cruzamento
+			var over := (r.dist - race_len) / maxf(1.0, r.speed)
+			r.finish_time = race_time - over
+			finished_count += 1
+			r.position = finished_count
+			push_event({"type": "finish", "racer": r.idx, "pos": finished_count, "time": r.finish_time})
+	if finished_count >= racers.size():
+		phase = Phase.FINISHED
+
+
+## Avança a simulação até todos cruzarem a linha (usado após o jogador terminar, e nos testes).
+## Portões do jogador são resolvidos automaticamente pela lógica da IA.
+func run_to_end(max_time := 600.0, autopilot_player := true) -> void:
+	var limit := time + max_time
+	while phase != Phase.FINISHED and time < limit:
+		if phase == Phase.COUNTDOWN and autopilot_player:
+			player_hold = player != null and player.charge < 0.8
+		if phase == Phase.GATE:
+			var pick := CardSystem.ai_pick(self, player, offered)
+			pick_card(offered.find(pick))
+		step(DT)
+	_update_positions(false)
+
+
+func results() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r in order:
+		out.append({"idx": r.idx, "name": r.name, "driver": r.driver_id, "pos": r.position, "time": r.finish_time,
+			"player": r.is_player, "overtakes": r.overtakes, "collisions": r.collisions, "power": r.power})
+	return out

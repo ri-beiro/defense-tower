@@ -1,0 +1,85 @@
+# APEX RUSH 3D — PROJECT_STATUS
+
+Atualizado: 2026-12-17 · Godot 4.8-stable · GDScript tipado · renderizador Mobile · retrato 720×1280 (expande para qualquer proporção)
+
+## Situação por fase
+
+| Fase | Conteúdo | Estado |
+|---|---|---|
+| 0 | Auditoria, remoção do jogo antigo (Aetherguard), esqueleto Godot, dados, CI de APK | ✅ concluída |
+| 1 | Corrida 3D jogável: pista, 3 faixas, câmera, troca de faixa, turbo de largada, HUD | ✅ concluída |
+| 2 | 8 competidores, IA, ultrapassagens, colisões, portões e 32 cartas, sinergias | ✅ concluída |
+| 3 | Garagem 3D, 5 categorias, merge até 13, 5 visuais por categoria | ✅ concluída |
+| 4 | 16 pilotos, maestria, condição, recrutamento | ✅ concluída |
+| 5 | 30 etapas / 7 ligas, 24 circuitos, Grand Prix 16 | ✅ concluída |
+| 6 | Economia, Racing Pass, missões diárias, conquistas, save versionado | ✅ concluída |
+| 7 | Polimento visual/áudio, qualidade gráfica, vibração | 🟡 base pronta; arte/áudio provisórios listados abaixo |
+| 8 | APK Android + verificação | 🟡 CI configurado (`.github/workflows/android.yml`); validar instalação em aparelho real |
+
+## Arquitetura
+
+```
+project.godot            autoloads: Events, Save, Audio, GameManager
+scenes/main.tscn         MainMenu (showroom 3D + telas)      scenes/race.tscn  RaceScene
+data/*.json              cartas, pilotos, ligas/GP, circuitos, passe/missões/conquistas (gerados por tools/)
+src/core                 DataDB (dados em cache), Events (sinais globais), GameManager (fluxo menu↔corrida, aplica resultados), QAAutoplay
+src/racing               TrackData (Curve3D, curvatura), TrackBuilder (malhas da pista), EnvironmentBuilder (céu, luz, terreno, cenário),
+                         RaceSim (simulação 60 Hz determinística), Racer, AIBrain, RaceSetup (grid/rivais), ChaseCamera, RaceVFX, RaceScene
+src/skills               CardSystem (ofertas, efeitos, ataques/escudos, sinergias, escolha da IA)
+src/vehicles             CarStats (níveis → atributos → física: fonte única), CarVisual (GLB por peça/tier, animação)
+src/upgrades             PartInventory (inventário, merge, equipar, vender, histórico)
+src/drivers              DriverSystem (atributos, maestria, condição, habilidades, recrutar)
+src/economy              Economy (moedas, recompensas, oficina, caixas)
+src/progression          LeagueSystem (etapas, estrelas, desbloqueio), PassSystem (temporadas, níveis, desafios)
+src/missions             MissionSystem (diárias com proteção de relógio, conquistas)
+src/grandprix            GrandPrix (campo fixo de 16, rodadas, pontos, classificação)
+src/save                 Profile (estrutura/migração), SaveCodec (envelope+checksum, escrita atômica), SaveSystem (autosave, backup)
+src/audio                AudioManager (pool de SFX, música, volumes independentes)
+src/ui                   UI (paleta/fábricas), MainMenu, Screen + 9 telas, RaceHUD, DriverPortrait, TrackMinimap, ícones desenhados
+tests/                   run_tests.gd + test_track / test_race / test_progression
+tools/                   geradores (dados, circuitos, carro Blender, texturas, áudio) e sondas (GLB, balanceamento)
+```
+
+## Sistemas (resumo de regras)
+
+- **Corrida**: simulação fixa a 60 Hz separada da renderização (interpolação). 3 faixas de 3,5 m; troca suave com tempo
+  dependente de Controle, recarga curta, limites de pista. Velocidade em curva = √(aderência·raio) com antecipação de frenagem;
+  vácuo atrás de outro carro; contato lateral ao trocar de faixa faz o carro voltar e ambos perdem velocidade (armadura/escudo
+  reduzem); bloqueio traseiro sem atravessar; anti-travamento.
+- **Largada**: segurar durante 3-2-1 carrega o turbo; janela verde (≈72–90%, ajustada pelo piloto) = largada perfeita;
+  passar de 100% superaquece (largada fraca). Sem turbo infinito.
+- **Portões**: 2 por volta (30% e 72%). Tempo congela, 3 cartas por raridade ponderada, 1 escolhida; IA escolhe pela mesma regra.
+  32 cartas (8 velocidade, 6 defesa, 7 estratégia, 6 ataque, 5 especiais), sinergias por categoria e 4 combos nomeados.
+  Configuração "sem ataques" remove cartas de ataque para todos.
+- **IA**: agressividade, consistência, estilo, preferência de faixa, leitura de corrida por liga, erros ocasionais.
+  Mesma física e regras do jogador — sem bônus ocultos nem rubber-band.
+- **Balanceamento**: rivais usam `ai_level` da etapa − 0,9 (± dispersão, + bônus de raridade). Simulação automatizada garante:
+  com o carro recomendado o objetivo sai em ≥40% das tentativas; com 3 níveis a menos, raramente.
+- **Peças**: 5 categorias × níveis 1–13; merge só de mesma categoria e nível; visual muda nos níveis 3, 6, 9 e 12.
+- **Pilotos**: 16 originais, 5 raridades, 4 atributos, habilidade, 2 cartas favoritas, maestria 1–10 (XP por corrida + materiais),
+  condição (−6%/corrida, +15%/hora; penalidade pequena só abaixo de 50%).
+- **Economia**: créditos, fragmentos (caixas de peça), materiais (maestria), tokens (recrutar). Recompensas por posição; sem compras.
+- **Save**: `user://apexrush_profile.save` + `.bak`; envelope com assinatura e SHA-256; escrita atômica (tmp → verificação → rename);
+  carrega principal → backup → perfil novo; migração por versão; autosave 1,5 s após mudanças e ao pausar/fechar o app.
+
+## Testes
+
+`godot --headless --path . -s res://tests/run_tests.gd` (≈790 asserções): pista/curvatura, troca de faixa, limites, turbo e
+superaquecimento, portões/cartas/ataques/escudos/sinergias, IA, colisões, ultrapassagens, determinismo, corrida completa,
+merge (válido, 12+12=13, nível 13 não funde, categorias diferentes, mesma peça), pilotos/maestria/condição, economia, desbloqueios,
+save/load, save corrompido → backup, migração, GP completo, passe, missões e relógio voltando, conquistas, e simulação de
+taxa de vitória por etapa.
+
+QA visual: `-- --qa-shots=<dir> --qa-times=1,4 --qa-quit=6 [--qa-screen=garage]` tira capturas e dirige o carro sozinho.
+
+## Assets provisórios (registrados)
+
+Ver `ASSET_CREDITS.md`: áudio sintetizado, texturas procedurais e retratos desenhados são provisórios e podem ser trocados
+por material licenciado sem mudar código (mesmos nomes de arquivo).
+
+## Pendências / próximos passos
+
+- Validar o APK em aparelhos reais (desempenho do renderizador Mobile, fallback para OpenGL em aparelhos sem Vulkan).
+- Substituir áudio sintetizado por gravações licenciadas; texturas fotográficas CC0 para asfalto/terreno.
+- LOD extra para cenário em aparelhos fracos (hoje: qualidade baixa reduz sombras, brilho, densidade e limita a 30 FPS).
+- Tutorial guiado na primeira corrida (hoje: dicas na contagem e no portão).

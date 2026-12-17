@@ -1,0 +1,270 @@
+extends TestBase
+
+const NOW := 1781000000
+
+
+func _p() -> Dictionary:
+	return Profile.create(NOW)
+
+
+func test_new_profile() -> void:
+	var p := _p()
+	check(p.parts.size() == 8, "5 peças equipadas + 3 sobressalentes")
+	for c in CarStats.CATS:
+		check(not PartInventory.find(p, int(p.equipped[c])).is_empty(), "equipada válida: %s" % c)
+	check(p.drivers.size() == 16, "16 pilotos no perfil")
+	check(p.drivers.rafa.owned and p.drivers.lena.owned and not p.drivers.cometa.owned, "pilotos iniciais")
+
+
+func test_merge_basic() -> void:
+	var p := _p()
+	var pair := PartInventory.find_pair(p, "motor")
+	check(pair.size() == 2, "par de motores nível 1 encontrado")
+	check(pair.has(int(p.equipped.motor)), "par usa a peça equipada")
+	var r := PartInventory.merge(p, pair[0], pair[1], NOW)
+	check(r.ok and r.to == 2, "1+1 → 2")
+	check(int(PartInventory.find(p, int(p.equipped.motor)).level) == 2, "peça fundida fica equipada")
+	check(p.stats.merges == 1 and p.merge_history.size() == 1, "histórico registrado")
+
+
+func test_merge_invalid() -> void:
+	var p := _p()
+	var motor := int(p.equipped.motor)
+	var tires := int(p.equipped.tires)
+	check(PartInventory.merge_error(p, motor, tires) != "", "categorias diferentes não fundem")
+	check(PartInventory.merge_error(p, motor, motor) != "", "mesma peça não funde consigo")
+	var a := PartInventory.add_part(p, "body", 3)
+	var b := PartInventory.add_part(p, "body", 4)
+	check(PartInventory.merge_error(p, a, b) != "", "níveis diferentes não fundem")
+	check(not PartInventory.merge(p, a, b, NOW).ok, "merge inválido não altera")
+	check(not PartInventory.find(p, a).is_empty() and not PartInventory.find(p, b).is_empty(), "peças preservadas")
+
+
+func test_merge_to_13() -> void:
+	var p := _p()
+	var a := PartInventory.add_part(p, "rwing", 12)
+	var b := PartInventory.add_part(p, "rwing", 12)
+	var r := PartInventory.merge(p, a, b, NOW)
+	check(r.ok and r.to == 13, "12 + 12 → 13")
+	var c := PartInventory.add_part(p, "rwing", 13)
+	check(PartInventory.merge_error(p, r.uid, c) != "", "13 + 13 bloqueado (nível máximo)")
+	check(PartInventory.max_level(p) == 13, "nível máximo registrado")
+	# cadeia completa 1 → 13 usando 2^12 peças é inviável; validamos a cadeia nível a nível
+	var p2 := _p()
+	var cur := PartInventory.add_part(p2, "fwing", 1)
+	for lv in range(1, 13):
+		var other := PartInventory.add_part(p2, "fwing", lv)
+		var m := PartInventory.merge(p2, cur, other, NOW)
+		check(m.ok and m.to == lv + 1, "cadeia %d → %d" % [lv, lv + 1])
+		cur = m.uid
+	check(int(PartInventory.find(p2, cur).level) == 13, "cadeia termina no 13")
+
+
+func test_stats_monotonic() -> void:
+	var prev := -1.0
+	for lv in range(1, 14):
+		var levels := {}
+		for c in CarStats.CATS:
+			levels[c] = lv
+		var ph := CarStats.physics(levels)
+		check(ph.v_top > prev, "velocidade cresce com o nível %d" % lv)
+		prev = ph.v_top
+	check(CarStats.visual_tier(1) == 0 and CarStats.visual_tier(13) == 4, "tiers visuais 0..4")
+
+
+func test_economy() -> void:
+	var p := _p()
+	var c0 := int(p.currencies.credits)
+	check(not Economy.spend(p, {"credits": c0 + 1}), "não gasta além do saldo")
+	check(int(p.currencies.credits) == c0, "saldo intacto")
+	var price := Economy.part_price(1)
+	var uid := Economy.buy_part(p, "motor", 1)
+	check(uid > 0 and int(p.currencies.credits) == c0 - price, "compra debita o preço")
+	check(Economy.buy_part(p, "motor", 9) == -1, "não compra acima do nível da oficina")
+	p.currencies.fragments = Economy.CRATE_COST
+	var crate := Economy.buy_crate(p)
+	check(not crate.is_empty() and int(p.currencies.fragments) == 0, "caixa consome fragmentos")
+	check(Economy.buy_crate(p).is_empty(), "sem fragmentos, sem caixa")
+	var st := DataDB.stage(5)
+	var r1 := Economy.race_reward(st, 1, 8, false)
+	var r8 := Economy.race_reward(st, 8, 8, false)
+	check(r1.credits > r8.credits and r1.has("materials") and not r8.has("materials"), "recompensa cai com a posição")
+	var lv0 := int(p.level)
+	Economy.add_xp(p, 5000)
+	check(int(p.level) > lv0, "XP sobe nível do jogador")
+
+
+func test_leagues() -> void:
+	var p := _p()
+	check(LeagueSystem.is_unlocked(p, 1) and not LeagueSystem.is_unlocked(p, 2), "só a etapa 1 liberada")
+	var r := LeagueSystem.complete(p, 1, 5)
+	check(not r.completed and not LeagueSystem.is_unlocked(p, 2), "5º lugar não cumpre objetivo top 3")
+	r = LeagueSystem.complete(p, 1, 2)
+	check(r.completed and r.first_clear and r.unlocked_next and r.stars == 2, "2º lugar libera a 2 (2 estrelas)")
+	r = LeagueSystem.complete(p, 1, 1)
+	check(not r.first_clear and LeagueSystem.record(p, 1).stars == 3, "melhora para 3 estrelas sem repetir bônus")
+	check(DataDB.stages().size() == 30, "30 etapas")
+	var tiers := {}
+	for s in DataDB.stages():
+		tiers[s.tier] = true
+		check(DataDB.circuit(s.circuit).size() > 0, "etapa %d tem circuito válido" % s.n)
+	check(tiers.size() == 7, "7 ligas")
+	for i in 29:
+		LeagueSystem.complete(p, int(p.leagues.unlocked), 1)
+	check(int(p.leagues.unlocked) == 30 and LeagueSystem.cleared_count(p) == 30, "progressão até a etapa 30")
+	check(LeagueSystem.unlocked_circuits(p).size() == 24, "todos os circuitos liberados ao fim")
+
+
+func test_drivers() -> void:
+	var p := _p()
+	check(DataDB.drivers().size() == 16, "16 pilotos")
+	var rar := {}
+	for d in DataDB.drivers():
+		rar[d.rarity] = true
+		for k in ["name", "nation", "rarity", "attrs", "ability", "ability_desc", "cards", "ai"]:
+			check(d.has(k), "%s tem %s" % [d.id, k])
+	check(rar.size() == 5, "5 raridades")
+	var st: Dictionary = p.drivers.rafa
+	DriverSystem.on_race(st, 1, 8, NOW + 10, "teste")
+	check(float(st.condition) == 94.0 and int(st.races) == 1 and int(st.wins) == 1, "condição e histórico após corrida")
+	DriverSystem.regen(st, NOW + 10 + 3600)
+	near(float(st.condition), 100.0, 0.01, "regenera 15/h (limitado a 100)")
+	st.condition = 50.0
+	st.cond_ts = NOW + 9000
+	DriverSystem.regen(st, NOW)   # relógio voltou
+	near(float(st.condition), 50.0, 0.001, "relógio voltando não regenera")
+	check(DriverSystem.condition_penalty(20.0) <= 0.025, "penalidade baixa mesmo exausto")
+	st.mastery_xp = DriverSystem.mastery_xp_needed(1)
+	check(DriverSystem.can_level_mastery(st, 99), "maestria pronta com XP + materiais")
+	check(not DriverSystem.can_level_mastery(st, 0), "maestria exige materiais")
+	var a1 := DriverSystem.attrs("rafa", 1)
+	var a10 := DriverSystem.attrs("rafa", 10)
+	check(a10.ritmo > a1.ritmo, "maestria melhora atributos")
+
+
+func test_missions_and_clock() -> void:
+	var p := _p()
+	check(MissionSystem.refresh(p, NOW), "primeiras missões geradas")
+	check(p.missions.list.size() == 3, "3 missões por dia")
+	check(not MissionSystem.refresh(p, NOW + 60), "mesmo dia não rola de novo")
+	var m: Dictionary = p.missions.list[0]
+	check(MissionSystem.progress(p, m) == 0, "progresso começa em zero")
+	p.stats[m.stat] = int(p.stats.get(m.stat, 0)) + int(m.target)
+	if m.stat == "merges":
+		pass
+	check(MissionSystem.progress(p, m) >= int(m.target) or m.stat in ["max_part_level"], "progresso conta estatísticas novas")
+	var c0: Dictionary = p.currencies.duplicate()
+	var got := MissionSystem.claim(p, 0)
+	check(not got.is_empty(), "missão concluída pode ser resgatada")
+	check(MissionSystem.claim(p, 0).is_empty(), "não resgata duas vezes")
+	# relógio para trás: nada é regenerado e o relógio efetivo não volta
+	var day := String(p.missions.day)
+	MissionSystem.refresh(p, NOW - 86400 * 3)
+	check(p.missions.day == day, "voltar a data não troca missões")
+	check(MissionSystem.effective_now(p, NOW - 86400).clock_back, "detecta relógio voltando")
+	# dia seguinte: novas missões com base nas estatísticas atuais
+	check(MissionSystem.refresh(p, NOW + 86400 + 10), "novo dia gera novas missões")
+	for mm in p.missions.list:
+		check(MissionSystem.progress(p, mm) == 0, "missões novas exigem progresso novo")
+
+
+func test_achievements() -> void:
+	var p := _p()
+	var a: Dictionary = DataDB.progression().achievements[0]
+	check(MissionSystem.achievement_state(p, a) == "locked", "conquista bloqueada no início")
+	p.stats.races = 1
+	check(MissionSystem.achievement_state(p, a) == "ready", "conquista pronta")
+	check(not MissionSystem.claim_achievement(p, a.id).is_empty(), "conquista resgatada")
+	check(MissionSystem.achievement_state(p, a) == "claimed", "permanece resgatada")
+
+
+func test_pass() -> void:
+	var p := _p()
+	PassSystem.refresh(p, NOW)
+	check(int(p.pass.season) >= 1, "temporada calculada")
+	var ups := PassSystem.add_xp(p, 600)
+	check(ups == 2 and int(p.pass.level) == 2, "XP sobe níveis do passe")
+	check(PassSystem.can_claim(p, 1) and not PassSystem.can_claim(p, 3), "resgate só de níveis alcançados")
+	check(not PassSystem.claim(p, 1).is_empty() and not PassSystem.can_claim(p, 1), "resgate único")
+	p.stats.wins = int(p.stats.wins) + 50
+	var done := PassSystem.check_challenges(p)
+	check(done.has("pc_wins"), "desafio da temporada concluído")
+	var s := int(p.pass.season)
+	PassSystem.refresh(p, PassSystem.season_end(s) + 10)
+	check(int(p.pass.season) == s + 1 and int(p.pass.level) == 0, "nova temporada reinicia o passe")
+
+
+func test_grand_prix() -> void:
+	var p := _p()
+	GrandPrix.start(p, NOW)
+	check(p.gp.active and p.gp.field.size() == 15 and p.gp.circuits.size() == 4, "GP com 16 e 4 rodadas")
+	var ids := {}
+	for f in p.gp.field:
+		ids[f.driver] = true
+	check(ids.size() == 15 and not ids.has(p.active_driver), "rivais distintos, sem o piloto do jogador")
+	for rnd in 4:
+		var cfg := GrandPrix.race_cfg(p, {"driver": "rafa", "levels": Profile.equipped_levels(p), "mastery": 1, "condition": 100.0})
+		var racers := RaceSetup.build(cfg)
+		check(racers.size() == 16, "16 carros na rodada %d" % (rnd + 1))
+		var sim := RaceSim.new()
+		sim.setup(DataDB.track(GrandPrix.next_circuit(p)), racers, 1, 77 + rnd, false, false)
+		sim.player.ai = AIBrain.from_driver(DataDB.driver("rafa"), 3)
+		sim.run_to_end()
+		check(sim.gate_dists.is_empty(), "GP sem portões de cartas")
+		var res: Array = []
+		for r in sim.racers:
+			res.append({"driver": r.driver_id, "pos": r.position, "player": r.is_player})
+		var out := GrandPrix.record_round(p, res)
+		check(out.finished == (rnd == 3), "fim só na 4ª rodada")
+	var total := 0
+	for k in p.gp.standings:
+		total += int(p.gp.standings[k])
+	check(total == 101 * 4, "pontos distribuídos (101 por rodada)")
+	check(not p.gp.active, "GP encerrado")
+	check(GrandPrix.table(p).size() == 16, "tabela com 16")
+
+
+func test_save_codec() -> void:
+	var p := _p()
+	var text := SaveCodec.encode(p)
+	var back := SaveCodec.decode(text)
+	check(back.size() > 0 and int(back.currencies.credits) == int(p.currencies.credits), "ida e volta")
+	check(SaveCodec.decode(text.replace("\"credits\\\":1500", "\"credits\\\":999999")).is_empty(), "adulteração detectada (checksum)")
+	check(SaveCodec.decode(text.substr(0, text.length() / 2)).is_empty(), "arquivo truncado rejeitado")
+	check(SaveCodec.decode("lixo{").is_empty(), "lixo rejeitado")
+
+
+func test_save_files_and_recovery() -> void:
+	var dir := "user://test_save"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var path := dir + "/p.save"
+	var bak := dir + "/p.bak"
+	var p := _p()
+	p.currencies.credits = 4321
+	check(SaveCodec.write_atomic(path, SaveCodec.encode(p)), "gravação atômica")
+	check(int(SaveCodec.read(path).currencies.credits) == 4321, "leitura do disco")
+	SaveCodec.write_atomic(bak, FileAccess.get_file_as_string(path))
+	# corrompe o principal
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("{corrompido")
+	f.close()
+	check(SaveCodec.read(path).is_empty(), "principal corrompido detectado")
+	check(int(SaveCodec.read(bak).currencies.credits) == 4321, "backup recupera o progresso")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(bak)
+
+
+func test_migration() -> void:
+	var p := _p()
+	# simula perfil v1 antigo e incompleto
+	p.version = 1
+	p.stats.erase("clean_races")
+	p.settings.erase("camera")
+	p.erase("pass")
+	p.drivers.erase("cometa")
+	p.equipped.motor = 99999
+	var m := Profile.migrate(p, NOW)
+	check(int(m.version) == Profile.VERSION, "versão atualizada")
+	check(m.stats.has("clean_races") and m.settings.has("camera") and m.has("pass"), "chaves faltantes recriadas")
+	check(m.drivers.has("cometa"), "piloto novo adicionado")
+	check(not PartInventory.find(m, int(m.equipped.motor)).is_empty(), "equipamento inválido reparado")

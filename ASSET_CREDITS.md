@@ -1,36 +1,20 @@
-# Créditos de recursos
+# Créditos de assets — APEX RUSH 3D
 
-## Arte
-### Modelos 3D (torres, inimigos, chefes e soldados)
-Os sprites em `public/art3d/` são renderizações próprias (iluminação, cores, composição, enquadramento e contorno feitos em `tools/art3d/`) de modelos 3D low-poly texturizados criados por **[Quaternius](https://quaternius.com)**, todos em domínio público — **CC0 1.0 Universal** (atribuição opcional; creditamos mesmo assim). Os arquivos glTF foram obtidos pelo espelho [trebeljahr/quaternius-showcase](https://github.com/trebeljahr/quaternius-showcase) (cuja tabela `LICENSES.md` confirma CC0 para cada pack). São versões dos packs publicadas sob CC0 — lançamentos mais novos da Quaternius usam outra licença (QAL), e nenhum deles é usado aqui.
+Todos os assets são originais deste projeto ou de terceiros com licença livre (CC0 / OFL).
+Nenhum asset, modelo, nome, logotipo, traçado ou arquivo interno de *AutoRace: Idle Racing*
+ou de qualquer marca real foi usado. Marcas nas placas de publicidade são fictícias.
 
-| Pack (Quaternius, CC0) | Uso no jogo |
-| --- | --- |
-| [Ultimate Fantasy/RTS — Real Time Strategy Pack](https://quaternius.com/packs/ultimatefantasyrts.html) | Torres de vigia (Sentinela), casas-torre (Bombarda), templos (Arcanista e Druida), quartéis |
-| [Modular Medieval Building Pack](https://quaternius.com/packs/modularmedievalbuildings.html) | Torres de pedra recoloridas (Totem Glacial, Tesla, Balista, Obelisco) |
-| [Ultimate RPG Pack](https://quaternius.com/packs/ultimaterpg.html) | Cristais das torretas, Fragmento e aglomerados de cristal do cenário |
-| [Modular Weapons Pack](https://quaternius.com/packs/medievalweapons.html) | Arco e flecha da balista, escudos e espada dourada |
-| [Platformer Game Kit](https://quaternius.com/packs/ultimateplatformer.html) | Canhão da Bombarda, Sabotador |
-| [Animated Knight Pack](https://quaternius.com/packs/knightcharacter.html) | Guardiões e Escudeiro Rúnico (correr, golpear, respirar, tombar), elmos e espadas |
-| [Animated Dinosaur Pack](https://quaternius.com/packs/animateddinosaurs.html) | Saqueador, Brutamonte, Colosso do Vazio |
-| [Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) | Corredor, Mãe das Raízes |
-| [Easy Enemy Pack](https://quaternius.com/packs/easyenemy.html) | Enxame de Larvas, Escavador, Verme das Cinzas |
-| [Ultimate Space Kit](https://quaternius.com/packs/ultimatespacekit.html) | Espectro Voador, Xamã, Estilhaçador |
-| [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) | Árvores por bioma (pinheiros, árvores comuns, outonais, nevadas, bétulas, secas), arbustos, rochas, flores |
-| [Modular Dungeons Pack](https://quaternius.com/packs/modulardungeon.html) e [Modular Dungeon Pack](https://quaternius.com/packs/medievaldungeon.html) | Arco e colunas em ruínas, estátua equestre, caveira, fogueira, pilares do céu |
+| Asset | Origem | Licença | Situação |
+|---|---|---|---|
+| Carro de corrida (25 peças GLB: 5 categorias × 5 visuais) — `assets/models/car/` | Original, gerado por `tools/blender/build_car.py` (Blender 5.3 bpy) | Próprio do projeto | Definitivo (pode ser refinado por artista) |
+| Vegetação e rochas — `assets/models/env/*.glb` (PalmTree, CommonTree, PineTree, BirchTree, Bush, Cactus, Rock…) | Quaternius — *Ultimate Nature Pack* (quaternius.com) | CC0 1.0 (domínio público) | Definitivo |
+| Fonte Titillium Web (Regular, SemiBold, Bold, Black) — `assets/fonts/` | Accademia di Belle Arti di Urbino / Google Fonts | SIL Open Font License 1.1 (`OFL-TitilliumWeb.txt`) | Definitivo |
+| Texturas (asfalto, grama, areia, neve, concreto, brita, rocha vermelha, zebra, xadrez, placas, torcida, fachadas, brilho, fumaça) — `assets/textures/` | Original, procedural (`tools/textures/gen_textures.py`) | Próprio do projeto | **Provisório** (substituível por texturas fotográficas CC0) |
+| Marcas fictícias nas placas (VOLTARA, NORDIX, KAYRO, SOLMAR, ZENTRA, ORBIVA, MAREVA, FERRAZUL, TRIVOLT, APEX RUSH) | Original | Próprio do projeto | Definitivo |
+| Efeitos sonoros e músicas — `assets/audio/*.wav` | Original, sintetizado (`tools/audio/gen_audio.py`, numpy) | Próprio do projeto | **Provisório** (sons sintetizados; recomendável trocar por gravações licenciadas) |
+| Ícone do app — `assets/ui/icon*.svg/png` | Original | Próprio do projeto | Definitivo |
+| Retratos dos pilotos | Desenhados em tempo real (`src/ui/driver_portrait.gd`) | Próprio do projeto | **Provisório** (capacete estilizado; pode virar arte 2D/3D) |
+| Ícones das cartas e moedas | Desenhados em tempo real (`src/ui/card_icon.gd`, `currency_icon.gd`) | Próprio do projeto | Definitivo |
+| 24 circuitos | Originais, gerados por `tools/tracks/gen_circuits.py` (sem traçados reais) | Próprio do projeto | Definitivo |
 
-### Arte vetorial original
-Cenários, mapa-múndi, projéteis, partículas, ícones de interface, ícone do aplicativo e telas de abertura são **originais**, criados em código como SVG neste repositório (`src/game/rendering/art`, `src/app/art`, `public/icon.svg`). A arte SVG antiga das torres e criaturas continua no código como reserva.
-
-## Áudio
-Toda a música e todos os efeitos sonoros são **sintetizados em tempo real** com a Web Audio API (`src/game/audio/audio.ts`). Não há arquivos de áudio de terceiros.
-
-## Fontes
-- **Cinzel** — Natanael Gama, SIL Open Font License 1.1 (via `@fontsource/cinzel`).
-- **Nunito** — Vernon Adams, Cyreal, Jacques Le Bailly, SIL Open Font License 1.1 (via `@fontsource/nunito`).
-
-## Bibliotecas
-- Phaser 4 (MIT), React (MIT), Vite (MIT), vite-plugin-pwa (MIT), Capacitor (MIT), Vitest (MIT), Playwright (Apache-2.0, apenas testes).
-
-## Referências
-Jogos do gênero (Kingdom Rush, Bloons TD, Plants vs. Zombies) foram citados apenas como referência de qualidade. Nenhum nome, personagem, arte, música, mapa ou texto desses jogos foi copiado.
+Motor: Godot Engine 4.8 (MIT).
