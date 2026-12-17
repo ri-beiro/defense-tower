@@ -1,7 +1,7 @@
 """Gera as texturas originais do jogo (asfalto, solos, publicidade fictícia, arquibancada, prédios).
 
 Uso: python3 tools/textures/gen_textures.py  → assets/textures/*.png
-Todas as marcas são fictícias, criadas para o APEX RUSH 3D.
+Todas as marcas são fictícias, criadas para o COSMO RACERS.
 """
 import os
 import random
@@ -16,7 +16,12 @@ FONT_S = os.path.join(ROOT, "assets", "fonts", "TitilliumWeb-SemiBold.ttf")
 rnd = np.random.default_rng(3)
 
 
+KEEP = {"checker", "glow"}  # demais texturas eram da versão com carros (não usadas)
+
+
 def save(img, name):
+    if name not in KEEP:
+        return
     os.makedirs(OUT, exist_ok=True)
     img.save(os.path.join(OUT, name + ".png"), optimize=True)
     print(name, img.size)
@@ -81,7 +86,7 @@ def main():
         ("MAREVA", "ÁGUA MINERAL", (255, 255, 255), (0, 150, 220)),
         ("FERRAZUL", "AÇO", (230, 235, 240), (40, 60, 90)),
         ("TRIVOLT", "BATERIAS", (0, 230, 120), (18, 20, 22)),
-        ("APEX RUSH", "3D", (255, 255, 255), (200, 20, 30)),
+        ("COSMO RACERS", "3D", (255, 255, 255), (200, 20, 30)),
     ]
     sheet = Image.new("RGB", (1024, 1280))
     for i, (brand, sub, fg, bg) in enumerate(ads):

@@ -103,29 +103,6 @@ func make_speed_lines(cam: Camera3D) -> void:
 	cam.add_child(speed_lines)
 
 
-## Chama do escapamento (nitro/turbo) presa ao carro.
-static func exhaust_flame(car: Node3D) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.0
-	cm.bottom_radius = 0.13
-	cm.height = 0.9
-	cm.radial_segments = 8
-	mi.mesh = cm
-	mi.rotation.x = -PI * 0.5
-	mi.position = Vector3(0, 0.52, 2.62)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.albedo_color = Color(0.4, 0.7, 1.0, 0.9)
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visible = false
-	car.add_child(mi)
-	return mi
-
-
 static func shield_bubble(car: Node3D) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()
@@ -134,8 +111,8 @@ static func shield_bubble(car: Node3D) -> MeshInstance3D:
 	sm.radial_segments = 16
 	sm.rings = 8
 	mi.mesh = sm
-	mi.scale = Vector3(1.5, 0.9, 3.0)
-	mi.position = Vector3(0, 0.6, 0)
+	mi.scale = Vector3(1.9, 1.1, 3.2)
+	mi.position = Vector3(0, 0.4, 0.2)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

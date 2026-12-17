@@ -50,7 +50,7 @@ func player_setup() -> Dictionary:
 
 
 func player_power() -> int:
-	return CarStats.power(Profile.equipped_levels(p()))
+	return ShipStats.power(Profile.equipped_levels(p()))
 
 
 # ───────────────────────── iniciar corridas ─────────────────────────

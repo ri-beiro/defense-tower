@@ -29,7 +29,7 @@ func build() -> void:
 		pnl.add_child(vv)
 		vv.add_child(UI.label("NOVO GRAND PRIX", 34, Color.WHITE, "Black"))
 		vv.add_child(UI.label("%d pilotos · %d rodadas · %d voltas · sem cartas" % [int(c.field), int(c.rounds), int(c.laps)], 22, UI.ORANGE, "Bold"))
-		var l := UI.label("Só carro, piloto e pilotagem: largada, trocas de faixa e vácuo decidem. A partir da 2ª rodada o grid é invertido pela classificação.", 20, UI.METAL, "SemiBold")
+		var l := UI.label("Só nave, piloto e pilotagem: largada, trocas de faixa e rastro decidem. A partir da 2ª rodada o grid é invertido pela classificação.", 20, UI.METAL, "SemiBold")
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vv.add_child(l)
 		vv.add_child(UI.label("Títulos: %d  ·  Melhor colocação: %s" % [int(gp.wins), ("%dº" % int(gp.best)) if int(gp.best) > 0 else "—"], 20, UI.GOLD, "Bold"))

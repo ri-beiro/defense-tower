@@ -2,7 +2,7 @@ class_name Profile
 extends RefCounted
 ## Estrutura do perfil salvo, valores padrão, validação e migração entre versões.
 
-const VERSION := 2
+const VERSION := 3
 
 
 static func create(now: int) -> Dictionary:
@@ -33,10 +33,10 @@ static func create(now: int) -> Dictionary:
 		p.drivers[d.id] = DriverSystem.new_state(bool(d.starter))
 		p.drivers[d.id].cond_ts = now
 	# peças iniciais: um conjunto nível 1 equipado + peças sobressalentes para as primeiras fusões
-	for c in CarStats.CATS:
+	for c in ShipStats.CATS:
 		var uid := PartInventory.add_part(p, c, 1)
 		p.equipped[c] = uid
-	for c in ["motor", "tires", "motor"]:
+	for c in ["thruster", "wings", "thruster"]:
 		PartInventory.add_part(p, c, 1)
 	return p
 
@@ -50,6 +50,9 @@ static func migrate(p: Dictionary, now: int) -> Dictionary:
 			p.stats.clean_races = 0
 		if p.has("settings") and not p.settings.has("camera"):
 			p.settings.camera = "chase"
+	if v < 3:
+		# v2 -> v3: carros viraram naves — categorias de peças renomeadas (níveis preservados)
+		_migrate_cats(p)
 	var def := create(now)
 	_fill(p, def)
 	# pilotos novos adicionados em atualizações
@@ -59,7 +62,7 @@ static func migrate(p: Dictionary, now: int) -> Dictionary:
 		else:
 			_fill(p.drivers[d.id], def.drivers[d.id])
 	# equipamento sempre válido
-	for c in CarStats.CATS:
+	for c in ShipStats.CATS:
 		var uid = p.equipped.get(c, -1)
 		if PartInventory.find(p, int(uid)).is_empty():
 			var best := PartInventory.best_of(p, c)
@@ -88,7 +91,27 @@ static func _fill(dst: Dictionary, def: Dictionary) -> void:
 
 static func equipped_levels(p: Dictionary) -> Dictionary:
 	var out := {}
-	for c in CarStats.CATS:
+	for c in ShipStats.CATS:
 		var part := PartInventory.find(p, int(p.equipped.get(c, -1)))
 		out[c] = int(part.get("level", 1))
 	return out
+
+
+static func _migrate_cats(p: Dictionary) -> void:
+	var m: Dictionary = ShipStats.LEGACY_CATS
+	for part in p.get("parts", []):
+		if part is Dictionary and m.has(part.get("cat", "")):
+			part.cat = m[part.cat]
+	var eq: Dictionary = p.get("equipped", {})
+	var neq := {}
+	for k in eq:
+		neq[m.get(k, k)] = eq[k]
+	p.equipped = neq
+	for e in p.get("merge_history", []):
+		if e is Dictionary and m.has(e.get("cat", "")):
+			e.cat = m[e.cat]
+	var shop = p.get("shop", {})
+	if shop is Dictionary:
+		for o in shop.get("offers", []):
+			if o is Dictionary and m.has(o.get("cat", "")):
+				o.cat = m[o.cat]

@@ -13,13 +13,14 @@ var helmet_color := Color.YELLOW
 var part_levels: Dictionary = {}
 var power := 0
 
-# física base (CarStats.physics + piloto)
+# física base (ShipStats.physics + piloto)
 var v_top := 70.0
 var accel := 8.0
 var grip := 22.0
 var lane_time := 0.5
 var col_loss := 0.15
 var debuff_res := 0.0
+var energy := 1.0              # reator: multiplica a largada turbo
 var drv: Dictionary = {}       # DriverSystem.race_mods
 var ability := ""
 

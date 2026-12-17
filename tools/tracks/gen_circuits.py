@@ -1,4 +1,4 @@
-"""Gera os 24 circuitos originais do APEX RUSH 3D em data/circuits.json.
+"""Gera os 24 circuitos originais do COSMO RACERS em data/circuits.json.
 
 Cada traçado é um laço fechado definido por pontos de controle (x, z, altura) suavizados
 com Catmull-Rom (o jogo converte para Curve3D com as mesmas alças). O gerador procura,
@@ -31,29 +31,29 @@ STYLES = {
 
 CIRCUITS = [
     # id, nome, estilo, iluminação
-    ("porto_rubro", "Urbano de Porto Rubro", "urbano", "tarde"),
-    ("costa_azulina", "Costa Azulina", "costeiro", "manha"),
-    ("serra_condor", "Serra do Condor", "montanha", "manha"),
-    ("dunas_sahrim", "Dunas de Sahrim", "deserto", "meio_dia"),
-    ("arena_horizonte", "Arena Horizonte", "moderno", "tarde"),
-    ("noturno_lumen", "Noturno de Lúmen", "noturno", "noite"),
-    ("labirinto_kessel", "Labirinto de Kessel", "tecnico", "nublado"),
-    ("reta_trovao", "Reta do Trovão", "velocidade", "meio_dia"),
-    ("avenida_solaris", "Avenida Solaris", "urbano", "por_do_sol"),
-    ("baia_ventos", "Baía dos Ventos", "costeiro", "tarde"),
-    ("passo_nevado", "Passo Nevado", "montanha", "nublado"),
-    ("canion_ferrugem", "Cânion Ferrugem", "deserto", "por_do_sol"),
-    ("complexo_vortice", "Complexo Vórtice", "moderno", "manha"),
+    ("porto_rubro", "Estação Rubra", "urbano", "tarde"),
+    ("costa_azulina", "Anéis Azulinos", "costeiro", "manha"),
+    ("serra_condor", "Cinturão Condor", "montanha", "manha"),
+    ("dunas_sahrim", "Sol de Sahrim", "deserto", "meio_dia"),
+    ("arena_horizonte", "Arena Nebulosa", "moderno", "tarde"),
+    ("noturno_lumen", "Abismo de Lúmen", "noturno", "noite"),
+    ("labirinto_kessel", "Labirinto de Cristal", "tecnico", "nublado"),
+    ("reta_trovao", "Corredor do Trovão", "velocidade", "meio_dia"),
+    ("avenida_solaris", "Anel Solaris", "urbano", "por_do_sol"),
+    ("baia_ventos", "Baía dos Cometas", "costeiro", "tarde"),
+    ("passo_nevado", "Passagem Gelada", "montanha", "nublado"),
+    ("canion_ferrugem", "Cânion Ferrugem-7", "deserto", "por_do_sol"),
+    ("complexo_vortice", "Vórtice Neon", "moderno", "manha"),
     ("marina_estelar", "Marina Estelar", "noturno", "noite"),
-    ("circuito_relojoeiro", "Circuito Relojoeiro", "tecnico", "tarde"),
+    ("circuito_relojoeiro", "Engrenagem Lunar", "tecnico", "tarde"),
     ("velodromo_celeste", "Velódromo Celeste", "velocidade", "manha"),
-    ("centro_nova_albia", "Centro de Nova Albia", "urbano", "noite"),
-    ("falesias_mare", "Falésias de Maré Alta", "costeiro", "por_do_sol"),
-    ("vale_aguias", "Vale das Águias", "montanha", "por_do_sol"),
-    ("oasis_miragem", "Oásis Miragem", "deserto", "manha"),
-    ("autodromo_prisma", "Autódromo Prisma", "moderno", "noite"),
-    ("rota_meia_noite", "Rota Meia-Noite", "noturno", "noite"),
-    ("grampo_moinho", "Grampo do Moinho", "tecnico", "manha"),
+    ("centro_nova_albia", "Doca Nova Albia", "urbano", "noite"),
+    ("falesias_mare", "Marés de Aquária", "costeiro", "por_do_sol"),
+    ("vale_aguias", "Vale dos Meteoros", "montanha", "por_do_sol"),
+    ("oasis_miragem", "Miragem Solar", "deserto", "manha"),
+    ("autodromo_prisma", "Prisma Cósmico", "moderno", "noite"),
+    ("rota_meia_noite", "Rota do Vazio", "noturno", "noite"),
+    ("grampo_moinho", "Grampo de Quartzo", "tecnico", "manha"),
     ("anel_mach", "Anel de Mach", "velocidade", "por_do_sol"),
 ]
 

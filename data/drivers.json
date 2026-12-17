@@ -5,7 +5,7 @@
    "id": "rafa",
    "name": "Rafa Moreno",
    "nation": "valdoria",
-   "nation_name": "Valdória",
+   "nation_name": "Valdória Prime",
    "nation_color": "#c8102e",
    "rarity": "comum",
    "attrs": {
@@ -36,7 +36,7 @@
    "id": "lena",
    "name": "Lena Kovak",
    "nation": "nordia",
-   "nation_name": "Nórdia",
+   "nation_name": "Nórdia Gélida",
    "nation_color": "#5e7cbf",
    "rarity": "comum",
    "attrs": {
@@ -47,7 +47,7 @@
    },
    "ability": "curva_rapida",
    "ability_name": "Curva Rápida",
-   "ability_desc": "Aderência +4% em todas as curvas.",
+   "ability_desc": "Curvas +4% em todo o setor.",
    "cards": [
     "tracado",
     "escudo"
@@ -67,7 +67,7 @@
    "id": "diego",
    "name": "Diego Arantes",
    "nation": "altamira",
-   "nation_name": "Altamira",
+   "nation_name": "Altamira Orbital",
    "nation_color": "#2e8b57",
    "rarity": "comum",
    "attrs": {
@@ -98,7 +98,7 @@
    "id": "mika",
    "name": "Mika Tanaro",
    "nation": "ilhas_corais",
-   "nation_name": "Ilhas Corais",
+   "nation_name": "Coral-9",
    "nation_color": "#ff7f50",
    "rarity": "comum",
    "attrs": {
@@ -129,7 +129,7 @@
    "id": "bruno",
    "name": "Bruno Sallis",
    "nation": "costa_lumen",
-   "nation_name": "Costa Lumen",
+   "nation_name": "Lúmen IV",
    "nation_color": "#0091d5",
    "rarity": "comum",
    "attrs": {
@@ -160,7 +160,7 @@
    "id": "iris",
    "name": "Iris Calloway",
    "nation": "nova_albia",
-   "nation_name": "Nova Albia",
+   "nation_name": "Estação Nova Albia",
    "nation_color": "#9aa4b1",
    "rarity": "incomum",
    "attrs": {
@@ -170,8 +170,8 @@
     "estrategia": 58
    },
    "ability": "vacuo_mestre",
-   "ability_name": "Mestre do Vácuo",
-   "ability_desc": "Vácuo 40% mais forte.",
+   "ability_name": "Mestre do Rastro",
+   "ability_desc": "Rastro iônico (vácuo) 40% mais forte.",
    "cards": [
     "vacuo",
     "ima"
@@ -191,7 +191,7 @@
    "id": "jonas",
    "name": "Jonas Ferreira",
    "nation": "valdoria",
-   "nation_name": "Valdória",
+   "nation_name": "Valdória Prime",
    "nation_color": "#c8102e",
    "rarity": "incomum",
    "attrs": {
@@ -202,7 +202,7 @@
    },
    "ability": "turbo_frio",
    "ability_name": "Turbo Frio",
-   "ability_desc": "Superaquecer na largada não afoga o motor (largada boa).",
+   "ability_desc": "Superaquecer na largada não afoga o reator (largada boa).",
    "cards": [
     "nitro",
     "explosao"
@@ -222,7 +222,7 @@
    "id": "nadia",
    "name": "Nadia Volkova",
    "nation": "nordia",
-   "nation_name": "Nórdia",
+   "nation_name": "Nórdia Gélida",
    "nation_color": "#5e7cbf",
    "rarity": "incomum",
    "attrs": {
@@ -253,7 +253,7 @@
    "id": "kofi",
    "name": "Kofi Mensah",
    "nation": "sahrim",
-   "nation_name": "Sahrim",
+   "nation_name": "Sahrim Solar",
    "nation_color": "#d4a017",
    "rarity": "incomum",
    "attrs": {
@@ -284,7 +284,7 @@
    "id": "valentina",
    "name": "Valentina Duarte",
    "nation": "costa_lumen",
-   "nation_name": "Costa Lumen",
+   "nation_name": "Lúmen IV",
    "nation_color": "#0091d5",
    "rarity": "raro",
    "attrs": {
@@ -315,7 +315,7 @@
    "id": "elias",
    "name": "Elias Brandt",
    "nation": "kessel",
-   "nation_name": "Kessel",
+   "nation_name": "Kestra",
    "nation_color": "#6a5acd",
    "rarity": "raro",
    "attrs": {
@@ -346,7 +346,7 @@
    "id": "yuki",
    "name": "Yuki Hoshida",
    "nation": "ilhas_corais",
-   "nation_name": "Ilhas Corais",
+   "nation_name": "Coral-9",
    "nation_color": "#ff7f50",
    "rarity": "raro",
    "attrs": {
@@ -377,7 +377,7 @@
    "id": "vex",
    "name": "Marco Aurélio Vex",
    "nation": "altamira",
-   "nation_name": "Altamira",
+   "nation_name": "Altamira Orbital",
    "nation_color": "#2e8b57",
    "rarity": "epico",
    "attrs": {
@@ -408,7 +408,7 @@
    "id": "aiyana",
    "name": "Aiyana Storm",
    "nation": "sahrim",
-   "nation_name": "Sahrim",
+   "nation_name": "Sahrim Solar",
    "nation_color": "#d4a017",
    "rarity": "epico",
    "attrs": {
@@ -439,7 +439,7 @@
    "id": "lobo",
    "name": "Henrik \"Lobo\" Thorsen",
    "nation": "nordia",
-   "nation_name": "Nórdia",
+   "nation_name": "Nórdia Gélida",
    "nation_color": "#5e7cbf",
    "rarity": "lendario",
    "attrs": {
@@ -470,7 +470,7 @@
    "id": "cometa",
    "name": "Sofia \"Cometa\" Rinaldi",
    "nation": "valdoria",
-   "nation_name": "Valdória",
+   "nation_name": "Valdória Prime",
    "nation_color": "#c8102e",
    "rarity": "lendario",
    "attrs": {
@@ -481,7 +481,7 @@
    },
    "ability": "cometa",
    "ability_name": "Cauda de Cometa",
-   "ability_desc": "Cada ultrapassagem dá um mini nitro (+4% por 1,5 s).",
+   "ability_desc": "Cada ultrapassagem dá uma mini hiperpropulsão (+4% por 1,5 s).",
    "cards": [
     "sequencia_turbo",
     "foguete"
@@ -500,35 +500,35 @@
  ],
  "nations": {
   "valdoria": {
-   "name": "Valdória",
+   "name": "Valdória Prime",
    "color": "#c8102e"
   },
   "costa_lumen": {
-   "name": "Costa Lumen",
+   "name": "Lúmen IV",
    "color": "#0091d5"
   },
   "nordia": {
-   "name": "Nórdia",
+   "name": "Nórdia Gélida",
    "color": "#5e7cbf"
   },
   "ilhas_corais": {
-   "name": "Ilhas Corais",
+   "name": "Coral-9",
    "color": "#ff7f50"
   },
   "altamira": {
-   "name": "Altamira",
+   "name": "Altamira Orbital",
    "color": "#2e8b57"
   },
   "sahrim": {
-   "name": "Sahrim",
+   "name": "Sahrim Solar",
    "color": "#d4a017"
   },
   "kessel": {
-   "name": "Kessel",
+   "name": "Kestra",
    "color": "#6a5acd"
   },
   "nova_albia": {
-   "name": "Nova Albia",
+   "name": "Estação Nova Albia",
    "color": "#9aa4b1"
   }
  }

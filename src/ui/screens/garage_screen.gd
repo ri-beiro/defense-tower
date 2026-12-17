@@ -1,9 +1,9 @@
 extends Screen
-## Garagem 3D: carro no showroom (girar com o dedo, pinça para zoom), atributos, 5 categorias
+## Garagem 3D: nave no hangar (girar com o dedo, pinça para zoom), atributos, 5 categorias
 ## de peças, inventário, equipar, fusão (merge) com animação e comparação antes/depois,
 ## oficina (compra) e caixas de fragmentos.
 
-var cat := "motor"
+var cat := "thruster"
 var selected: Array[int] = []
 var fx_layer: Control
 
@@ -52,18 +52,18 @@ func _stats_panel(v: VBoxContainer) -> void:
 	pnl.add_child(vv)
 	var head := UI.hbox()
 	head.add_child(UI.label("POTÊNCIA", 22, UI.MUTED, "Bold"))
-	head.add_child(UI.label(str(CarStats.power(_levels())), 30, Color.WHITE, "Black"))
+	head.add_child(UI.label(str(ShipStats.power(_levels())), 30, Color.WHITE, "Black"))
 	head.add_child(UI.spacer())
-	var ph := CarStats.physics(_levels())
+	var ph := ShipStats.physics(_levels())
 	head.add_child(UI.label("%d km/h máx." % int(ph.v_top * 3.6), 22, UI.ORANGE, "Bold"))
 	vv.add_child(head)
 	vv.add_child(g)
-	var s := CarStats.stats(_levels())
+	var s := ShipStats.stats(_levels())
 	for k in ["top", "accel", "grip", "stability", "control", "downforce", "durability"]:
 		var row := UI.vbox(2)
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var lh := UI.hbox()
-		lh.add_child(UI.label(CarStats.STAT_NAMES[k], 19, UI.METAL, "SemiBold"))
+		lh.add_child(UI.label(ShipStats.STAT_NAMES[k], 19, UI.METAL, "SemiBold"))
 		lh.add_child(UI.spacer())
 		lh.add_child(UI.label(str(int(round(s[k]))), 19, Color.WHITE, "Bold"))
 		row.add_child(lh)
@@ -75,11 +75,9 @@ func _stats_panel(v: VBoxContainer) -> void:
 
 func _tabs(v: VBoxContainer) -> void:
 	var h := UI.hbox(8)
-	for c in CarStats.CATS:
+	for c in ShipStats.CATS:
 		var lv := int(_levels()[c])
-		var b := UI.button("%s\nnv %d" % [CarStats.CAT_NAMES[c].replace("Asa ", "Asa\n").split("\n")[0], lv], "primary" if c == cat else "secondary", 19, 84)
-		if c in ["fwing", "rwing"]:
-			b.text = "%s\nnv %d" % ["Asa diant." if c == "fwing" else "Asa tras.", lv]
+		var b := UI.button("%s\nnv %d" % [ShipStats.CAT_NAMES[c], lv], "primary" if c == cat else "secondary", 19, 84)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var pair := PartInventory.find_pair(p(), c)
 		if not pair.is_empty():
@@ -100,12 +98,12 @@ func _category_panel(v: VBoxContainer) -> void:
 	pnl.add_child(vv)
 	var eq := PartInventory.find(pr, int(pr.equipped[cat]))
 	var head := UI.hbox()
-	head.add_child(UI.label(CarStats.CAT_NAMES[cat].to_upper(), 28, Color.WHITE, "Black"))
+	head.add_child(UI.label(ShipStats.CAT_NAMES[cat].to_upper(), 28, Color.WHITE, "Black"))
 	head.add_child(UI.spacer())
-	head.add_child(UI.label("Equipada: nível %d · visual %d/5" % [int(eq.level), CarStats.visual_tier(int(eq.level)) + 1], 20, UI.ORANGE, "Bold"))
+	head.add_child(UI.label("Equipada: nível %d · visual %d/5" % [int(eq.level), ShipStats.visual_tier(int(eq.level)) + 1], 20, UI.ORANGE, "Bold"))
 	vv.add_child(head)
-	var desc := {"motor": "Aceleração e velocidade máxima.", "body": "Peso, estabilidade e resistência.", "tires": "Aderência, curvas e estabilidade.",
-		"fwing": "Controle e precisão (trocas de faixa).", "rwing": "Downforce e estabilidade em alta."}
+	var desc := {"thruster": "Velocidade máxima e aceleração.", "hull": "Resistência a batidas e estabilidade.", "wings": "Curvas e agilidade nas trocas de faixa.",
+		"shield": "Escudo defletor: estabilidade e defesa contra ataques.", "reactor": "Energia: largada turbo mais forte e agilidade."}
 	vv.add_child(UI.label(desc[cat], 20, UI.MUTED, "SemiBold"))
 	var parts := PartInventory.of_cat(pr, cat)
 	var grid := GridContainer.new()
@@ -176,7 +174,7 @@ func _part_chip(part: Dictionary) -> Control:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(124, 108)
 	var tier_cols := [Color("8a919c"), Color("3d8bff"), Color("2ed47a"), Color("b25cff"), Color("ffb020")]
-	var col: Color = tier_cols[CarStats.visual_tier(lv)]
+	var col: Color = tier_cols[ShipStats.visual_tier(lv)]
 	var st := UI.box(Color("1b1d23") if not is_sel else col.darkened(0.55), 14, col if (is_sel or eq) else UI.LINE, 3 if is_sel else (2 if eq else 1), 6)
 	b.add_theme_stylebox_override("normal", st)
 	b.add_theme_stylebox_override("hover", st)
@@ -216,7 +214,7 @@ func _shop(v: VBoxContainer) -> void:
 	for lv in [maxi(1, sl - 1), sl]:
 		var price := Economy.part_price(lv)
 		var ok := int(pr.currencies.credits) >= price
-		var b := UI.button("%s nv %d\n%s cr" % [CarStats.CAT_NAMES[cat].replace("Asa dianteira", "Asa diant.").replace("Asa traseira", "Asa tras."), lv, UI.fmt_int(price)], "secondary" if ok else "disabled", 21, 88)
+		var b := UI.button("%s nv %d\n%s cr" % [ShipStats.CAT_NAMES[cat].replace("Asa dianteira", "Asa diant.").replace("Asa traseira", "Asa tras."), lv, UI.fmt_int(price)], "secondary" if ok else "disabled", 21, 88)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var lvv: int = lv
 		b.pressed.connect(func():
@@ -240,7 +238,7 @@ func _shop(v: VBoxContainer) -> void:
 		else:
 			Audio.play("reward", -2.0)
 			cat = got.cat
-			_changed("Caixa: %s nível %d!" % [CarStats.CAT_NAMES[got.cat], int(got.level)]))
+			_changed("Caixa: %s nível %d!" % [ShipStats.CAT_NAMES[got.cat], int(got.level)]))
 	h.add_child(cb)
 	vv.add_child(h)
 	v.add_child(pnl)
@@ -256,7 +254,7 @@ func _history(v: VBoxContainer) -> void:
 	vv.add_child(UI.label("HISTÓRICO DE FUSÕES", 22, UI.MUTED, "Black"))
 	for i in mini(6, hist.size()):
 		var e: Dictionary = hist[i]
-		vv.add_child(UI.label("%s  %d + %d → %d   ·   %s" % [CarStats.CAT_NAMES[e.cat], int(e.from), int(e.from), int(e.to), Time.get_datetime_string_from_unix_time(int(e.ts)).replace("T", " ").substr(0, 16)], 19, UI.METAL, "SemiBold"))
+		vv.add_child(UI.label("%s  %d + %d → %d   ·   %s" % [ShipStats.CAT_NAMES[e.cat], int(e.from), int(e.from), int(e.to), Time.get_datetime_string_from_unix_time(int(e.ts)).replace("T", " ").substr(0, 16)], 19, UI.METAL, "SemiBold"))
 	v.add_child(pnl)
 
 
@@ -270,8 +268,8 @@ func _changed(msg: String) -> void:
 
 func _do_merge(a: int, b: int) -> void:
 	var pr := p()
-	var before := CarStats.stats(_levels())
-	var pw0 := CarStats.power(_levels())
+	var before := ShipStats.stats(_levels())
+	var pw0 := ShipStats.power(_levels())
 	var r := PartInventory.merge(pr, a, b, int(Time.get_unix_time_from_system()))
 	if not r.ok:
 		toast(r.error, "bad")
@@ -279,10 +277,10 @@ func _do_merge(a: int, b: int) -> void:
 	selected.clear()
 	Save.save_now()
 	Events.part_merged.emit(r.cat, r.to)
-	var after := CarStats.stats(_levels())
+	var after := ShipStats.stats(_levels())
 	main._refresh_car()
 	main.car.flash(UI.GOLD, 2.5)
-	_merge_fx(r, before, after, pw0, CarStats.power(_levels()))
+	_merge_fx(r, before, after, pw0, ShipStats.power(_levels()))
 
 
 func _merge_fx(r: Dictionary, before: Dictionary, after: Dictionary, pw0: int, pw1: int) -> void:
@@ -323,9 +321,9 @@ func _merge_fx(r: Dictionary, before: Dictionary, after: Dictionary, pw0: int, p
 	result.modulate.a = 0.0
 	UI.place(result, Vector2(0.5, 0), Vector2(-320, 330), Vector2(640, 0))
 	layer.add_child(result)
-	var big := UI.label("%s NÍVEL %d" % [CarStats.CAT_NAMES[r.cat].to_upper(), int(r.to)], 46, UI.GOLD, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+	var big := UI.label("%s NÍVEL %d" % [ShipStats.CAT_NAMES[r.cat].to_upper(), int(r.to)], 46, UI.GOLD, "Black", HORIZONTAL_ALIGNMENT_CENTER)
 	result.add_child(big)
-	if CarStats.visual_tier(int(r.to)) != CarStats.visual_tier(int(r.from)):
+	if ShipStats.visual_tier(int(r.to)) != ShipStats.visual_tier(int(r.from)):
 		result.add_child(UI.label("NOVO VISUAL DESBLOQUEADO!", 26, UI.CYAN, "Black", HORIZONTAL_ALIGNMENT_CENTER))
 	var pnl := UI.panel(UI.PANEL2, 16, UI.LINE, 1, 18)
 	var vv := UI.vbox(6)
@@ -334,7 +332,7 @@ func _merge_fx(r: Dictionary, before: Dictionary, after: Dictionary, pw0: int, p
 	vv.add_child(_diff_row("Potência", pw0, pw1))
 	for k in ["top", "accel", "grip", "stability", "control", "downforce", "durability"]:
 		if absf(after[k] - before[k]) > 0.05:
-			vv.add_child(_diff_row(CarStats.STAT_NAMES[k], before[k], after[k]))
+			vv.add_child(_diff_row(ShipStats.STAT_NAMES[k], before[k], after[k]))
 	if pw0 == pw1:
 		vv.add_child(UI.label("Peça nova no inventário (a equipada não mudou).", 20, UI.METAL, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
 	result.add_child(pnl)

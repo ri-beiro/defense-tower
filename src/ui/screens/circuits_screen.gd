@@ -1,9 +1,9 @@
 extends Screen
 ## Circuitos: os 24 traçados originais com mapa, estilo, iluminação e corrida livre nos desbloqueados.
 
-const STYLE_NAMES := {"urbano": "Urbano", "costeiro": "Costeiro", "montanha": "Montanha", "deserto": "Deserto",
-	"moderno": "Moderno", "noturno": "Noturno", "tecnico": "Técnico", "alta_velocidade": "Alta velocidade"}
-const LIGHT_NAMES := {"manha": "Manhã", "meio_dia": "Meio-dia", "tarde": "Tarde", "por_do_sol": "Pôr do sol", "nublado": "Nublado", "noite": "Noite"}
+const STYLE_NAMES := {"urbano": "Estação orbital", "costeiro": "Mar de anéis", "montanha": "Cinturão de asteroides", "deserto": "Sol vermelho",
+	"moderno": "Nebulosa neon", "noturno": "Buraco negro", "tecnico": "Lua de cristal", "velocidade": "Corredor estelar"}
+const LIGHT_NAMES := {"manha": "Luz azul", "meio_dia": "Estrela forte", "tarde": "Luz dourada", "por_do_sol": "Eclipse", "nublado": "Poeira cósmica", "noite": "Escuridão"}
 
 
 func build() -> void:

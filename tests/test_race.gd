@@ -20,7 +20,7 @@ func _cfg(stage_n: int, levels_val: int, seed: int, driver := "") -> Dictionary:
 	if driver == "":
 		driver = td[0]
 	var lv := {}
-	for c in CarStats.CATS:
+	for c in ShipStats.CATS:
 		lv[c] = levels_val
 	return {"field": 8, "seed": seed, "difficulty": st.difficulty, "ai_level": st.ai_level, "ai_spread": st.ai_spread,
 		"player_grid": st.player_grid, "player": {"driver": driver, "levels": lv, "mastery": td[1], "condition": 100.0}}
@@ -151,7 +151,7 @@ func test_gates_offer_cards() -> void:
 func test_no_attacks_mode() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
-	var r := RaceSetup.make_racer(0, "rafa", {"motor": 1, "body": 1, "tires": 1, "fwing": 1, "rwing": 1}, 1, 100)
+	var r := RaceSetup.make_racer(0, "rafa", {"thruster": 1, "hull": 1, "wings": 1, "shield": 1, "reactor": 1}, 1, 100)
 	var bad := 0
 	for i in 400:
 		for id in CardSystem.offer(r, 3, false, rng):

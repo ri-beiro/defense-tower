@@ -9,19 +9,19 @@
  "cards": [
   {
    "id": "nitro",
-   "name": "Nitro",
+   "name": "Hiperpropulsão",
    "category": "velocidade",
    "rarity": "comum",
    "duration": 3,
    "intensity": 0.1,
    "mech": "burst",
-   "desc": "Injeção instantânea: +10% de velocidade e arrancada por 3 s.",
+   "desc": "Disparo de hiperpropulsão: +10% de velocidade e arrancada por 3 s.",
    "icon": "bolt",
    "vfx": "nitro"
   },
   {
    "id": "explosao",
-   "name": "Explosão",
+   "name": "Ignição de Plasma",
    "category": "velocidade",
    "rarity": "raro",
    "duration": 4,
@@ -33,7 +33,7 @@
   },
   {
    "id": "vel_max",
-   "name": "Velocidade Máxima",
+   "name": "Dobra Rápida",
    "category": "velocidade",
    "rarity": "comum",
    "duration": 6,
@@ -45,7 +45,7 @@
   },
   {
    "id": "boost_longo",
-   "name": "Impulso Longo",
+   "name": "Vento Solar",
    "category": "velocidade",
    "rarity": "raro",
    "duration": 12,
@@ -57,7 +57,7 @@
   },
   {
    "id": "recuperacao",
-   "name": "Recuperação",
+   "name": "Recarga Iônica",
    "category": "velocidade",
    "rarity": "comum",
    "duration": 10,
@@ -69,19 +69,19 @@
   },
   {
    "id": "turbo_duplo",
-   "name": "Turbo Duplo",
+   "name": "Hiperpropulsão Dupla",
    "category": "velocidade",
    "rarity": "epico",
    "duration": 8,
    "intensity": 0.09,
    "mech": "double_burst",
-   "desc": "Dois disparos de nitro: agora e em 4 s.",
+   "desc": "Dois disparos de hiperpropulsão: agora e em 4 s.",
    "icon": "bolt2",
    "vfx": "nitro"
   },
   {
    "id": "reta_livre",
-   "name": "Reta Livre",
+   "name": "Corredor Livre",
    "category": "velocidade",
    "rarity": "raro",
    "duration": 10,
@@ -93,7 +93,7 @@
   },
   {
    "id": "foguete",
-   "name": "Foguete",
+   "name": "Foguete Cometa",
    "category": "velocidade",
    "rarity": "lendario",
    "duration": 4,
@@ -105,7 +105,7 @@
   },
   {
    "id": "escudo",
-   "name": "Escudo",
+   "name": "Escudo de Plasma",
    "category": "defesa",
    "rarity": "comum",
    "duration": 15,
@@ -117,7 +117,7 @@
   },
   {
    "id": "blindagem",
-   "name": "Blindagem",
+   "name": "Blindagem Estelar",
    "category": "defesa",
    "rarity": "raro",
    "duration": 15,
@@ -129,7 +129,7 @@
   },
   {
    "id": "parachoque",
-   "name": "Para-choque Reforçado",
+   "name": "Amortecedor Gravitacional",
    "category": "defesa",
    "rarity": "comum",
    "duration": 12,
@@ -141,19 +141,19 @@
   },
   {
    "id": "estabilizador",
-   "name": "Estabilizador",
+   "name": "Giroscópio Quântico",
    "category": "defesa",
    "rarity": "raro",
    "duration": 10,
    "intensity": 0.04,
    "mech": "immune",
-   "desc": "Imune a efeitos negativos e aderência +4% por 10 s.",
+   "desc": "Imune a efeitos negativos e curvas +4% por 10 s.",
    "icon": "gyro",
    "vfx": "shield"
   },
   {
    "id": "casco_reativo",
-   "name": "Casco Reativo",
+   "name": "Casco Espelhado",
    "category": "defesa",
    "rarity": "epico",
    "duration": 15,
@@ -165,7 +165,7 @@
   },
   {
    "id": "muralha",
-   "name": "Muralha",
+   "name": "Barreira de Força",
    "category": "defesa",
    "rarity": "epico",
    "duration": 12,
@@ -177,7 +177,7 @@
   },
   {
    "id": "troca_rapida",
-   "name": "Troca Rápida",
+   "name": "Propulsor Lateral",
    "category": "estrategia",
    "rarity": "comum",
    "duration": 12,
@@ -189,19 +189,19 @@
   },
   {
    "id": "vacuo",
-   "name": "Vácuo",
+   "name": "Rastro Iônico",
    "category": "estrategia",
    "rarity": "comum",
    "duration": 12,
    "intensity": 1.2,
    "mech": "slip",
-   "desc": "Efeito do vácuo x2,2 por 12 s.",
+   "desc": "Efeito do rastro (vácuo) x2,2 por 12 s.",
    "icon": "wind",
    "vfx": "trail"
   },
   {
    "id": "ultrapassagem",
-   "name": "Ultrapassagem",
+   "name": "Caça-Cometa",
    "category": "estrategia",
    "rarity": "raro",
    "duration": 10,
@@ -213,55 +213,55 @@
   },
   {
    "id": "aero_baixo",
-   "name": "Aero Baixo",
+   "name": "Modo Leve",
    "category": "estrategia",
    "rarity": "comum",
    "duration": 10,
    "intensity": 0.05,
    "mech": "lowdrag",
-   "desc": "Máxima +5%, porém aderência -5% (10 s).",
+   "desc": "Máxima +5%, porém curvas -5% (10 s).",
    "icon": "wing",
    "vfx": "trail"
   },
   {
    "id": "tracado",
-   "name": "Traçado Perfeito",
+   "name": "Rota Calculada",
    "category": "estrategia",
    "rarity": "raro",
    "duration": 10,
    "intensity": 0.1,
    "mech": "grip",
-   "desc": "Aderência nas curvas +10% por 10 s.",
+   "desc": "Curvas +10% por 10 s.",
    "icon": "curve",
    "vfx": "trail"
   },
   {
    "id": "linha_ideal",
-   "name": "Linha Ideal",
+   "name": "Navegação Estelar",
    "category": "estrategia",
    "rarity": "epico",
    "duration": 12,
    "intensity": 0.08,
    "mech": "ideal_line",
-   "desc": "Aderência +8% e troca de faixa 30% mais rápida (12 s).",
+   "desc": "Curvas +8% e troca de faixa 30% mais rápida (12 s).",
    "icon": "line",
    "vfx": "trail"
   },
   {
    "id": "leitura_pista",
-   "name": "Leitura de Pista",
+   "name": "Radar de Portão",
    "category": "estrategia",
    "rarity": "comum",
    "duration": 0,
    "intensity": 1,
    "mech": "extra_choice",
-   "desc": "No próximo portão você verá 4 cartas e aderência +3% até lá.",
+   "desc": "No próximo portão você verá 4 cartas e curvas +3% até lá.",
    "icon": "eye",
    "vfx": "trail"
   },
   {
    "id": "pulso_emi",
-   "name": "Pulso EMI",
+   "name": "Laser Atordoante",
    "category": "ataque",
    "rarity": "raro",
    "duration": 4,
@@ -273,7 +273,7 @@
   },
   {
    "id": "bloqueio",
-   "name": "Bloqueio",
+   "name": "Campo de Gravidade",
    "category": "ataque",
    "rarity": "comum",
    "duration": 4,
@@ -285,19 +285,19 @@
   },
   {
    "id": "pressao",
-   "name": "Pressão",
+   "name": "Míssil Teleguiado",
    "category": "ataque",
    "rarity": "comum",
    "duration": 5,
    "intensity": 0.08,
    "mech": "atk_grip",
-   "desc": "Rival à frente (até 40 m): aderência -8% por 5 s.",
+   "desc": "Rival à frente (até 40 m): curvas -8% por 5 s.",
    "icon": "pressure",
    "vfx": "emp"
   },
   {
    "id": "desestabilizar",
-   "name": "Desestabilizar",
+   "name": "Pulso EMP",
    "category": "ataque",
    "rarity": "raro",
    "duration": 5,
@@ -309,19 +309,19 @@
   },
   {
    "id": "ima",
-   "name": "Ímã",
+   "name": "Raio Trator",
    "category": "ataque",
    "rarity": "raro",
    "duration": 10,
    "intensity": 1.0,
    "mech": "magnet",
-   "desc": "Vácuo com alcance dobrado e força x1,8 por 10 s.",
+   "desc": "Rastro com alcance dobrado e força x1,8 por 10 s.",
    "icon": "magnet",
    "vfx": "trail"
   },
   {
    "id": "onda_choque",
-   "name": "Onda de Choque",
+   "name": "Onda de Choque Estelar",
    "category": "ataque",
    "rarity": "epico",
    "duration": 0,
@@ -333,7 +333,7 @@
   },
   {
    "id": "multiplicador",
-   "name": "Multiplicador",
+   "name": "Amplificador Quântico",
    "category": "especial",
    "rarity": "raro",
    "duration": 0,
@@ -345,31 +345,31 @@
   },
   {
    "id": "sequencia_turbo",
-   "name": "Sequência Turbo",
+   "name": "Hiperpropulsão Tripla",
    "category": "especial",
    "rarity": "epico",
    "duration": 9,
    "intensity": 0.06,
    "mech": "triple_burst",
-   "desc": "Três disparos de nitro: agora, em 3 s e em 6 s.",
+   "desc": "Três disparos de hiperpropulsão: agora, em 3 s e em 6 s.",
    "icon": "bolt3",
    "vfx": "nitro"
   },
   {
    "id": "recuperacao_emergencial",
-   "name": "Recuperação Emergencial",
+   "name": "Buraco de Minhoca",
    "category": "especial",
    "rarity": "raro",
    "duration": 6,
    "intensity": 0.08,
    "mech": "emergency",
-   "desc": "Se estiver em 5º ou pior: nitro forte e máxima +8% (6 s). Senão, nitro leve.",
+   "desc": "Se estiver em 5º ou pior: salto forte e máxima +8% (6 s). Senão, salto leve.",
    "icon": "medkit",
    "vfx": "gold"
   },
   {
    "id": "combo",
-   "name": "Combo",
+   "name": "Constelação",
    "category": "especial",
    "rarity": "epico",
    "duration": -1,
@@ -381,13 +381,13 @@
   },
   {
    "id": "coracao_campeao",
-   "name": "Coração de Campeão",
+   "name": "Coração de Supernova",
    "category": "especial",
    "rarity": "lendario",
    "duration": -1,
    "intensity": 0.04,
    "mech": "champion",
-   "desc": "Até o fim: máxima +4%, aderência +4% e 1 escudo.",
+   "desc": "Até o fim: máxima +4%, curvas +4% e 1 escudo.",
    "icon": "heart",
    "vfx": "gold"
   }
@@ -443,7 +443,7 @@
      "vacuo",
      "ima"
     ],
-    "desc": "Vácuo + Ímã: vácuo +30% até o fim.",
+    "desc": "Rastro Iônico + Raio Trator: rastro +30% até o fim.",
     "mods": {
      "slip": 0.3
     }
@@ -455,7 +455,7 @@
      "escudo",
      "blindagem"
     ],
-    "desc": "Escudo + Blindagem: +1 escudo extra.",
+    "desc": "Escudo de Plasma + Blindagem Estelar: +1 escudo extra.",
     "mods": {
      "shield": 1
     }
@@ -467,19 +467,19 @@
      "nitro",
      "explosao"
     ],
-    "desc": "Nitro + Explosão: aceleração +8% até o fim.",
+    "desc": "Hiperpropulsão + Ignição de Plasma: aceleração +8% até o fim.",
     "mods": {
      "accel": 0.08
     }
    },
    {
     "id": "cirurgiao",
-    "name": "Cirurgião",
+    "name": "Piloto Cirúrgico",
     "cards": [
      "tracado",
      "linha_ideal"
     ],
-    "desc": "Traçado + Linha Ideal: aderência +4% até o fim.",
+    "desc": "Rota Calculada + Navegação Estelar: curvas +4% até o fim.",
     "mods": {
      "grip": 0.04
     }

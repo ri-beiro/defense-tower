@@ -19,24 +19,25 @@ static func make_racer(idx: int, driver_id: String, levels: Dictionary, mastery:
 	r.team_color = Color(d.get("team_color", "#cc2222"))
 	r.helmet_color = Color(d.get("helmet", "#ffcc00"))
 	r.part_levels = levels.duplicate()
-	r.power = CarStats.power(levels)
+	r.power = ShipStats.power(levels)
 	r.drv = DriverSystem.race_mods(driver_id, mastery, condition)
 	r.ability = r.drv.ability
-	var ph := CarStats.physics(levels, r.drv)
+	var ph := ShipStats.physics(levels, r.drv)
 	r.v_top = ph.v_top
 	r.accel = ph.accel
 	r.grip = ph.grip
 	r.lane_time = ph.lane_time
 	r.col_loss = ph.col_loss
 	r.debuff_res = ph.debuff_res
+	r.energy = ph.energy
 	return r
 
 
 ## Níveis das peças de um rival: média da liga ± dispersão, com pequena variação por categoria.
 static func ai_levels(base: float, rng: RandomNumberGenerator) -> Dictionary:
 	var out := {}
-	for c in CarStats.CATS:
-		out[c] = clampi(int(round(base + rng.randf_range(-0.6, 0.6))), 1, CarStats.MAX_LEVEL)
+	for c in ShipStats.CATS:
+		out[c] = clampi(int(round(base + rng.randf_range(-0.6, 0.6))), 1, ShipStats.MAX_LEVEL)
 	return out
 
 

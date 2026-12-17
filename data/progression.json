@@ -401,7 +401,7 @@
   },
   {
    "id": "a_races_200",
-   "name": "Quilometragem Alta",
+   "name": "Anos-Luz",
    "stat": "races",
    "target": 200,
    "reward": {
@@ -428,7 +428,7 @@
   },
   {
    "id": "a_wins_100",
-   "name": "Lenda das Pistas",
+   "name": "Lenda das Galáxias",
    "stat": "wins",
    "target": 100,
    "reward": {
@@ -473,7 +473,7 @@
   },
   {
    "id": "a_merge_10",
-   "name": "Mecânico",
+   "name": "Mecânico de Hangar",
    "stat": "merges",
    "target": 10,
    "reward": {
@@ -554,7 +554,7 @@
   },
   {
    "id": "a_stage_30",
-   "name": "Campeão APEX",
+   "name": "Campeão Cósmico",
    "stat": "stage_cleared",
    "target": 30,
    "reward": {

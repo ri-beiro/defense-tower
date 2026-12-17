@@ -3,7 +3,7 @@
  "circuits": [
   {
    "id": "porto_rubro",
-   "name": "Urbano de Porto Rubro",
+   "name": "Estação Rubra",
    "style": "urbano",
    "lighting": "tarde",
    "seed": 2,
@@ -68,7 +68,7 @@
   },
   {
    "id": "costa_azulina",
-   "name": "Costa Azulina",
+   "name": "Anéis Azulinos",
    "style": "costeiro",
    "lighting": "manha",
    "seed": 1008,
@@ -138,7 +138,7 @@
   },
   {
    "id": "serra_condor",
-   "name": "Serra do Condor",
+   "name": "Cinturão Condor",
    "style": "montanha",
    "lighting": "manha",
    "seed": 2001,
@@ -198,7 +198,7 @@
   },
   {
    "id": "dunas_sahrim",
-   "name": "Dunas de Sahrim",
+   "name": "Sol de Sahrim",
    "style": "deserto",
    "lighting": "meio_dia",
    "seed": 3000,
@@ -253,7 +253,7 @@
   },
   {
    "id": "arena_horizonte",
-   "name": "Arena Horizonte",
+   "name": "Arena Nebulosa",
    "style": "moderno",
    "lighting": "tarde",
    "seed": 4011,
@@ -313,7 +313,7 @@
   },
   {
    "id": "noturno_lumen",
-   "name": "Noturno de Lúmen",
+   "name": "Abismo de Lúmen",
    "style": "noturno",
    "lighting": "noite",
    "seed": 5011,
@@ -378,7 +378,7 @@
   },
   {
    "id": "labirinto_kessel",
-   "name": "Labirinto de Kessel",
+   "name": "Labirinto de Cristal",
    "style": "tecnico",
    "lighting": "nublado",
    "seed": 6000,
@@ -458,7 +458,7 @@
   },
   {
    "id": "reta_trovao",
-   "name": "Reta do Trovão",
+   "name": "Corredor do Trovão",
    "style": "velocidade",
    "lighting": "meio_dia",
    "seed": 7014,
@@ -503,7 +503,7 @@
   },
   {
    "id": "avenida_solaris",
-   "name": "Avenida Solaris",
+   "name": "Anel Solaris",
    "style": "urbano",
    "lighting": "por_do_sol",
    "seed": 8002,
@@ -573,7 +573,7 @@
   },
   {
    "id": "baia_ventos",
-   "name": "Baía dos Ventos",
+   "name": "Baía dos Cometas",
    "style": "costeiro",
    "lighting": "tarde",
    "seed": 9001,
@@ -628,7 +628,7 @@
   },
   {
    "id": "passo_nevado",
-   "name": "Passo Nevado",
+   "name": "Passagem Gelada",
    "style": "montanha",
    "lighting": "nublado",
    "seed": 10001,
@@ -698,7 +698,7 @@
   },
   {
    "id": "canion_ferrugem",
-   "name": "Cânion Ferrugem",
+   "name": "Cânion Ferrugem-7",
    "style": "deserto",
    "lighting": "por_do_sol",
    "seed": 11004,
@@ -748,7 +748,7 @@
   },
   {
    "id": "complexo_vortice",
-   "name": "Complexo Vórtice",
+   "name": "Vórtice Neon",
    "style": "moderno",
    "lighting": "manha",
    "seed": 12000,
@@ -868,7 +868,7 @@
   },
   {
    "id": "circuito_relojoeiro",
-   "name": "Circuito Relojoeiro",
+   "name": "Engrenagem Lunar",
    "style": "tecnico",
    "lighting": "tarde",
    "seed": 14002,
@@ -988,7 +988,7 @@
   },
   {
    "id": "centro_nova_albia",
-   "name": "Centro de Nova Albia",
+   "name": "Doca Nova Albia",
    "style": "urbano",
    "lighting": "noite",
    "seed": 16001,
@@ -1068,7 +1068,7 @@
   },
   {
    "id": "falesias_mare",
-   "name": "Falésias de Maré Alta",
+   "name": "Marés de Aquária",
    "style": "costeiro",
    "lighting": "por_do_sol",
    "seed": 17003,
@@ -1123,7 +1123,7 @@
   },
   {
    "id": "vale_aguias",
-   "name": "Vale das Águias",
+   "name": "Vale dos Meteoros",
    "style": "montanha",
    "lighting": "por_do_sol",
    "seed": 18002,
@@ -1183,7 +1183,7 @@
   },
   {
    "id": "oasis_miragem",
-   "name": "Oásis Miragem",
+   "name": "Miragem Solar",
    "style": "deserto",
    "lighting": "manha",
    "seed": 19001,
@@ -1233,7 +1233,7 @@
   },
   {
    "id": "autodromo_prisma",
-   "name": "Autódromo Prisma",
+   "name": "Prisma Cósmico",
    "style": "moderno",
    "lighting": "noite",
    "seed": 20001,
@@ -1303,7 +1303,7 @@
   },
   {
    "id": "rota_meia_noite",
-   "name": "Rota Meia-Noite",
+   "name": "Rota do Vazio",
    "style": "noturno",
    "lighting": "noite",
    "seed": 21002,
@@ -1373,7 +1373,7 @@
   },
   {
    "id": "grampo_moinho",
-   "name": "Grampo do Moinho",
+   "name": "Grampo de Quartzo",
    "style": "tecnico",
    "lighting": "manha",
    "seed": 22000,

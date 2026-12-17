@@ -7,7 +7,7 @@ var sim: RaceSim
 var track: TrackData
 var builder: TrackBuilder
 var envb: EnvironmentBuilder
-var cars: Array[CarVisual] = []
+var cars: Array[ShipVisual] = []
 var prev_state: Array[Vector2] = []    # (dist, x) antes do último passo
 var cam: ChaseCamera
 var hud: RaceHUD
@@ -15,7 +15,6 @@ var vfx: RaceVFX
 var engine: AudioStreamPlayer
 var engine_others: AudioStreamPlayer
 var charge_snd: AudioStreamPlayer
-var flame: MeshInstance3D
 var bubble: MeshInstance3D
 var _player_finished_at := -1.0
 var _done := false
@@ -28,8 +27,8 @@ var tags: Array = []                   # etiqueta de nome sobre cada carro rival
 var _pending_lane := 0                 # toque recebido durante uma troca: executa assim que possível
 var _pending_t := 0.0
 
-const STYLE_COLORS := {"urbano": Color("9aa7c7"), "costeiro": Color("29b6f6"), "montanha": Color("66bb6a"), "deserto": Color("ffb74d"),
-	"moderno": Color("ab47bc"), "noturno": Color("3f51b5"), "tecnico": Color("ef5350"), "alta_velocidade": Color("ffd23a")}
+const STYLE_COLORS := {"urbano": Color("4fc3ff"), "costeiro": Color("3bd1c3"), "montanha": Color("c08bff"), "deserto": Color("ff7a4a"),
+	"moderno": Color("ff6ad5"), "noturno": Color("8a5cff"), "tecnico": Color("7dffcf"), "velocidade": Color("ffd23a")}
 
 
 func _ready() -> void:
@@ -37,7 +36,8 @@ func _ready() -> void:
 	if req.is_empty():
 		# acesso direto à cena (teste): etapa 1
 		var st := DataDB.stage(1)
-		req = {"mode": "free", "stage": 1, "circuit": st.circuit, "laps": 2, "cards": true, "attacks": true, "label": "Teste",
+		var qa := QAAutoplay.args()
+		req = {"mode": "free", "stage": 1, "circuit": String(qa.get("circuit", st.circuit)), "laps": 2, "cards": true, "attacks": true, "label": "Teste",
 			"setup": {"field": 8, "seed": 1, "difficulty": 1, "ai_level": 1.0, "ai_spread": 1.0, "player_grid": 6, "player": GameManager.player_setup()}}
 		GameManager.race_request = req
 	var quality := _quality()
@@ -51,9 +51,10 @@ func _ready() -> void:
 	sim = RaceSim.new()
 	sim.setup(track, racers, int(req.laps), int(req.setup.seed), bool(req.cards), bool(req.attacks))
 	for r in racers:
-		var car := CarVisual.new()
+		var car := ShipVisual.new()
 		if not r.is_player:
 			car.lod_far = 90.0 if quality != "high" else 140.0
+			car.outline = quality != "low"
 		add_child(car)
 		car.setup(r.part_levels, r.team_color, r.team_color.lightened(0.55) if r.team_color.v < 0.5 else Color("f4f4f4"), r.helmet_color)
 		cars.append(car)
@@ -62,17 +63,7 @@ func _ready() -> void:
 		_prev_x.append(r.x)
 		_steer.append(0.0)
 	var pc := cars[sim.player.idx]
-	flame = RaceVFX.exhaust_flame(pc)
-	bubble = RaceVFX.shield_bubble(pc)
-	if track.lighting == "noite" or track.lighting == "por_do_sol":
-		var head := SpotLight3D.new()
-		head.position = Vector3(0, 0.6, -2.6)
-		head.rotation_degrees = Vector3(-6, 0, 0)
-		head.spot_range = 70.0
-		head.spot_angle = 30.0
-		head.light_energy = 6.0 if track.lighting == "noite" else 2.0
-		head.light_color = Color("fff4e0")
-		pc.add_child(head)
+	bubble = RaceVFX.shield_bubble(pc.hover_root)
 	cam = ChaseCamera.new()
 	cam.shake_enabled = bool(GameManager.p().settings.get("shake", true))
 	add_child(cam)
@@ -373,9 +364,7 @@ func _process(delta: float) -> void:
 		boosting = boosting or p.launch_q > 0.8
 	cam.boost = lerpf(cam.boost, 1.0 if boosting else 0.0, minf(1.0, delta * 5.0))
 	cam.follow(delta)
-	flame.visible = boosting and sim.phase == RaceSim.Phase.RUNNING
-	if flame.visible:
-		flame.scale = Vector3.ONE * randf_range(0.8, 1.25)
+	pc.boost = lerpf(pc.boost, 1.0 if boosting and sim.phase == RaceSim.Phase.RUNNING else 0.0, minf(1.0, delta * 6.0))
 	bubble.visible = p.shields() > 0
 	if vfx.speed_lines:
 		vfx.speed_lines.emitting = sim.phase == RaceSim.Phase.RUNNING and (boosting or cam.speed_ratio > 0.92)
@@ -385,7 +374,7 @@ func _process(delta: float) -> void:
 		if tg:
 			var dd: float = sim.racers[i].dist - p.dist
 			tg.visible = dd > 1.5 and dd < 80.0 and sim.phase != RaceSim.Phase.FINISHED
-	# áudio do motor
+	# áudio do propulsor
 	if sim.phase == RaceSim.Phase.COUNTDOWN:
 		engine.pitch_scale = 0.8 + p.charge * 1.4
 		if sim.player_hold and not charge_snd.playing:
@@ -395,9 +384,8 @@ func _process(delta: float) -> void:
 		charge_snd.pitch_scale = 0.7 + p.charge * 1.2
 	else:
 		var ratio := clampf(p.speed / maxf(1.0, p.v_top), 0.0, 1.3)
-		# "marchas": o tom sobe e cai em ciclos, como trocas de marcha
-		var gear := fmod(ratio * 6.0, 1.0)
-		engine.pitch_scale = 0.55 + ratio * 0.9 + gear * 0.35
+		# propulsor: o zumbido sobe suave com a velocidade (sem marchas)
+		engine.pitch_scale = 0.6 + ratio * 0.85
 		engine.volume_db = -9.0 + ratio * 3.0
 		var nearest := 999.0
 		for r in sim.racers:

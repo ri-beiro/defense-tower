@@ -36,7 +36,7 @@ func build() -> void:
 	play.pressed.connect(func(): GameManager.start_league(n))
 	panel.add_child(play)
 	var row := UI.hbox(14)
-	for it in [["wrench", "Garagem", "garage"], ["helmet", "Pilotos", "drivers"], ["trophy", "Ligas", "leagues"]]:
+	for it in [["wrench", "Hangar", "garage"], ["helmet", "Pilotos", "drivers"], ["trophy", "Ligas", "leagues"]]:
 		row.add_child(_tile(it[0], it[1], it[2]))
 	panel.add_child(row)
 

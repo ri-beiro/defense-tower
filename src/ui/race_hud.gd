@@ -453,7 +453,7 @@ func go(q: float, perfect: bool, overheat: bool) -> void:
 	if perfect:
 		message("LARGADA PERFEITA!", UI.GREEN, 40)
 	elif overheat:
-		message("MOTOR AFOGADO", Color("ff4040"), 36)
+		message("REATOR AFOGADO", Color("ff4040"), 36)
 	else:
 		message("Turbo %d%%" % int(round(q * 100)), UI.GOLD, 32)
 	var tw := create_tween()
@@ -686,7 +686,7 @@ func show_results(s: Dictionary) -> void:
 		xp_line += "   ·   Passe +%d nível" % int(s.pass_ups)
 	rv.add_child(UI.label(xp_line, 24, UI.TEXT, "Bold"))
 	for part in s.get("parts", []):
-		rv.add_child(UI.label("Nova peça: %s nível %d" % [CarStats.CAT_NAMES[part.cat], int(part.level)], 24, UI.CYAN, "Bold"))
+		rv.add_child(UI.label("Nova peça: %s nível %d" % [ShipStats.CAT_NAMES[part.cat], int(part.level)], 24, UI.CYAN, "Bold"))
 	if s.has("driver"):
 		rv.add_child(UI.label("Maestria do piloto +%d XP" % int(s.driver.mastery_xp), 22, UI.METAL, "SemiBold"))
 	v.add_child(rp)

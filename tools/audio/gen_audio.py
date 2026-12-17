@@ -1,4 +1,4 @@
-"""Sintetiza todos os efeitos e músicas do APEX RUSH 3D (áudio 100% original, gerado por código).
+"""Sintetiza todos os efeitos e músicas do COSMO RACERS (áudio 100% original, gerado por código).
 
 Uso: python3 tools/audio/gen_audio.py   → assets/audio/*.wav (mono 16 bits, 22.05/32 kHz)
 """
@@ -80,17 +80,15 @@ def save(name, x, sr=SR, peak=0.89, loop=False):
 
 
 def engine(f0, dur, grit):
-    """Motor V6 turbo estilizado: harmônicos com pulsos de combustão e aspereza."""
+    """Propulsor de nave cartoon: zumbido suave (fundamental + quinta + oitava, coro leve) e sopro de jato.
+    Frequências inteiras para o loop de 1 s fechar sem clique."""
     t = t_(dur)
-    fire = f0 * 3
-    x = 0.0
-    for h, a in ((1, 1.0), (2, 0.55), (3, 0.42), (4, 0.25), (6, 0.18), (8, 0.1)):
-        x = x + a * np.sin(2 * np.pi * f0 * h * t + h * 0.7)
-    pulse = (0.5 + 0.5 * np.sin(2 * np.pi * fire * t)) ** 3
-    x = x * (0.65 + 0.35 * pulse)
-    x = x + grit * lowpass(noise(len(t)), 2500) * (0.4 + pulse)
-    x = np.tanh(x * 1.4)
-    return lowpass(x, 5200)
+    x = (np.sin(2 * np.pi * f0 * t) + 0.45 * np.sin(2 * np.pi * (f0 + 1) * t)
+         + 0.4 * np.sin(2 * np.pi * f0 * 1.5 * t) + 0.3 * np.sin(2 * np.pi * f0 * 2 * t + 0.4)
+         + 0.12 * np.sin(2 * np.pi * f0 * 4 * t))
+    x = x * (0.85 + 0.15 * np.sin(2 * np.pi * 6 * t))
+    jet = lowpass(highpass(noise(len(t)), 400), 2600) * grit
+    return np.tanh((x * 0.6 + jet) * 1.2)
 
 
 def main():

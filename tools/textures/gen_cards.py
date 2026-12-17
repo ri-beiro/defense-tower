@@ -1,167 +1,136 @@
-"""Ilustrações originais dos cartões de circuito (uma por estilo), geradas proceduralmente.
-Saída: assets/ui/cards/<estilo>.png (300x400). Uso: python3 tools/textures/gen_cards.py"""
-import math, random
+"""Ilustrações originais dos cartões de setor espacial (uma por tema), geradas proceduralmente.
+Requer os céus de tools/textures/gen_space.py. Saída: assets/ui/cards/<estilo>.png (300x400).
+Uso: python3 tools/textures/gen_cards.py"""
+import math
+import os
+import random
+
 from PIL import Image, ImageDraw, ImageFilter
 
 W, H = 300, 400
-OUT = "assets/ui/cards/"
+ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
+SPACE = os.path.join(ROOT, "assets", "textures", "space")
+OUT = os.path.join(ROOT, "assets", "ui", "cards")
 
+# planeta (textura, raio, x, y, tinta), cor do deque, cor da borda luminosa, extras
 STYLES = {
-    # céu topo, céu horizonte, chão
-    "urbano":          ((70, 130, 210), (190, 220, 245), (90, 120, 80)),
-    "costeiro":        ((40, 140, 230), (180, 225, 250), (120, 170, 90)),
-    "montanha":        ((50, 120, 210), (200, 225, 245), (80, 140, 80)),
-    "deserto":         ((90, 60, 150), (250, 150, 90), (200, 160, 100)),
-    "moderno":         ((60, 110, 200), (210, 225, 250), (110, 150, 100)),
-    "noturno":         ((10, 15, 45), (50, 50, 110), (30, 40, 50)),
-    "tecnico":         ((90, 150, 220), (230, 235, 245), (95, 150, 85)),
-    "alta_velocidade": ((240, 140, 70), (255, 210, 140), (150, 150, 90)),
+    "urbano": ("ice", 120, 230, 90, (170, 200, 255), (59, 76, 147), (79, 227, 255), "station"),
+    "costeiro": ("ice", 110, 70, 110, (150, 240, 255), (47, 111, 143), (111, 242, 224), "ring"),
+    "montanha": ("rock", 95, 220, 80, (255, 255, 255), (90, 74, 134), (255, 155, 208), "rocks"),
+    "deserto": ("gas", 130, 210, 120, (255, 255, 255), (122, 63, 90), (255, 179, 71), "sun"),
+    "moderno": ("candy", 100, 80, 90, (255, 255, 255), (74, 47, 128), (255, 106, 213), "ring"),
+    "noturno": ("lava", 60, 230, 70, (255, 255, 255), (42, 35, 80), (162, 123, 255), "hole"),
+    "tecnico": ("rock", 105, 220, 100, (143, 255, 224), (47, 106, 106), (125, 255, 207), "crystals"),
+    "velocidade": ("gas", 115, 70, 100, (160, 192, 255), (53, 80, 160), (255, 210, 58), "hoops"),
 }
 
 
-def lerp(a, b, t):
-    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+def planet(img, tex, r, cx, cy, tint):
+    t = Image.open(os.path.join(SPACE, f"planet_{tex}.png")).convert("RGB").resize((r * 2, r * 2))
+    t = Image.blend(t, Image.new("RGB", t.size, tint), 0.25)
+    m = Image.new("L", (r * 2, r * 2), 0)
+    ImageDraw.Draw(m).ellipse([0, 0, r * 2 - 1, r * 2 - 1], fill=255)
+    # sombreamento cartoon: lado da sombra mais escuro em duas faixas
+    sh = Image.new("L", (r * 2, r * 2), 0)
+    ImageDraw.Draw(sh).ellipse([int(r * 0.55), int(r * 0.35), int(r * 2.6), int(r * 2.4)], fill=95)
+    sh = sh.filter(ImageFilter.GaussianBlur(r * 0.06))
+    t = Image.composite(Image.new("RGB", t.size, (20, 10, 50)), t, sh)
+    glow = Image.new("RGBA", (r * 3, r * 3), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse([r * 0.4, r * 0.4, r * 2.6, r * 2.6], fill=tint + (110,))
+    glow = glow.filter(ImageFilter.GaussianBlur(r * 0.18))
+    img.alpha_composite(glow, (int(cx - r * 1.5), int(cy - r * 1.5)))
+    img.paste(t, (cx - r, cy - r), m)
 
 
-def sky(d, top, hor, hy):
-    for y in range(hy):
-        d.line([(0, y), (W, y)], fill=lerp(top, hor, y / hy))
+def ring(d, cx, cy, r, col):
+    for k in range(6):
+        rr = r * (1.25 + k * 0.08)
+        d.ellipse([cx - rr * 1.6, cy - rr * 0.35, cx + rr * 1.6, cy + rr * 0.35], outline=col + (170 - k * 20,), width=3)
 
 
-def clouds(d, rnd, col=(255, 255, 255)):
-    for _ in range(4):
-        x, y = rnd.randint(-20, W), rnd.randint(20, 120)
-        for k in range(5):
-            r = rnd.randint(14, 26)
-            d.ellipse([x + k * 18 - r, y - r * 0.6, x + k * 18 + r, y + r * 0.6], fill=col)
+def track(img, deck, edge):
+    """Pista flutuante em perspectiva, curvando para o horizonte."""
+    d = ImageDraw.Draw(img)
+    pts_l, pts_r = [], []
+    for i in range(40):
+        t = i / 39
+        y = H - t * 170
+        cx = W * 0.5 + math.sin(t * 2.2) * 70 * t
+        half = 150 * (1 - t) ** 1.4 + 6
+        pts_l.append((cx - half, y))
+        pts_r.append((cx + half, y))
+    # casco por baixo
+    under = [(x, y + 18 * (1 - i / 39) + 3) for i, (x, y) in enumerate(pts_l)]
+    under_r = [(x, y + 18 * (1 - i / 39) + 3) for i, (x, y) in enumerate(pts_r)]
+    d.polygon(under + under_r[::-1], fill=(235, 240, 255, 255))
+    d.polygon(pts_l + pts_r[::-1], fill=deck + (255,))
+    # bordas e linhas de faixa
+    for side in (pts_l, pts_r):
+        d.line(side, fill=edge + (255,), width=6)
+    for lane in (1 / 3, 2 / 3):
+        for i in range(0, 38, 3):
+            a = [pts_l[i][k] + (pts_r[i][k] - pts_l[i][k]) * lane for k in (0, 1)]
+            b = [pts_l[i + 1][k] + (pts_r[i + 1][k] - pts_l[i + 1][k]) * lane for k in (0, 1)]
+            d.line([tuple(a), tuple(b)], fill=(240, 248, 255, 255), width=max(1, int(4 * (1 - i / 39)) + 1))
 
 
-def mountains(d, rnd, hy, col, snow=False, h=150, n=4):
-    for i in range(n):
-        cx = rnd.randint(-40, W + 40)
-        mh = rnd.randint(int(h * 0.5), h)
-        mw = rnd.randint(110, 190)
-        pts = [(cx - mw, hy), (cx, hy - mh), (cx + mw, hy)]
-        d.polygon(pts, fill=col)
-        d.polygon([(cx, hy - mh), (cx + mw, hy), (cx + mw * 0.2, hy)], fill=tuple(max(0, c - 25) for c in col))
-        if snow:
-            s = mh * 0.25
-            d.polygon([(cx, hy - mh), (cx - mw * s / mh, hy - mh + s), (cx + mw * s / mh, hy - mh + s)], fill=(245, 248, 255))
+def ship(d, x, y, s, col):
+    d.ellipse([x - 22 * s, y - 12 * s, x + 22 * s, y + 12 * s], fill=col, outline=(20, 16, 50), width=3)
+    d.polygon([(x - 18 * s, y + 2 * s), (x - 40 * s, y + 10 * s), (x - 16 * s, y + 10 * s)], fill=(250, 250, 255), outline=(20, 16, 50))
+    d.polygon([(x + 18 * s, y + 2 * s), (x + 40 * s, y + 10 * s), (x + 16 * s, y + 10 * s)], fill=(250, 250, 255), outline=(20, 16, 50))
+    d.ellipse([x - 10 * s, y - 20 * s, x + 10 * s, y - 2 * s], fill=(150, 230, 255), outline=(20, 16, 50), width=2)
+    d.ellipse([x - 8 * s, y + 4 * s, x + 8 * s, y + 14 * s], fill=(255, 220, 120))
 
 
-def buildings(d, rnd, hy, night=False):
-    x = -10
-    while x < W:
-        bw = rnd.randint(22, 48)
-        bh = rnd.randint(50, 170)
-        col = (40, 45, 75) if night else rnd.choice([(150, 165, 190), (120, 135, 165), (175, 185, 205)])
-        d.rectangle([x, hy - bh, x + bw, hy], fill=col)
-        for wy in range(hy - bh + 8, hy - 6, 12):
-            for wx in range(x + 5, x + bw - 5, 9):
-                if rnd.random() < (0.55 if night else 0.8):
-                    wc = (255, 220, 120) if night else (200, 225, 250)
-                    d.rectangle([wx, wy, wx + 4, wy + 6], fill=wc)
-        x += bw + rnd.randint(2, 8)
+def card(style):
+    tex, r, px, py, tint, deck, edge, extra = STYLES[style]
+    sky = Image.open(os.path.join(SPACE, f"sky_{style}.jpg")).convert("RGBA")
+    sky = sky.crop((700, 180, 1100, 713)).resize((W, H))
+    img = sky.copy()
+    rnd = random.Random(style)
+    d = ImageDraw.Draw(img)
+    if extra == "sun":
+        g = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(g).ellipse([20, 20, 150, 150], fill=(255, 200, 110, 230))
+        img.alpha_composite(g.filter(ImageFilter.GaussianBlur(14)))
+        d.ellipse([45, 45, 125, 125], fill=(255, 236, 170))
+    if extra == "hole":
+        g = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(g)
+        gd.ellipse([30, 60, 200, 230], fill=(140, 80, 255, 180))
+        img.alpha_composite(g.filter(ImageFilter.GaussianBlur(20)))
+        for k in range(8):
+            d.ellipse([20 + k * 2, 125 - k, 210 - k * 2, 165 + k], outline=(255, 170, 90, 200 - k * 20), width=3)
+        d.ellipse([85, 115, 145, 175], fill=(6, 2, 14))
+    planet(img, tex, r if extra != "hole" else 40, px, py, tint)
+    d = ImageDraw.Draw(img)
+    if extra == "ring":
+        ring(d, px, py, r * 0.9, (255, 240, 220))
+    if extra in ("rocks", "crystals", "station", "hoops"):
+        for _ in range(9):
+            x, y, s = rnd.randint(0, W), rnd.randint(150, 250), rnd.randint(6, 18)
+            if extra == "rocks":
+                d.polygon([(x + math.cos(a) * s * rnd.uniform(0.7, 1.2), y + math.sin(a) * s * rnd.uniform(0.7, 1.2)) for a in [k * 1.05 for k in range(6)]],
+                          fill=(150, 130, 200), outline=(60, 40, 100))
+            elif extra == "crystals":
+                d.polygon([(x, y - s * 2), (x + s * 0.5, y), (x - s * 0.5, y)], fill=(140, 255, 225), outline=(30, 90, 100))
+            elif extra == "hoops":
+                d.ellipse([x - s, y - s * 1.3, x + s, y + s * 1.3], outline=edge + (255,), width=3)
+        if extra == "station":
+            d.ellipse([30, 150, 110, 180], outline=(255, 120, 110), width=7)
+            d.ellipse([60, 152, 80, 178], fill=(230, 235, 250))
+    track(img, deck, edge)
+    d = ImageDraw.Draw(img)
+    ship(d, W * 0.5, H - 70, 1.4, (232, 52, 63))
+    # vinheta suave
+    v = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(v).rectangle([0, 0, W - 1, H - 1], outline=(10, 14, 40, 160), width=14)
+    img.alpha_composite(v.filter(ImageFilter.GaussianBlur(10)))
+    img.convert("RGB").save(os.path.join(OUT, f"{style}.png"), optimize=True)
+    print("card", style)
 
 
-def trees(d, rnd, hy, kind="round", n=10):
-    for _ in range(n):
-        x = rnd.randint(0, W)
-        s = rnd.uniform(0.6, 1.2)
-        base = hy + rnd.randint(2, 30)
-        if kind == "pine":
-            d.rectangle([x - 2, base - 8 * s, x + 2, base], fill=(90, 60, 40))
-            d.polygon([(x, base - 46 * s), (x - 14 * s, base - 6 * s), (x + 14 * s, base - 6 * s)], fill=(40, 100, 60))
-        elif kind == "palm":
-            d.line([(x, base), (x + 6 * s, base - 50 * s)], fill=(120, 90, 60), width=4)
-            for a in range(0, 360, 60):
-                ex = x + 6 * s + math.cos(math.radians(a)) * 22 * s
-                ey = base - 50 * s + math.sin(math.radians(a)) * 8 * s + 6
-                d.line([(x + 6 * s, base - 50 * s), (ex, ey)], fill=(50, 140, 70), width=4)
-        else:
-            d.rectangle([x - 2, base - 12 * s, x + 2, base], fill=(100, 70, 45))
-            d.ellipse([x - 13 * s, base - 40 * s, x + 13 * s, base - 10 * s], fill=(60, 130, 70))
-
-
-def road(d, hy, night=False):
-    # pista em perspectiva com zebras vermelho/branco
-    asphalt = (55, 58, 66) if not night else (35, 38, 48)
-    vx = W * 0.5
-    d.polygon([(vx - 8, hy), (vx + 8, hy), (W * 0.98, H), (W * 0.02, H)], fill=asphalt)
-    n = 14
-    for i in range(n):
-        t0, t1 = i / n, (i + 1) / n
-        y0 = hy + (H - hy) * t0 ** 1.6
-        y1 = hy + (H - hy) * t1 ** 1.6
-        for side in (-1, 1):
-            xa0 = vx + side * (8 + (W * 0.48 - 8) * t0 ** 1.6)
-            xa1 = vx + side * (8 + (W * 0.48 - 8) * t1 ** 1.6)
-            w0, w1 = 4 + 18 * t0 ** 1.6, 4 + 18 * t1 ** 1.6
-            col = (220, 40, 40) if i % 2 == 0 else (245, 245, 245)
-            d.polygon([(xa0, y0), (xa1, y1), (xa1 + side * w1, y1), (xa0 + side * w0, y0)], fill=col)
-        if i % 2 == 0:
-            d.polygon([(vx - 1 - 3 * t0, y0), (vx + 1 + 3 * t0, y0), (vx + 1 + 3 * t1, y1), (vx - 1 - 3 * t1, y1)], fill=(235, 235, 235))
-
-
-def make(style, seed):
-    rnd = random.Random(seed)
-    top, hor, ground = STYLES[style]
-    night = style == "noturno"
-    im = Image.new("RGB", (W, H))
-    d = ImageDraw.Draw(im)
-    hy = 230
-    sky(d, top, hor, hy)
-    if night:
-        for _ in range(60):
-            x, y = rnd.randint(0, W), rnd.randint(0, 170)
-            d.point((x, y), fill=(255, 255, 255))
-        d.ellipse([220, 40, 250, 70], fill=(245, 240, 220))
-    elif style in ("deserto", "alta_velocidade"):
-        d.ellipse([W * 0.5 - 40, hy - 70, W * 0.5 + 40, hy + 10], fill=(255, 230, 160))
-    else:
-        clouds(d, rnd)
-    d.rectangle([0, hy, W, H], fill=ground)
-    if style == "montanha":
-        mountains(d, rnd, hy, (110, 125, 150), snow=True, h=170, n=3)
-        d.rectangle([0, hy, W, H], fill=ground)
-        trees(d, rnd, hy, "pine", 16)
-    elif style == "costeiro":
-        d.rectangle([0, hy - 30, W, hy], fill=(40, 120, 190))
-        for i in range(8):
-            y = hy - 28 + i * 4
-            d.line([(rnd.randint(0, W), y), (rnd.randint(0, W), y)], fill=(150, 210, 240))
-        mountains(d, rnd, hy - 30, (120, 150, 120), h=50, n=2)
-        trees(d, rnd, hy, "palm", 8)
-    elif style == "deserto":
-        for i in range(3):
-            cx = rnd.randint(0, W)
-            d.ellipse([cx - 160, hy - 40 + i * 6, cx + 160, hy + 40], fill=(215, 160, 95))
-        d.rectangle([0, hy, W, H], fill=ground)
-        trees(d, rnd, hy, "palm", 4)
-    elif style in ("urbano", "noturno"):
-        buildings(d, rnd, hy, night)
-    elif style == "moderno":
-        buildings(d, rnd, hy - 10, False)
-        d.rectangle([0, hy - 10, W, hy], fill=(180, 190, 205))
-        trees(d, rnd, hy, "round", 8)
-    elif style == "tecnico":
-        mountains(d, rnd, hy, (120, 160, 120), h=80, n=4)
-        d.rectangle([0, hy, W, H], fill=ground)
-        trees(d, rnd, hy, "round", 14)
-    else:  # alta velocidade
-        mountains(d, rnd, hy, (180, 120, 100), h=60, n=3)
-        d.rectangle([0, hy, W, H], fill=ground)
-    road(d, hy, night)
-    # vinheta suave inferior para o texto
-    grad = Image.new("L", (1, H))
-    for y in range(H):
-        grad.putpixel((0, y), int(max(0, (y - 250) / 150) * 170))
-    shade = Image.new("RGB", (W, H), (10, 14, 28))
-    im = Image.composite(shade, im, grad.resize((W, H)))
-    im = im.filter(ImageFilter.SMOOTH)
-    im.save(OUT + style + ".png")
-
-
-for i, s in enumerate(STYLES):
-    make(s, 100 + i)
-print("ok", len(STYLES))
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    for st in STYLES:
+        card(st)

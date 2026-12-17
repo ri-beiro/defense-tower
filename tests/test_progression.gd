@@ -10,7 +10,7 @@ func _p() -> Dictionary:
 func test_new_profile() -> void:
 	var p := _p()
 	check(p.parts.size() == 8, "5 peças equipadas + 3 sobressalentes")
-	for c in CarStats.CATS:
+	for c in ShipStats.CATS:
 		check(not PartInventory.find(p, int(p.equipped[c])).is_empty(), "equipada válida: %s" % c)
 	check(p.drivers.size() == 16, "16 pilotos no perfil")
 	check(p.drivers.rafa.owned and p.drivers.lena.owned and not p.drivers.cometa.owned, "pilotos iniciais")
@@ -18,23 +18,23 @@ func test_new_profile() -> void:
 
 func test_merge_basic() -> void:
 	var p := _p()
-	var pair := PartInventory.find_pair(p, "motor")
+	var pair := PartInventory.find_pair(p, "thruster")
 	check(pair.size() == 2, "par de motores nível 1 encontrado")
-	check(pair.has(int(p.equipped.motor)), "par usa a peça equipada")
+	check(pair.has(int(p.equipped.thruster)), "par usa a peça equipada")
 	var r := PartInventory.merge(p, pair[0], pair[1], NOW)
 	check(r.ok and r.to == 2, "1+1 → 2")
-	check(int(PartInventory.find(p, int(p.equipped.motor)).level) == 2, "peça fundida fica equipada")
+	check(int(PartInventory.find(p, int(p.equipped.thruster)).level) == 2, "peça fundida fica equipada")
 	check(p.stats.merges == 1 and p.merge_history.size() == 1, "histórico registrado")
 
 
 func test_merge_invalid() -> void:
 	var p := _p()
-	var motor := int(p.equipped.motor)
-	var tires := int(p.equipped.tires)
+	var motor := int(p.equipped.thruster)
+	var tires := int(p.equipped.wings)
 	check(PartInventory.merge_error(p, motor, tires) != "", "categorias diferentes não fundem")
 	check(PartInventory.merge_error(p, motor, motor) != "", "mesma peça não funde consigo")
-	var a := PartInventory.add_part(p, "body", 3)
-	var b := PartInventory.add_part(p, "body", 4)
+	var a := PartInventory.add_part(p, "hull", 3)
+	var b := PartInventory.add_part(p, "hull", 4)
 	check(PartInventory.merge_error(p, a, b) != "", "níveis diferentes não fundem")
 	check(not PartInventory.merge(p, a, b, NOW).ok, "merge inválido não altera")
 	check(not PartInventory.find(p, a).is_empty() and not PartInventory.find(p, b).is_empty(), "peças preservadas")
@@ -42,18 +42,18 @@ func test_merge_invalid() -> void:
 
 func test_merge_to_13() -> void:
 	var p := _p()
-	var a := PartInventory.add_part(p, "rwing", 12)
-	var b := PartInventory.add_part(p, "rwing", 12)
+	var a := PartInventory.add_part(p, "reactor", 12)
+	var b := PartInventory.add_part(p, "reactor", 12)
 	var r := PartInventory.merge(p, a, b, NOW)
 	check(r.ok and r.to == 13, "12 + 12 → 13")
-	var c := PartInventory.add_part(p, "rwing", 13)
+	var c := PartInventory.add_part(p, "reactor", 13)
 	check(PartInventory.merge_error(p, r.uid, c) != "", "13 + 13 bloqueado (nível máximo)")
 	check(PartInventory.max_level(p) == 13, "nível máximo registrado")
 	# cadeia completa 1 → 13 usando 2^12 peças é inviável; validamos a cadeia nível a nível
 	var p2 := _p()
-	var cur := PartInventory.add_part(p2, "fwing", 1)
+	var cur := PartInventory.add_part(p2, "shield", 1)
 	for lv in range(1, 13):
-		var other := PartInventory.add_part(p2, "fwing", lv)
+		var other := PartInventory.add_part(p2, "shield", lv)
 		var m := PartInventory.merge(p2, cur, other, NOW)
 		check(m.ok and m.to == lv + 1, "cadeia %d → %d" % [lv, lv + 1])
 		cur = m.uid
@@ -64,12 +64,12 @@ func test_stats_monotonic() -> void:
 	var prev := -1.0
 	for lv in range(1, 14):
 		var levels := {}
-		for c in CarStats.CATS:
+		for c in ShipStats.CATS:
 			levels[c] = lv
-		var ph := CarStats.physics(levels)
+		var ph := ShipStats.physics(levels)
 		check(ph.v_top > prev, "velocidade cresce com o nível %d" % lv)
 		prev = ph.v_top
-	check(CarStats.visual_tier(1) == 0 and CarStats.visual_tier(13) == 4, "tiers visuais 0..4")
+	check(ShipStats.visual_tier(1) == 0 and ShipStats.visual_tier(13) == 4, "tiers visuais 0..4")
 
 
 func test_economy() -> void:
@@ -78,9 +78,9 @@ func test_economy() -> void:
 	check(not Economy.spend(p, {"credits": c0 + 1}), "não gasta além do saldo")
 	check(int(p.currencies.credits) == c0, "saldo intacto")
 	var price := Economy.part_price(1)
-	var uid := Economy.buy_part(p, "motor", 1)
+	var uid := Economy.buy_part(p, "thruster", 1)
 	check(uid > 0 and int(p.currencies.credits) == c0 - price, "compra debita o preço")
-	check(Economy.buy_part(p, "motor", 9) == -1, "não compra acima do nível da oficina")
+	check(Economy.buy_part(p, "thruster", 9) == -1, "não compra acima do nível da oficina")
 	p.currencies.fragments = Economy.CRATE_COST
 	var crate := Economy.buy_crate(p)
 	check(not crate.is_empty() and int(p.currencies.fragments) == 0, "caixa consome fragmentos")
@@ -262,9 +262,34 @@ func test_migration() -> void:
 	p.settings.erase("camera")
 	p.erase("pass")
 	p.drivers.erase("cometa")
-	p.equipped.motor = 99999
+	p.equipped.thruster = 99999
 	var m := Profile.migrate(p, NOW)
 	check(int(m.version) == Profile.VERSION, "versão atualizada")
 	check(m.stats.has("clean_races") and m.settings.has("camera") and m.has("pass"), "chaves faltantes recriadas")
 	check(m.drivers.has("cometa"), "piloto novo adicionado")
-	check(not PartInventory.find(m, int(m.equipped.motor)).is_empty(), "equipamento inválido reparado")
+	check(not PartInventory.find(m, int(m.equipped.thruster)).is_empty(), "equipamento inválido reparado")
+
+
+func test_migration_cars_to_ships() -> void:
+	# perfil v2 (tema de carros): categorias antigas devem virar as peças da nave, níveis preservados
+	var p := _p()
+	var old := {"thruster": "motor", "hull": "body", "wings": "tires", "shield": "fwing", "reactor": "rwing"}
+	var lv := {}
+	for part in p.parts:
+		part.level = 3
+		part.cat = old[part.cat]
+	var eq := {}
+	for k in p.equipped:
+		eq[old[k]] = p.equipped[k]
+		lv[k] = int(PartInventory.find(p, int(p.equipped[k])).level)
+	p.equipped = eq
+	p.merge_history = [{"cat": "rwing", "from": 2, "to": 3, "ts": NOW}]
+	p.version = 2
+	var m := Profile.migrate(p, NOW)
+	for c in ShipStats.CATS:
+		check(m.equipped.has(c), "equipado migrado: " + c)
+		check(int(PartInventory.find(m, int(m.equipped[c])).level) == 3, "nível preservado: " + c)
+	for part in m.parts:
+		check(part.cat in ShipStats.CATS, "categoria da peça migrada")
+	check(m.merge_history[0].cat == "reactor", "histórico de fusão migrado")
+	check(not m.equipped.has("motor"), "categoria antiga removida")

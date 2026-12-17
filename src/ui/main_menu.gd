@@ -14,10 +14,10 @@ const SCREENS := {
 	"settings": preload("res://src/ui/screens/settings_screen.gd"),
 	"prerace": preload("res://src/ui/screens/prerace_screen.gd"),
 }
-const TITLES := {"garage": "GARAGEM", "drivers": "PILOTOS", "leagues": "LIGAS", "circuits": "CIRCUITOS", "gp": "GRAND PRIX",
+const TITLES := {"garage": "HANGAR", "drivers": "PILOTOS", "leagues": "LIGAS", "circuits": "CIRCUITOS", "gp": "GRAND PRIX",
 	"pass": "RACING PASS", "missions": "MISSÕES", "settings": "CONFIGURAÇÕES"}
 
-var car: CarVisual
+var car: ShipVisual
 var turntable: Node3D
 var cam: Camera3D
 var cam_dist := 7.2
@@ -106,7 +106,7 @@ func _build_showroom() -> void:
 	turntable = Node3D.new()
 	turntable.transform = track.transform_at(-7.0, 0.0)
 	add_child(turntable)
-	car = CarVisual.new()
+	car = ShipVisual.new()
 	turntable.add_child(car)
 	_refresh_car()
 	cam = Camera3D.new()

@@ -244,7 +244,7 @@ func _launch() -> void:
 			if q > 0.93:
 				q = 1.0
 		r.launch_q = q
-		var p := float(r.drv.get("launch_power", 1.0))
+		var p := float(r.drv.get("launch_power", 1.0)) * r.energy
 		r.speed = 9.0 * q * p
 		r.add_effect({"id": "launch", "t": 2.6, "accel": 0.9 * q * p, "top": 0.03 * q})
 

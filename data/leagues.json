@@ -190,7 +190,7 @@
   },
   {
    "n": 7,
-   "name": "Duelo Costeiro",
+   "name": "Duelo nos Anéis",
    "tier": "prata",
    "tier_name": "Prata",
    "circuit": "baia_ventos",
@@ -215,7 +215,7 @@
   },
   {
    "n": 8,
-   "name": "Corrida Noturna",
+   "name": "Corrida no Vazio",
    "tier": "prata",
    "tier_name": "Prata",
    "circuit": "noturno_lumen",
@@ -240,7 +240,7 @@
   },
   {
    "n": 9,
-   "name": "Poeira e Asfalto",
+   "name": "Poeira Estelar",
    "tier": "prata",
    "tier_name": "Prata",
    "circuit": "canion_ferrugem",
@@ -315,7 +315,7 @@
   },
   {
    "n": 12,
-   "name": "Vento Contra",
+   "name": "Vento Solar",
    "tier": "ouro",
    "tier_name": "Ouro",
    "circuit": "complexo_vortice",
@@ -540,7 +540,7 @@
   },
   {
    "n": 21,
-   "name": "Brilho Noturno",
+   "name": "Brilho de Supernova",
    "tier": "diamante",
    "tier_name": "Diamante",
    "circuit": "labirinto_kessel",
@@ -740,7 +740,7 @@
   },
   {
    "n": 29,
-   "name": "Noite Decisiva",
+   "name": "Órbita Decisiva",
    "tier": "campeao",
    "tier_name": "Campeão",
    "circuit": "noturno_lumen",
@@ -771,14 +771,14 @@
    "circuit": "grampo_moinho",
    "laps": 3,
    "difficulty": 10,
-   "ai_level": 12.6,
+   "ai_level": 12.5,
    "ai_spread": 1.2,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 1
    },
-   "recommended_power": 455,
+   "recommended_power": 450,
    "reward": {
     "credits": 7048,
     "fragments": 13,

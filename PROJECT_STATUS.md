@@ -1,4 +1,4 @@
-# APEX RUSH 3D — PROJECT_STATUS
+# COSMO RACERS — PROJECT_STATUS
 
 Atualizado: 2026-12-17 · Godot 4.8-stable · GDScript tipado · renderizador Mobile · retrato 720×1280 (expande para qualquer proporção)
 
@@ -37,28 +37,47 @@ src/save                 Profile (estrutura/migração), SaveCodec (envelope+che
 src/audio                AudioManager (pool de SFX, música, volumes independentes)
 src/ui                   UI (paleta/fábricas), MainMenu, Screen + 9 telas, RaceHUD, DriverPortrait, TrackMinimap, ícones desenhados
 tests/                   run_tests.gd + test_track / test_race / test_progression
-tools/                   geradores (dados, circuitos, carro Blender, texturas, áudio) e sondas (GLB, balanceamento)
+tools/                   geradores (dados, circuitos, nave e cenário Blender, texturas espaciais, áudio) e sondas (GLB, balanceamento)
 ```
 
 ## Interface (revisão 2 — referência visual enviada pelo usuário)
 
 - Paleta azul-marinho + amarelo (ação principal), painéis arredondados.
 - Corrida: posição grande, painel volta/tempo, classificação ao vivo (8 linhas, diferença para o líder,
-  jogador em amarelo), minimapa com portões e carros, nome do circuito, velocidade central com barra
+  jogador em amarelo), minimapa com portões e naves, nome do circuito, velocidade central com barra
   colorida, etiquetas de nome sobre os rivais, câmera mais alta e afastada.
 - Controle: toque em qualquer lugar da metade esquerda/direita (ou deslize) troca de faixa; toques
   durante uma troca ficam guardados por 0,5 s; troca mais rápida (0,24–0,46 s, recarga 0,15 s).
-- Menu: carro parado no grid do circuito da próxima etapa; atalhos redondos (Missões, Grand Prix, Passe
+- Menu: nave parada no grid do setor da próxima etapa; atalhos redondos (Missões, Grand Prix, Passe
   com anel de progresso, Circuitos); cartão da liga com emblema; botão "Iniciar corrida"; Garagem/Pilotos/Ligas.
 - Preparação da corrida: carrossel de circuitos ilustrados que para no circuito da corrida + lista dos
   competidores com potência.
 - Não foram copiados nomes, traçados reais, marcas, ofertas pagas nem anúncios da referência.
 
+## Tema espacial (revisão 3 — COSMO RACERS)
+
+- Carros → naves cartoon (`ShipVisual`): 5 peças GLB por tier, materiais toon com contorno (casco
+  invertido), flutuação, inclinação nas trocas de faixa, chamas dos propulsores (shader) que crescem
+  com a velocidade e ficam azuis no turbo, sombra suave + brilho de levitação.
+- Peças: Propulsor (velocidade/aceleração), Casco (resistência/estabilidade), Asas (curvas/agilidade),
+  Escudo defletor (estabilidade/defesa), Reator (energia: potência da largada turbo, agilidade).
+  Save v3 migra as categorias antigas (motor→propulsor, carroceria→casco, pneus→asas,
+  asa dianteira→escudo, asa traseira→reator) preservando níveis, equipamento e histórico.
+- Pista flutuante (`TrackBuilder`): deque de painéis com setas e linhas luminosas, trilhos com faixa de
+  luz, casco inferior com emissores, setas holográficas nas curvas, painéis com marcas fictícias,
+  arco de largada em anel com semáforo e aros de energia nos portões.
+- Ambiente (`EnvironmentBuilder`): céu panorâmico por tema (8 gerados), planetas com anéis e halo,
+  sol gigante (Sol vermelho), buraco negro (Buraco negro), asteroides, ilhas flutuantes, cristais,
+  estações e boias em MultiMesh; névoa leve e bloom.
+- Textos: 24 setores, 32 cartas, planetas de origem dos pilotos, etapas e conquistas com tema espacial;
+  Garagem → Hangar. Ícone e cartões de setor novos. Som do propulsor sintetizado de novo.
+- O id do pacote Android foi mantido para a atualização instalar por cima e migrar o progresso.
+
 ## Sistemas (resumo de regras)
 
 - **Corrida**: simulação fixa a 60 Hz separada da renderização (interpolação). 3 faixas de 3,5 m; troca suave com tempo
   dependente de Controle, recarga curta, limites de pista. Velocidade em curva = √(aderência·raio) com antecipação de frenagem;
-  vácuo atrás de outro carro; contato lateral ao trocar de faixa faz o carro voltar e ambos perdem velocidade (armadura/escudo
+  vácuo atrás de outra nave; contato lateral ao trocar de faixa faz a nave voltar e ambos perdem velocidade (armadura/escudo
   reduzem); bloqueio traseiro sem atravessar; anti-travamento.
 - **Largada**: segurar durante 3-2-1 carrega o turbo; janela verde (≈72–90%, ajustada pelo piloto) = largada perfeita;
   passar de 100% superaquece (largada fraca). Sem turbo infinito.
@@ -68,7 +87,7 @@ tools/                   geradores (dados, circuitos, carro Blender, texturas, �
 - **IA**: agressividade, consistência, estilo, preferência de faixa, leitura de corrida por liga, erros ocasionais.
   Mesma física e regras do jogador — sem bônus ocultos nem rubber-band.
 - **Balanceamento**: rivais usam `ai_level` da etapa − 0,9 (± dispersão, + bônus de raridade). Simulação automatizada garante:
-  com o carro recomendado o objetivo sai em ≥40% das tentativas; com 3 níveis a menos, raramente.
+  com a nave recomendada o objetivo sai em ≥40% das tentativas; com 3 níveis a menos, raramente.
 - **Peças**: 5 categorias × níveis 1–13; merge só de mesma categoria e nível; visual muda nos níveis 3, 6, 9 e 12.
 - **Pilotos**: 16 originais, 5 raridades, 4 atributos, habilidade, 2 cartas favoritas, maestria 1–10 (XP por corrida + materiais),
   condição (−6%/corrida, +15%/hora; penalidade pequena só abaixo de 50%).
@@ -84,7 +103,7 @@ merge (válido, 12+12=13, nível 13 não funde, categorias diferentes, mesma pe�
 save/load, save corrompido → backup, migração, GP completo, passe, missões e relógio voltando, conquistas, e simulação de
 taxa de vitória por etapa.
 
-QA visual: `-- --qa-shots=<dir> --qa-times=1,4 --qa-quit=6 [--qa-screen=garage]` tira capturas e dirige o carro sozinho.
+QA visual: `-- --qa-shots=<dir> --qa-times=1,4 --qa-quit=6 [--qa-screen=garage]` tira capturas e pilota a nave sozinha (`--qa-circuit=<id>` escolhe o setor).
 
 ## Assets provisórios (registrados)
 
@@ -94,6 +113,6 @@ por material licenciado sem mudar código (mesmos nomes de arquivo).
 ## Pendências / próximos passos
 
 - Validar o APK em aparelhos reais (desempenho do renderizador Mobile, fallback para OpenGL em aparelhos sem Vulkan).
-- Substituir áudio sintetizado por gravações licenciadas; texturas fotográficas CC0 para asfalto/terreno.
+- Substituir áudio sintetizado por gravações licenciadas; arte pintada para cartões e retratos.
 - LOD extra para cenário em aparelhos fracos (hoje: qualidade baixa reduz sombras, brilho, densidade e limita a 30 FPS).
 - Tutorial guiado na primeira corrida (hoje: dicas na contagem e no portão).

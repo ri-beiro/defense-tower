@@ -202,7 +202,7 @@ static func reward_text(r: Dictionary) -> String:
 	if int(r.get("xp", 0)) > 0:
 		parts.append("+%d XP" % int(r.xp))
 	if r.has("part"):
-		parts.append("Peça %s nv %d" % [CarStats.CAT_NAMES[r.part.cat], int(r.part.level)])
+		parts.append("Peça %s nv %d" % [ShipStats.CAT_NAMES[r.part.cat], int(r.part.level)])
 	if int(r.get("part_crate", 0)) > 0:
 		parts.append("%d caixa(s) de peça" % int(r.part_crate))
 	return "  ·  ".join(parts)

@@ -67,7 +67,7 @@ static func add_xp(p: Dictionary, xp: int) -> int:
 ## Nível das peças vendidas na Oficina: um abaixo do recomendado para a etapa mais alta liberada.
 static func shop_level(p: Dictionary) -> int:
 	var st := DataDB.stage(int(p.leagues.unlocked))
-	return clampi(int(round(float(st.get("ai_level", 1.0)))) - 1, 1, CarStats.MAX_LEVEL - 1)
+	return clampi(int(round(float(st.get("ai_level", 1.0)))) - 1, 1, ShipStats.MAX_LEVEL - 1)
 
 
 static func part_price(level: int) -> int:
@@ -84,11 +84,11 @@ static func open_crate(p: Dictionary, rng: RandomNumberGenerator = null) -> Dict
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
-	var cat: String = CarStats.CATS[rng.randi() % CarStats.CATS.size()]
+	var cat: String = ShipStats.CATS[rng.randi() % ShipStats.CATS.size()]
 	var lv := shop_level(p)
 	# 20% de chance de vir um nível acima (nunca acima de 12)
 	if rng.randf() < 0.2:
-		lv = mini(lv + 1, CarStats.MAX_LEVEL - 1)
+		lv = mini(lv + 1, ShipStats.MAX_LEVEL - 1)
 	var uid := PartInventory.add_part(p, cat, lv)
 	return {"uid": uid, "cat": cat, "level": lv}
 
@@ -121,4 +121,4 @@ static func podium_part(p: Dictionary, pos: int, rng: RandomNumberGenerator) -> 
 	if pos > 3:
 		return {}
 	var lv := maxi(1, shop_level(p) - (0 if pos == 1 else 1))
-	return {"cat": CarStats.CATS[rng.randi() % 5], "level": lv}
+	return {"cat": ShipStats.CATS[rng.randi() % 5], "level": lv}

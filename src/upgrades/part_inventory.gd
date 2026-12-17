@@ -9,7 +9,7 @@ const MAX_HISTORY := 40
 static func add_part(p: Dictionary, cat: String, level: int) -> int:
 	var uid := int(p.get("next_uid", 1))
 	p.next_uid = uid + 1
-	p.parts.append({"uid": uid, "cat": cat, "level": clampi(level, 1, CarStats.MAX_LEVEL)})
+	p.parts.append({"uid": uid, "cat": cat, "level": clampi(level, 1, ShipStats.MAX_LEVEL)})
 	return uid
 
 
@@ -53,7 +53,7 @@ static func merge_error(p: Dictionary, uid_a: int, uid_b: int) -> String:
 		return "Só é possível fundir peças da mesma categoria."
 	if int(a.level) != int(b.level):
 		return "As peças precisam ter o mesmo nível."
-	if int(a.level) >= CarStats.MAX_LEVEL:
+	if int(a.level) >= ShipStats.MAX_LEVEL:
 		return "Nível máximo (13) atingido."
 	return ""
 
@@ -90,7 +90,7 @@ static func find_pair(p: Dictionary, cat: String) -> Array:
 	var by_level := {}
 	for part in of_cat(p, cat):
 		var lv := int(part.level)
-		if lv >= CarStats.MAX_LEVEL:
+		if lv >= ShipStats.MAX_LEVEL:
 			continue
 		if not by_level.has(lv):
 			by_level[lv] = []

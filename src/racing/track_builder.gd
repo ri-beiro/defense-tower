@@ -1,71 +1,92 @@
 class_name TrackBuilder
 extends RefCounted
-## Constrói a pista 3D a partir de TrackData: asfalto (shader), zebras nas curvas, áreas de
-## escape, muros com publicidade fictícia, largada/chegada com pórtico e semáforo, portões de
-## habilidade, arquibancadas e grid. Tudo agrupado em poucas malhas (poucas draw calls).
+## Constrói a pista flutuante espacial a partir de TrackData: deque de painéis com linhas
+## luminosas (shader), trilhos laterais com faixa de luz, casco por baixo com emissores de
+## levitação, setas holográficas nas curvas, painéis holográficos com marcas fictícias,
+## arco de largada (anel) com semáforo, aros dos portões de habilidade e marcas do grid.
+## Tudo agrupado em poucas malhas (poucas draw calls).
 
 const STEP := 3.0
-const EDGE := TrackData.ROAD_HALF + 0.6     ## asfalto inclui a faixa além da linha
-const KERB_W := 1.4
-const RUNOFF := 11.0
-const WALL_OFF := TrackData.ROAD_HALF + 10.0
-const WALL_H := 1.15
+const EDGE := TrackData.ROAD_HALF + 0.6     ## deque inclui a faixa além da linha
+const RAIL_OUT := EDGE + 0.8                ## borda externa do trilho
+const CELL := 40.0
 
-const STYLE_GROUND := {
-	"urbano": "concrete", "noturno": "concrete", "costeiro": "sand", "montanha": "grass", "deserto": "sand",
-	"moderno": "grass", "tecnico": "grass", "velocidade": "grass",
-}
-const STYLE_RUNOFF := {
-	"urbano": "concrete", "noturno": "concrete", "costeiro": "gravel", "montanha": "gravel", "deserto": "gravel",
-	"moderno": "concrete", "tecnico": "gravel", "velocidade": "grass",
-}
-const STYLE_WALL := {
-	"urbano": [Color("d9dadc"), Color("c8102e")], "noturno": [Color("2a2d34"), Color("00d0ff")],
-	"costeiro": [Color("f0f0f0"), Color("0091d5")], "montanha": [Color("e8e8e8"), Color("2e8b57")],
-	"deserto": [Color("e9dcc4"), Color("d46a00")], "moderno": [Color("e4e6ea"), Color("7a3fb0")],
-	"tecnico": [Color("e8e8e8"), Color("c8102e")], "velocidade": [Color("eeeeee"), Color("ff5a1f")],
+## Cores por tema: deque A/B, linhas, borda luminosa, trilho/casco, destaque
+const THEMES := {
+	"urbano": ["3b4c93", "34437f", "d8f6ff", "4fe3ff", "f4f6ff", "4fc3ff"],
+	"costeiro": ["2f6f8f", "2a6382", "e9fffb", "6ff2e0", "f4fffd", "3bd1c3"],
+	"montanha": ["5a4a86", "51437a", "fff0ff", "ff9bd0", "fff4fb", "c08bff"],
+	"deserto": ["7a3f5a", "6e3852", "fff3e0", "ffb347", "fff6ea", "ff7a4a"],
+	"moderno": ["4a2f80", "422a73", "ffe8fb", "ff6ad5", "fff0fb", "43e8ff"],
+	"noturno": ["2a2350", "241e46", "e6dcff", "a27bff", "e8e2ff", "ff8a3c"],
+	"tecnico": ["2f6a6a", "295e5e", "eafff6", "7dffcf", "f0fff9", "5ab0ff"],
+	"velocidade": ["3550a0", "2f478f", "ffffff", "ffd23a", "ffffff", "ffd23a"],
 }
 
 var track: TrackData
 var root: Node3D
 var style := "moderno"
+var theme: Array = []
 var gate_nodes: Array[Node3D] = []
 var start_lights: Array[MeshInstance3D] = []
 var light_mats: Array[StandardMaterial3D] = []
 var spatial: Dictionary = {}     # célula -> Array[Vector3] (amostras do eixo)
-const CELL := 40.0
 
 
 static func tex(name: String) -> Texture2D:
 	return load("res://assets/textures/%s.png" % name)
 
 
-static func mat_tex(name: String, uv_scale := Vector3.ONE, rough := 0.9, world := false) -> StandardMaterial3D:
+static func col(i: int, th: Array) -> Color:
+	return Color(String(th[i]))
+
+
+func c(i: int) -> Color:
+	return Color(String(theme[i]))
+
+
+static func solid(cc: Color, metal := 0.0, rough := 0.6, emit := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = tex(name)
+	m.albedo_color = cc
+	m.metallic = metal
 	m.roughness = rough
-	m.uv1_scale = uv_scale
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	if world:
-		m.uv1_triplanar = true
-		m.uv1_world_triplanar = true
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	if emit > 0.0:
+		m.emission_enabled = true
+		m.emission = cc
+		m.emission_energy_multiplier = emit
+	return m
+
+
+static func glow_mat(cc: Color, alpha := 1.0, additive := false) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(cc, alpha)
+	if alpha < 1.0 or additive:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if additive:
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	return m
 
 
 func build(t: TrackData, parent: Node3D) -> void:
 	track = t
 	style = t.style
+	theme = THEMES.get(style, THEMES.urbano)
 	root = Node3D.new()
 	root.name = "Track"
 	parent.add_child(root)
 	_index()
 	_road()
-	_kerbs()
-	_runoff()
-	_walls_and_ads()
+	_hull()
+	_emitters()
+	_corner_arrows()
+	_holo_ads()
 	_start_finish()
 	_gates()
-	_grandstands()
 	_grid_marks()
 
 
@@ -99,10 +120,10 @@ func nearest(x: float, z: float, search := 2) -> Vector2:
 	return Vector2(sqrt(best), h)
 
 
-# ───────────────────── fitas ao longo da pista ─────────────────────
+# ───────────────────── malhas ao longo da pista ─────────────────────
 
-## Gera uma fita entre as laterais a e b (m), com altura relativa ha/hb. uv_v_per_m controla o V.
-func _ribbon(st: SurfaceTool, a: float, b: float, ha: float, hb: float, uv_v_per_m: float, d0 := 0.0, d1 := -1.0, col := Color.WHITE) -> void:
+## Fita entre as laterais a e b (m), na altura relativa h. UV.x 0..1 na largura, UV.y em metros*uv_v.
+func _ribbon(st: SurfaceTool, a: float, b: float, h: float, uv_v_per_m: float, d0 := 0.0, d1 := -1.0) -> void:
 	if d1 < 0.0:
 		d1 = track.length
 	var d := d0
@@ -113,13 +134,11 @@ func _ribbon(st: SurfaceTool, a: float, b: float, ha: float, hb: float, uv_v_per
 	while true:
 		var dd := minf(d, d1)
 		var f := track.frame(dd)
-		var pl := f.origin + f.basis.x * a + f.basis.y * ha
-		var pr := f.origin + f.basis.x * b + f.basis.y * hb
+		var pl := f.origin + f.basis.x * a + f.basis.y * h
+		var pr := f.origin + f.basis.x * b + f.basis.y * h
 		var v := dd * uv_v_per_m
 		if not first:
-			var n := f.basis.y
-			st.set_color(col)
-			st.set_normal(n)
+			st.set_normal(f.basis.y)
 			st.set_uv(Vector2(0, prev_v)); st.add_vertex(prev_l)
 			st.set_uv(Vector2(1, v)); st.add_vertex(pr)
 			st.set_uv(Vector2(1, prev_v)); st.add_vertex(prev_r)
@@ -135,6 +154,31 @@ func _ribbon(st: SurfaceTool, a: float, b: float, ha: float, hb: float, uv_v_per
 		d += STEP
 
 
+## Extruda um perfil 2D (x lateral, y altura) ao longo da pista, com cor por segmento.
+func _loft(st: SurfaceTool, prof: Array, cols: Array, side: float, step := STEP) -> void:
+	var d := 0.0
+	var prev: Array[Vector3] = []
+	while true:
+		var dd := minf(d, track.length)
+		var f := track.frame(dd)
+		var pts: Array[Vector3] = []
+		for p in prof:
+			pts.append(f.origin + f.basis.x * (p.x * side) + f.basis.y * p.y)
+		if not prev.is_empty():
+			for i in prof.size() - 1:
+				var a2: Vector2 = prof[i]
+				var b2: Vector2 = prof[i + 1]
+				var n2 := Vector2(-(b2.y - a2.y), b2.x - a2.x).normalized()
+				st.set_normal((f.basis.x * n2.x * side + f.basis.y * n2.y).normalized())
+				st.set_color(cols[i])
+				st.add_vertex(prev[i]); st.add_vertex(prev[i + 1]); st.add_vertex(pts[i + 1])
+				st.add_vertex(prev[i]); st.add_vertex(pts[i + 1]); st.add_vertex(pts[i])
+		prev = pts
+		if dd >= track.length:
+			break
+		d += step
+
+
 func _mesh_node(st: SurfaceTool, mat: Material, name: String, shadows := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = name
@@ -148,15 +192,74 @@ func _mesh_node(st: SurfaceTool, mat: Material, name: String, shadows := false) 
 func _road() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_ribbon(st, -EDGE, EDGE, 0.0, 0.0, 1.0)
+	_ribbon(st, -EDGE, EDGE, 0.0, 1.0)
 	var sm := ShaderMaterial.new()
-	sm.shader = load("res://assets/shaders/road.gdshader")
-	sm.set_shader_parameter("asphalt", tex("asphalt"))
+	sm.shader = load("res://assets/shaders/space_road.gdshader")
+	sm.set_shader_parameter("road_a", c(0))
+	sm.set_shader_parameter("road_b", c(1))
+	sm.set_shader_parameter("line_col", c(2))
+	sm.set_shader_parameter("edge_col", c(3))
 	sm.set_shader_parameter("road_width", EDGE * 2.0)
 	sm.set_shader_parameter("lane_w", TrackData.LANE_W)
-	if track.lighting == "nublado":
-		sm.set_shader_parameter("wet", 0.35)
 	_mesh_node(st, sm, "Road")
+
+
+## Trilhos laterais + casco por baixo do deque (perfil extrudado, cores por vértice).
+func _hull() -> void:
+	var rail := c(4)
+	var acc := c(5)
+	var prof := [Vector2(EDGE, 0.0), Vector2(EDGE + 0.05, 0.42), Vector2(EDGE + 0.35, 0.56), Vector2(EDGE + 0.7, 0.42),
+		Vector2(RAIL_OUT, 0.0), Vector2(RAIL_OUT - 0.05, -0.8), Vector2(EDGE * 0.72, -1.75), Vector2(0.0, -1.95)]
+	var cols := [rail.darkened(0.08), rail, rail, acc, rail.darkened(0.12), acc.darkened(0.45), c(1).darkened(0.35)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1.0, 1.0]:
+		_loft(st, prof, cols, side)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.5
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.rim_enabled = true
+	m.rim = 0.3
+	_mesh_node(st, m, "Hull")
+	# faixa de luz no topo dos trilhos
+	var gl := SurfaceTool.new()
+	gl.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1.0, 1.0]:
+		var a: float = (EDGE + 0.22) * side
+		var b: float = (EDGE + 0.48) * side
+		_ribbon(gl, minf(a, b), maxf(a, b), 0.575, 0.1)
+	_mesh_node(gl, glow_mat(c(3).lightened(0.15)), "RailGlow")
+
+
+## Emissores de levitação sob a pista (MultiMesh: uma draw call).
+func _emitters() -> void:
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.0
+	cm.bottom_radius = 0.7
+	cm.height = 0.3
+	cm.radial_segments = 14
+	cm.rings = 1
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = cm
+	var xs: Array[Transform3D] = []
+	var d := 10.0
+	while d < track.length:
+		var f := track.frame(d)
+		for s in [-1.0, 1.0]:
+			xs.append(Transform3D(f.basis, f.origin + f.basis.x * (EDGE * 0.45 * s) + f.basis.y * -1.95))
+		d += 30.0
+	mm.instance_count = xs.size()
+	for i in xs.size():
+		mm.set_instance_transform(i, xs[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = glow_mat(c(5).lightened(0.3))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
 
 
 ## Trechos de curva (|k| acima do limiar), mesclados com folga.
@@ -179,163 +282,114 @@ func corner_spans() -> Array[Vector2]:
 	return spans
 
 
-func _kerbs() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+## Setas holográficas no lado externo das curvas, voltadas para quem chega.
+func _corner_arrows() -> void:
+	var qm := QuadMesh.new()
+	qm.size = Vector2(2.2, 2.2)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = qm
+	var xs: Array[Transform3D] = []
 	for sp in corner_spans():
-		_ribbon(st, EDGE, EDGE + KERB_W, 0.02, 0.07, 0.5, sp.x, sp.y)
-		_ribbon(st, -EDGE - KERB_W, -EDGE, 0.07, 0.02, 0.5, sp.x, sp.y)
-	_mesh_node(st, mat_tex("kerb", Vector3.ONE, 0.6), "Kerbs")
+		var d := sp.x + 6.0
+		while d < sp.y - 4.0:
+			var k := track.curvature[int(d / TrackData.SAMPLE_STEP) % track.curvature.size()]
+			var side := -1.0 if k > 0.0 else 1.0   # lado externo
+			var f := track.frame(d)
+			var b := f.basis
+			if k < 0.0:
+				b = b * Basis.from_scale(Vector3(-1, 1, 1))
+			xs.append(Transform3D(b, f.origin + f.basis.x * ((RAIL_OUT + 1.6) * side) + f.basis.y * 2.3))
+			d += 12.0
+	mm.instance_count = xs.size()
+	for i in xs.size():
+		mm.set_instance_transform(i, xs[i])
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/textures/space/arrow.png")
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.4
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
 
 
-func _runoff() -> void:
+## Painéis holográficos com marcas fictícias, flutuando ao lado das retas.
+func _holo_ads() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_ribbon(st, EDGE, EDGE + RUNOFF, -0.02, -0.25, 0.08)
-	_ribbon(st, -EDGE - RUNOFF, -EDGE, -0.25, -0.02, 0.08)
-	var m := mat_tex(STYLE_RUNOFF.get(style, "grass"), Vector3(1, 1, 1) * 0.12, 0.95, true)
-	_mesh_node(st, m, "Runoff")
-
-
-func _walls_and_ads() -> void:
-	var cols: Array = STYLE_WALL.get(style, [Color.WHITE, Color.RED])
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for side in [-1.0, 1.0]:
-		var off: float = WALL_OFF * side
-		# face interna (voltada para a pista) e topo; faixa colorida via cor de vértice
-		_wall_strip(st, off, 0.0, WALL_H * 0.72, cols[0], side)
-		_wall_strip(st, off, WALL_H * 0.72, WALL_H, cols[1], side)
-		_wall_top(st, off, side, cols[1])
-	var wm := StandardMaterial3D.new()
-	wm.vertex_color_use_as_albedo = true
-	wm.roughness = 0.7
-	if style == "noturno" or track.lighting == "noite":
-		wm.emission_enabled = true
-		wm.emission = cols[1] * 0.0
-	_mesh_node(st, wm, "Walls", true)
-	# placas de publicidade (lado externo das retas, uma malha só)
-	var ads := SurfaceTool.new()
-	ads.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var d := 40.0
+	var d := 45.0
 	var i := 0
-	while d < track.length - 10.0:
+	while d < track.length - 20.0:
 		var k := track.curvature[int(d / TrackData.SAMPLE_STEP) % track.curvature.size()]
-		var side := -1.0 if k > 0.0 else 1.0   # lado externo da curva/reta
-		_ad_board(ads, d, side, i % 10)
-		i += 1
-		d += 55.0 + float(i % 3) * 15.0
-	var am := StandardMaterial3D.new()
-	am.albedo_texture = tex("ads")
-	am.roughness = 0.45
-	if track.lighting in ["noite", "por_do_sol"]:
-		am.emission_enabled = true
-		am.emission_texture = tex("ads")
-		am.emission_energy_multiplier = 0.55 if track.lighting == "noite" else 0.2
-	_mesh_node(ads, am, "Ads")
+		if absf(k) < 0.006:
+			_ad_panel(st, d, -1.0 if (i % 2 == 0) else 1.0, i % 10)
+			i += 1
+			d += 70.0 + float(i % 3) * 20.0
+		else:
+			d += 15.0
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/textures/space/holo_ads.png")
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mesh_node(st, m, "HoloAds")
 
 
-func _wall_strip(st: SurfaceTool, off: float, h0: float, h1: float, col: Color, side: float) -> void:
-	var d := 0.0
-	var prev_a := Vector3.ZERO
-	var prev_b := Vector3.ZERO
-	var first := true
-	while d <= track.length + 0.01:
-		var f := track.frame(minf(d, track.length))
-		var a := f.origin + f.basis.x * off + Vector3.UP * h0
-		var b := f.origin + f.basis.x * off + Vector3.UP * h1
-		if not first:
-			st.set_color(col)
-			st.set_normal(-f.basis.x * side)
-			if side > 0:
-				st.add_vertex(prev_a); st.add_vertex(b); st.add_vertex(prev_b)
-				st.add_vertex(prev_a); st.add_vertex(a); st.add_vertex(b)
-			else:
-				st.add_vertex(prev_a); st.add_vertex(prev_b); st.add_vertex(b)
-				st.add_vertex(prev_a); st.add_vertex(b); st.add_vertex(a)
-		prev_a = a
-		prev_b = b
-		first = false
-		d += STEP * 2.0
-
-
-func _wall_top(st: SurfaceTool, off: float, side: float, col: Color) -> void:
-	var d := 0.0
-	var pa := Vector3.ZERO
-	var pb := Vector3.ZERO
-	var first := true
-	while d <= track.length + 0.01:
-		var f := track.frame(minf(d, track.length))
-		var a := f.origin + f.basis.x * off + Vector3.UP * WALL_H
-		var b := f.origin + f.basis.x * (off + 0.5 * side) + Vector3.UP * WALL_H
-		if not first:
-			st.set_color(col.darkened(0.2))
-			st.set_normal(Vector3.UP)
-			if side > 0:
-				st.add_vertex(pa); st.add_vertex(b); st.add_vertex(pb)
-				st.add_vertex(pa); st.add_vertex(a); st.add_vertex(b)
-			else:
-				st.add_vertex(pa); st.add_vertex(pb); st.add_vertex(b)
-				st.add_vertex(pa); st.add_vertex(b); st.add_vertex(a)
-		pa = a
-		pb = b
-		first = false
-		d += STEP * 2.0
-
-
-func _ad_board(st: SurfaceTool, d: float, side: float, idx: int) -> void:
-	var w := 7.0
-	var f0 := track.frame(d)
-	var f1 := track.frame(minf(track.length, d + w))
-	var off := (WALL_OFF - 0.3) * side
-	var y0 := WALL_H + 0.05
-	var y1 := y0 + 1.75
-	var a0 := f0.origin + f0.basis.x * off
-	var a1 := f1.origin + f1.basis.x * off
+func _ad_panel(st: SurfaceTool, d: float, side: float, idx: int) -> void:
+	var w := 9.0
+	var f := track.frame(d)
+	# painel inclinado ~35° para dentro, voltado para quem vem pela pista
+	var center := f.origin + f.basis.x * ((RAIL_OUT + 4.0) * side) + f.basis.y * 4.2
+	var face := (f.basis.z * 0.8 - f.basis.x * side * 0.6).normalized()  # normal: para trás e para a pista
+	var right := f.basis.y.cross(face).normalized()
+	var up := face.cross(right).normalized()
+	var hw := w * 0.5
+	var hh := w * 0.125
 	var u0 := float(idx % 2) * 0.5
 	var v0 := float(idx / 2) * 0.2
-	var n := -f0.basis.x * side
-	st.set_normal(n)
-	var p00 := a0 + Vector3.UP * y0
-	var p10 := a1 + Vector3.UP * y0
-	var p01 := a0 + Vector3.UP * y1
-	var p11 := a1 + Vector3.UP * y1
-	# texto legível para quem vem pela pista: inverte U conforme o lado
-	var ua := u0 if side < 0 else u0 + 0.5
-	var ub := u0 + 0.5 if side < 0 else u0
-	var verts := [[p00, Vector2(ua, v0 + 0.2)], [p10, Vector2(ub, v0 + 0.2)], [p11, Vector2(ub, v0)],
-		[p00, Vector2(ua, v0 + 0.2)], [p11, Vector2(ub, v0)], [p01, Vector2(ua, v0)]]
-	if side > 0:
-		verts = [verts[0], verts[2], verts[1], verts[3], verts[5], verts[4]]
-	for vv in verts:
+	var p00 := center - right * hw - up * hh
+	var p10 := center + right * hw - up * hh
+	var p01 := center - right * hw + up * hh
+	var p11 := center + right * hw + up * hh
+	st.set_normal(face)
+	var vs := [[p00, Vector2(u0, v0 + 0.2)], [p10, Vector2(u0 + 0.5, v0 + 0.2)], [p11, Vector2(u0 + 0.5, v0)],
+		[p00, Vector2(u0, v0 + 0.2)], [p11, Vector2(u0 + 0.5, v0)], [p01, Vector2(u0, v0)]]
+	for vv in vs:
 		st.set_uv(vv[1])
 		st.add_vertex(vv[0])
 
 
-# ───────────────────── largada, portões, arquibancadas ─────────────────────
+# ───────────────────── largada, portões, grid ─────────────────────
 
-func _box(size: Vector3, xf: Transform3D, mat: Material, parent: Node3D = null, shadow := true) -> MeshInstance3D:
+func _torus(r_in: float, r_out: float, mat: Material, xf: Transform3D, parent: Node3D, rings := 48) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = r_in
+	tm.outer_radius = r_out
+	tm.rings = rings
+	tm.ring_segments = 12
+	mi.mesh = tm
+	mi.transform = xf
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+func _box(size: Vector3, xf: Transform3D, mat: Material, parent: Node3D = null) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = size
 	mi.mesh = bm
 	mi.transform = xf
 	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	(parent if parent else root).add_child(mi)
 	return mi
-
-
-static func solid(c: Color, metal := 0.0, rough := 0.6, emit := 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.metallic = metal
-	m.roughness = rough
-	if emit > 0.0:
-		m.emission_enabled = true
-		m.emission = c
-		m.emission_energy_multiplier = emit
-	return m
 
 
 func _start_finish() -> void:
@@ -346,49 +400,53 @@ func _start_finish() -> void:
 	pm.size = Vector2(EDGE * 2.0, 2.4)
 	q.mesh = pm
 	q.transform = f.translated_local(Vector3(0, 0.025, 0))
-	var cm := mat_tex("checker", Vector3(EDGE * 2.0 / 2.4, 1, 1), 0.7)
+	var cm := StandardMaterial3D.new()
+	cm.albedo_texture = tex("checker")
+	cm.uv1_scale = Vector3(EDGE * 2.0 / 2.4, 1, 1)
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	q.material_override = cm
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(q)
-	# pórtico
+	# arco de largada: anel gigante em volta da pista flutuante
 	var g := Node3D.new()
-	g.name = "Gantry"
+	g.name = "StartArch"
 	g.transform = f
 	root.add_child(g)
-	var dark := solid(Color("1b1d22"), 0.6, 0.35)
-	var red := solid(Color("d7261e"), 0.2, 0.4)
-	var span := WALL_OFF * 2.0
-	for s in [-1.0, 1.0]:
-		_box(Vector3(0.9, 8.2, 0.9), Transform3D(Basis(), Vector3(s * (span / 2.0 - 0.6), 4.1, 0)), dark, g)
-	_box(Vector3(span, 1.6, 1.1), Transform3D(Basis(), Vector3(0, 7.6, 0)), dark, g)
-	_box(Vector3(span, 0.25, 1.15), Transform3D(Basis(), Vector3(0, 6.7, 0)), red, g)
+	var ring_xf := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.6, 0))
+	_torus(9.4, 10.6, solid(c(4), 0.1, 0.4), ring_xf, g, 64)
+	_torus(9.1, 9.4, glow_mat(c(3)), ring_xf, g, 64)
+	_torus(10.6, 10.85, glow_mat(c(5)), ring_xf, g, 64)
+	# faixa com o nome e o semáforo no alto do anel
+	var navy := solid(Color("1a2250"), 0.2, 0.4)
+	_box(Vector3(12.0, 2.2, 1.0), Transform3D(Basis(), Vector3(0, 10.8, 0)), navy, g)
+	_box(Vector3(12.2, 0.22, 1.05), Transform3D(Basis(), Vector3(0, 9.75, 0)), glow_mat(c(3)), g)
 	var lbl := Label3D.new()
-	lbl.text = "APEX RUSH"
+	lbl.text = "COSMO RACERS"
 	lbl.font = load("res://assets/fonts/TitilliumWeb-Black.ttf")
-	lbl.font_size = 220
+	lbl.font_size = 200
 	lbl.pixel_size = 0.0055
-	lbl.position = Vector3(0, 7.62, 0.58)
-	lbl.rotation.y = 0.0
-	lbl.modulate = Color.WHITE
-	lbl.outline_size = 0
+	lbl.position = Vector3(0, 11.15, 0.52)
+	lbl.modulate = Color("ffd23a")
+	lbl.outline_size = 24
+	lbl.outline_modulate = Color("0b1030")
 	g.add_child(lbl)
-	var lbl2 := lbl.duplicate()
-	lbl2.position = Vector3(0, 7.62, -0.58)
+	var lbl2: Label3D = lbl.duplicate()
+	lbl2.position = Vector3(0, 11.15, -0.52)
 	lbl2.rotation.y = PI
 	g.add_child(lbl2)
-	# semáforo de largada: 5 luzes voltadas para o grid
+	# semáforo: 5 luzes voltadas para o grid
 	for i in 5:
-		var m := solid(Color(0.12, 0.02, 0.02), 0.0, 0.3, 0.0)
+		var m := solid(Color(0.15, 0.04, 0.08), 0.0, 0.3, 0.0)
 		m.emission_enabled = true
-		m.emission = Color(1, 0.08, 0.05)
+		m.emission = Color(1, 0.15, 0.25)
 		m.emission_energy_multiplier = 0.0
 		var sp := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 0.32
-		sm.height = 0.64
+		sm.radius = 0.36
+		sm.height = 0.72
 		sp.mesh = sm
 		sp.material_override = m
-		sp.position = Vector3((i - 2) * 1.0, 6.05, 0.3)
+		sp.position = Vector3((i - 2) * 1.1, 10.25, 0.55)
 		g.add_child(sp)
 		start_lights.append(sp)
 		light_mats.append(m)
@@ -399,15 +457,15 @@ func set_start_lights(n: int, green := false) -> void:
 	for i in light_mats.size():
 		var m := light_mats[i]
 		if green:
-			m.emission = Color(0.1, 1.0, 0.3)
+			m.emission = Color(0.2, 1.0, 0.45)
 			m.emission_energy_multiplier = 3.0
 		else:
-			m.emission = Color(1, 0.08, 0.05)
+			m.emission = Color(1, 0.15, 0.25)
 			m.emission_energy_multiplier = 3.5 if i < n else 0.0
 
 
+## Portões de habilidade: aro duplo de energia em volta da pista + cortina translúcida.
 func _gates() -> void:
-	var gm := solid(Color("15171c"), 0.7, 0.3)
 	for frac in RaceSim.GATE_FRACTIONS:
 		var d: float = frac * track.length
 		var f := track.transform_at(d, 0.0)
@@ -415,97 +473,33 @@ func _gates() -> void:
 		g.name = "Gate"
 		g.transform = f
 		root.add_child(g)
-		var span := EDGE * 2.0 + 3.0
-		for s in [-1.0, 1.0]:
-			_box(Vector3(0.7, 6.2, 0.7), Transform3D(Basis(), Vector3(s * span / 2.0, 3.1, 0)), gm, g)
-			var strip := _box(Vector3(0.12, 5.6, 0.12), Transform3D(Basis(), Vector3(s * (span / 2.0 - 0.4), 3.0, -0.36)), solid(Color("00e0ff"), 0, 0.3, 2.5), g, false)
-			strip.name = "Strip"
-		_box(Vector3(span + 0.7, 0.9, 0.8), Transform3D(Basis(), Vector3(0, 6.4, 0)), gm, g)
-		_box(Vector3(span - 0.6, 0.18, 0.84), Transform3D(Basis(), Vector3(0, 6.0, 0)), solid(Color("00e0ff"), 0, 0.3, 2.5), g, false)
+		var ring_xf := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.6, 0))
+		_torus(9.2, 10.0, solid(Color("1a2250"), 0.3, 0.35), ring_xf, g, 56)
+		_torus(8.9, 9.2, glow_mat(Color("5ff3ff")), ring_xf, g, 56)
+		_torus(10.0, 10.25, glow_mat(Color("ffd23a")), ring_xf, g, 56)
+		var cur := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 8.9
+		cyl.bottom_radius = 8.9
+		cyl.height = 0.02
+		cyl.radial_segments = 40
+		cyl.rings = 1
+		cur.mesh = cyl
+		cur.transform = ring_xf
+		cur.material_override = glow_mat(Color(0.2, 0.85, 1.0), 0.12, true)
+		cur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(cur)
 		var lbl := Label3D.new()
 		lbl.text = "PORTÃO DE HABILIDADE"
 		lbl.font = load("res://assets/fonts/TitilliumWeb-Black.ttf")
 		lbl.font_size = 150
 		lbl.pixel_size = 0.005
-		lbl.position = Vector3(0, 6.42, 0.42)
-		lbl.rotation.y = 0.0
+		lbl.position = Vector3(0, 11.6, 0.0)
 		lbl.modulate = Color("e9fbff")
+		lbl.outline_size = 20
+		lbl.outline_modulate = Color("0b1030")
 		g.add_child(lbl)
-		# cortina de energia translúcida
-		var cur := MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.size = Vector2(span - 0.8, 5.6)
-		cur.mesh = qm
-		cur.position = Vector3(0, 2.9, 0)
-		var cmat := StandardMaterial3D.new()
-		cmat.albedo_color = Color(0.0, 0.85, 1.0, 0.13)
-		cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		cmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		cur.material_override = cmat
-		cur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		g.add_child(cur)
 		gate_nodes.append(g)
-
-
-func _grandstands() -> void:
-	var crowd := mat_tex("crowd", Vector3(6, 2, 1), 0.85)
-	var steel := solid(Color("2b2e36"), 0.6, 0.4)
-	var roofm := solid(Color("e8e8ea"), 0.3, 0.5)
-	# arquibancada principal na reta de largada (lado esquerdo) + outras em curvas marcantes
-	var spots: Array = [[-60.0, -1.0, 140.0]]
-	var spans := corner_spans()
-	for i in mini(3, spans.size()):
-		var sp: Vector2 = spans[(i * 2 + 1) % spans.size()]
-		var mid := (sp.x + sp.y) * 0.5 - track.start_offset
-		var k := track.curvature_at(mid)
-		spots.append([mid - 40.0, -1.0 if k > 0.0 else 1.0, 80.0])   # lado externo da curva
-	for s in spots:
-		_stand(float(s[0]), float(s[1]), float(s[2]), crowd, steel, roofm)
-
-
-func _stand(d0: float, side: float, length: float, crowd: Material, steel: Material, roofm: Material) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rows := 9
-	var base_off := WALL_OFF + 3.0
-	var d := d0
-	while d < d0 + length:
-		var fa := track.transform_at(d, 0.0)
-		var fb := track.transform_at(d + 4.0, 0.0)
-		for r in rows:
-			var off0 := (base_off + r * 1.3) * side
-			var off1 := (base_off + (r + 1) * 1.3) * side
-			var h0 := 1.2 + r * 0.85
-			var a0 := fa.origin + fa.basis.x * off0 + Vector3.UP * h0
-			var a1 := fa.origin + fa.basis.x * off1 + Vector3.UP * (h0 + 0.85)
-			var b0 := fb.origin + fb.basis.x * off0 + Vector3.UP * h0
-			var b1 := fb.origin + fb.basis.x * off1 + Vector3.UP * (h0 + 0.85)
-			var u0 := (d - d0) / 8.0
-			var u1 := (d + 4.0 - d0) / 8.0
-			var v0 := float(r) / rows
-			var v1 := float(r + 1) / rows
-			st.set_normal((-fa.basis.x * side + Vector3.UP).normalized())
-			var quad := [[a0, Vector2(u0, v1)], [b0, Vector2(u1, v1)], [b1, Vector2(u1, v0)], [a0, Vector2(u0, v1)], [b1, Vector2(u1, v0)], [a1, Vector2(u0, v0)]]
-			if side > 0:
-				quad = [quad[0], quad[2], quad[1], quad[3], quad[5], quad[4]]
-			for q in quad:
-				st.set_uv(q[1])
-				st.add_vertex(q[0])
-		d += 4.0
-	var mi := _mesh_node(st, crowd, "Stand", true)
-	mi.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
-	# cobertura e colunas
-	var mid := d0 + length * 0.5
-	var fm := track.transform_at(mid, 0.0)
-	var roof_off := (base_off + rows * 0.65) * side
-	var roof := _box(Vector3(rows * 1.3 + 3.0, 0.3, length), Transform3D(fm.basis, fm.origin + fm.basis.x * roof_off + Vector3.UP * (1.2 + rows * 0.85 + 3.2)), roofm)
-	roof.rotate_object_local(Vector3.FORWARD, 0.08 * side)
-	var dd := d0
-	while dd <= d0 + length:
-		var fc := track.transform_at(dd, 0.0)
-		_box(Vector3(0.35, 1.2 + rows * 0.85 + 3.2, 0.35), Transform3D(fc.basis, fc.origin + fc.basis.x * (base_off + rows * 1.3 + 0.5) * side + Vector3.UP * (0.6 + rows * 0.425 + 1.6)), steel)
-		dd += 20.0
 
 
 func _grid_marks() -> void:
@@ -522,4 +516,4 @@ func _grid_marks() -> void:
 		st.set_normal(f.basis.y)
 		for k in [0, 1, 2, 0, 2, 3]:
 			st.add_vertex(w[k])
-	_mesh_node(st, solid(Color(0.95, 0.95, 0.95), 0.0, 0.6), "GridMarks")
+	_mesh_node(st, glow_mat(c(2)), "GridMarks")
