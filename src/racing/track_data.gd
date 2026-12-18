@@ -88,6 +88,16 @@ func curvature_at(race_d: float) -> float:
 	return curvature[i]
 
 
+## Fração de reta (|curvatura| < 0.004) nos próximos `ahead` metros.
+func straight_frac_ahead(race_d: float, ahead: float) -> float:
+	var steps := maxi(1, int(ahead / 8.0))
+	var n := 0
+	for s in steps:
+		if absf(curvature_at(race_d + s * 8.0)) < 0.004:
+			n += 1
+	return float(n) / float(steps)
+
+
 ## Menor raio (m) nos próximos `ahead` metros e a distância até ele.
 func tightest_ahead(race_d: float, ahead: float) -> Vector2:
 	var best_k := 0.0

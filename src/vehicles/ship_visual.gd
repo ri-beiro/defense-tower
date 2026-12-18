@@ -35,6 +35,8 @@ var outline := true
 var boost := 0.0             # 0..1: turbo ativo (chamas maiores e azuladas)
 var _mats: Dictionary = {}
 var _t := 0.0
+var _jolt := 0.0
+var _jolt_t := 0.0
 var _phase := 0.0
 var _flame_mat: ShaderMaterial
 
@@ -205,23 +207,46 @@ func animate(speed: float, steer: float, accel: float, dt: float) -> void:
 	_t += dt
 	if hover_root == null:
 		return
-	hover_root.position.y = HOVER + sin(_t * 2.3 + _phase) * 0.07
-	bank_root.rotation.z = lerpf(bank_root.rotation.z, steer * 0.42 + sin(_t * 1.7 + _phase) * 0.02, minf(1.0, dt * 7.0))
+	var jz := 0.0
+	var jy := 0.0
+	if _jolt != 0.0:
+		_jolt_t += dt
+		var env := maxf(0.0, 1.0 - _jolt_t / 0.55)
+		jz = sin(_jolt_t * 38.0) * 0.32 * _jolt * env
+		jy = absf(_jolt) * 0.5 * env * env
+		if env <= 0.0:
+			_jolt = 0.0
+	hover_root.position.y = HOVER + sin(_t * 2.3 + _phase) * 0.07 + jy
+	bank_root.rotation.z = lerpf(bank_root.rotation.z, steer * 0.42 + sin(_t * 1.7 + _phase) * 0.02, minf(1.0, dt * 7.0)) + jz
 	bank_root.rotation.x = lerpf(bank_root.rotation.x, clampf(accel * 0.004, -0.06, 0.06), minf(1.0, dt * 4.0))
 	var sp := clampf(speed / 85.0, 0.0, 1.3)
-	var pw := 0.35 + sp * 0.75 + boost * 0.8
+	var eb := 0.0
+	if has_meta("exit_boost"):
+		eb = float(get_meta("exit_boost"))
+		if eb <= 0.0:
+			remove_meta("exit_boost")
+		else:
+			set_meta("exit_boost", eb - dt)
+	var boost_v := maxf(boost, clampf(eb * 1.5, 0.0, 1.0))
+	var pw := 0.35 + sp * 0.75 + boost_v * 0.8
 	for f in flames:
 		var r: float = f.get_meta("r")
-		var len := (0.5 + sp * 1.6 + boost * 1.8) * (0.9 + 0.1 * sin(_t * 47.0 + r * 30.0))
-		f.scale = Vector3(1.0 + boost * 0.25, len, 1.0 + boost * 0.25)
+		var len := (0.5 + sp * 1.6 + boost_v * 1.8) * (0.9 + 0.1 * sin(_t * 47.0 + r * 30.0))
+		f.scale = Vector3(1.0 + boost_v * 0.25, len, 1.0 + boost_v * 0.25)
 		f.position.z = float(HULL_LEN[ShipStats.visual_tier(int(levels.get("thruster", 1)))]) * 0.45 + 0.12 + len * 0.5
 	if _flame_mat:
 		_flame_mat.set_shader_parameter("power", pw)
-		_flame_mat.set_shader_parameter("edge", Color(1.0, 0.45, 0.12).lerp(Color(0.3, 0.75, 1.0), boost))
+		_flame_mat.set_shader_parameter("edge", Color(1.0, 0.45, 0.12).lerp(Color(0.3, 0.75, 1.0), boost_v))
 	var e: StandardMaterial3D = _mats.get("Energy")
 	if e:
 		var k := 0.75 + 0.25 * sin(_t * 4.0 + _phase)
 		e.albedo_color = Color(0.45 * k, k, k)
+
+
+## Tremida rápida (batida / míssil): balança e dá um tranco para cima (decai em ~0,5 s).
+func jolt(strength := 1.0) -> void:
+	_jolt = strength
+	_jolt_t = 0.0
 
 
 ## Brilho temporário (efeitos de carta / escudo) via emissão da pintura.

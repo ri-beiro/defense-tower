@@ -8,7 +8,7 @@ Atualizado: 2026-12-17 · Godot 4.8-stable · GDScript tipado · renderizador Mo
 |---|---|---|
 | 0 | Auditoria, remoção do jogo antigo (Aetherguard), esqueleto Godot, dados, CI de APK | ✅ concluída |
 | 1 | Corrida 3D jogável: pista, 3 faixas, câmera, troca de faixa, turbo de largada, HUD | ✅ concluída |
-| 2 | 8 competidores, IA, ultrapassagens, colisões, portões e 32 cartas, sinergias | ✅ concluída |
+| 2 | 8 competidores, IA, ultrapassagens, colisões, portões e cartas (revisadas: 6 tipos × 4 raridades) | ✅ concluída |
 | 3 | Garagem 3D, 5 categorias, merge até 13, 5 visuais por categoria | ✅ concluída |
 | 4 | 16 pilotos, maestria, condição, recrutamento | ✅ concluída |
 | 5 | 30 etapas / 7 ligas, 24 circuitos, Grand Prix 16 | ✅ concluída |
@@ -25,7 +25,7 @@ data/*.json              cartas, pilotos, ligas/GP, circuitos, passe/missões/co
 src/core                 DataDB (dados em cache), Events (sinais globais), GameManager (fluxo menu↔corrida, aplica resultados), QAAutoplay
 src/racing               TrackData (Curve3D, curvatura), TrackBuilder (malhas da pista), EnvironmentBuilder (céu, luz, terreno, cenário),
                          RaceSim (simulação 60 Hz determinística), Racer, AIBrain, RaceSetup (grid/rivais), ChaseCamera, RaceVFX, RaceScene
-src/skills               CardSystem (ofertas, efeitos, ataques/escudos, sinergias, escolha da IA)
+src/skills               CardSystem (ofertas, efeitos, mísseis/escudos, impulso, escolha da IA)
 src/vehicles             CarStats (níveis → atributos → física: fonte única), CarVisual (GLB por peça/tier, animação)
 src/upgrades             PartInventory (inventário, merge, equipar, vender, histórico)
 src/drivers              DriverSystem (atributos, maestria, condição, habilidades, recrutar)
@@ -105,8 +105,8 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   de 20%, 47% e 74% da volta; e **placas de turbo** na pista (3–8 por volta, na saída das curvas, alternando a
   faixa): passar por cima dá +7% de máxima e aceleração por 1,6 s. A IA habilidosa também busca as placas.
   Minimapa mostra as placas (pontos laranja).
-- Grande Final (etapa 30) passou para o Labirinto de Cristal com largada em P4 (balanceamento: ~45% de
-  vitória com o carro recomendado).
+- Grande Final (etapa 30) no Labirinto de Cristal com largada em P3 (Revisão 6: ~48% de vitória com o carro
+  recomendado em 60 simulações; P4 caiu para ~30% com mísseis e batidas).
 
 
 
@@ -117,8 +117,8 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Largada**: segurar durante 3-2-1 carrega o turbo; janela verde (≈72–90%, ajustada pelo piloto) = largada perfeita;
   passar de 100% superaquece (largada fraca). Sem turbo infinito.
 - **Portões**: 3 por volta (~20%, 47% e 74%, deslocados para o trecho reto mais próximo). **Placas de turbo**: +7% de máxima por 1,6 s na faixa marcada. Tempo congela, 3 cartas por raridade ponderada, 1 escolhida; IA escolhe pela mesma regra.
-  32 cartas (8 velocidade, 6 defesa, 7 estratégia, 6 ataque, 5 especiais), sinergias por categoria e 4 combos nomeados.
-  Configuração "sem ataques" remove cartas de ataque para todos.
+  6 tipos de carta × 4 raridades (ver Revisão 6). IA e piloto automático escolhem reta/curva/saída pela
+  fração de reta dos próximos ~12 s de pista. Configuração "sem ataques" remove o míssil para todos.
 - **IA**: agressividade, consistência, estilo, preferência de faixa, leitura de corrida por liga, erros ocasionais.
   Mesma física e regras do jogador — sem bônus ocultos nem rubber-band.
 - **Balanceamento**: rivais usam `ai_level` da etapa − 0,9 (± dispersão, + bônus de raridade). Simulação automatizada garante:
@@ -134,13 +134,13 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 ## Testes
 
 `godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e
-superaquecimento, portões/cartas/ataques/escudos/sinergias, IA, colisões, ultrapassagens, determinismo, corrida completa,
+superaquecimento, portões/cartas (6 tipos × 4 raridades)/mísseis/escudos/impulso/saída de curva, batida traseira, IA, colisões, ultrapassagens, determinismo, corrida completa,
 merge (válido, 12+12=13, nível 13 não funde, categorias diferentes, mesma peça), pilotos/maestria/condição, economia, desbloqueios,
 save/load, save corrompido → backup, variedade dos traçados, portões e placas de turbo, migração, GP completo, passe, missões e relógio voltando, conquistas, e simulação de
 taxa de vitória por etapa.
 
 QA visual: `-- --qa-shots=<dir> --qa-times=1,4 --qa-quit=6 [--qa-screen=garage]` tira capturas e pilota a nave sozinha (`--qa-circuit=<id>` escolhe o setor).
-Extras: `--qa-cardhold=<s>` segura a tela de cartas, `--qa-finish=<s>` + `--qa-rewards=<s>` mostram as duas telas de resultado,
+Extras: `--qa-give=escudo_lendario,missil_raro,rear,target --qa-giveat=<s>` aplica cartas/monta batida para prints, `--qa-cardhold=<s>` segura a tela de cartas, `--qa-finish=<s>` + `--qa-rewards=<s>` mostram as duas telas de resultado,
 `--qa-call=select_first|_do_draw|_odds_modal|levelup` abre pop-ups do Hangar, `--qa-nohud --qa-hero=x,y,z` faz a câmera de pôster
 usada na arte de carregamento (`tools/textures/gen_splash.py`).
 

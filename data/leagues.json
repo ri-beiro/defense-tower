@@ -773,7 +773,7 @@
    "difficulty": 10,
    "ai_level": 12.5,
    "ai_spread": 1.2,
-   "player_grid": 4,
+   "player_grid": 3,
    "objective": {
     "type": "position",
     "max": 1

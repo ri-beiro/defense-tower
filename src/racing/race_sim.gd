@@ -20,6 +20,8 @@ const GATE_FRACTIONS: Array[float] = [0.2, 0.47, 0.74]   ## posição nominal do
 const PAD_TOP := 0.07       ## placa de turbo: + velocidade máxima
 const PAD_TIME := 1.6
 const SLIP_RANGE := 32.0
+const REAR_MIN := 3.0         ## diferença de velocidade (m/s) que conta como batida traseira
+const REAR_LOSS := 0.10       ## perda mínima de velocidade de quem bate por trás
 const SLIP_GAIN := 0.05
 
 var track: TrackData
@@ -33,6 +35,7 @@ var phase: Phase = Phase.COUNTDOWN
 var countdown := COUNTDOWN
 var gate_dists: Array[float] = []
 var pad_dists: Array[float] = []
+var missiles: Array[Dictionary] = []     ## mísseis em voo: {from, to, at, k, id}
 var pad_lanes: Array[int] = []
 var cards_enabled := true
 var attacks_enabled := true
@@ -260,6 +263,7 @@ func _launch() -> void:
 
 
 func _run(dt: float) -> void:
+	_missiles()
 	for r in racers:
 		if r.ai != null and not r.finished:
 			r.ai.update(self, r, dt)
@@ -274,6 +278,18 @@ func _run(dt: float) -> void:
 			r.lane_cd -= dt
 		if r.contact_cd > 0.0:
 			r.contact_cd -= dt
+
+
+func _missiles() -> void:
+	if missiles.is_empty():
+		return
+	var keep: Array[Dictionary] = []
+	for m in missiles:
+		if time >= float(m.at):
+			events.append_array(CardSystem.missile_hit(self, racers[int(m.from)], racers[int(m.to)], float(m.k), String(m.id)))
+		else:
+			keep.append(m)
+	missiles = keep
 
 
 func _bursts(r: Racer) -> void:
@@ -293,6 +309,16 @@ func _bursts(r: Racer) -> void:
 func _move(r: Racer, dt: float) -> void:
 	var k_here := track.curvature_at(r.dist)
 	var straight := absf(k_here) < 0.004
+	# saída de curva: janela curta em que as cartas de "Ignição de Saída" valem
+	if absf(k_here) > 0.006:
+		r.in_corner = true
+	elif r.in_corner and straight:
+		r.in_corner = false
+		r.exit_t = CardSystem.EXIT_TIME
+		if r.has_exit_card():
+			push_event({"type": "exit_boost", "racer": r.idx})
+	if r.exit_t > 0.0:
+		r.exit_t -= dt
 	var ahead_any := nearest_ahead(r, 25.0)
 	var m := r.mods(straight, ahead_any != null)
 	var top_mul: float = 1.0 + m.top
@@ -321,6 +347,13 @@ func _move(r: Racer, dt: float) -> void:
 	var grip: float = r.grip * (1.0 + m.grip)
 	var v_allow := _allowed_speed(r, grip)
 	var target := minf(vt, v_allow)
+	# IA segura atrás de nave mais lenta na mesma faixa (não bate por trás de propósito);
+	# o jogador humano precisa trocar de faixa para não bater.
+	if r.ai != null and not r.finished:
+		var lead2 := nearest_in_lane(r, r.lane, 16.0)
+		if lead2 != null and lead2.speed < r.speed:
+			var room := lead2.dist - r.dist - CAR_GAP
+			target = minf(target, lead2.speed + REAR_MIN * 0.7 + maxf(0.0, room) * 2.2)
 	var acc: float = r.accel * (1.0 + m.accel)
 	if r.ability == "recuperador" and r.speed < vt * 0.85:
 		acc *= 1.15
@@ -386,11 +419,23 @@ func _contacts() -> void:
 				if back.speed > front.speed:
 					var closing := back.speed - front.speed
 					back.speed = front.speed
-					if closing > 9.0 and back.contact_cd <= 0.0:
-						back.speed *= 0.96
-						back.contact_cd = 0.8
-						back.collisions += 1
-						push_event({"type": "bump", "racer": back.idx, "other": front.idx})
+					if closing > REAR_MIN and back.contact_cd <= 0.0:
+						_rear_hit(back, front, closing)
+
+
+## Batida por trás: quem bateu perde velocidade (mais quanto maior a diferença); quem levou
+## a batida ganha um empurrãozinho. Escudo/armadura reduzem a perda.
+func _rear_hit(back: Racer, front: Racer, closing: float) -> void:
+	var m: Dictionary = back.mods(true, false)
+	var loss: float = clampf(REAR_LOSS + closing * 0.006, REAR_LOSS, 0.26) * (1.0 - float(m.armor))
+	var shielded := back.shields() > 0
+	if shielded:
+		loss *= 0.5
+	back.speed = front.speed * (1.0 - loss)
+	front.speed += minf(closing * 0.15, 2.5)
+	back.contact_cd = 0.9
+	back.collisions += 1
+	push_event({"type": "rear_hit", "racer": back.idx, "other": front.idx, "loss": loss, "shield": shielded})
 
 
 func _side_contact(changer: Racer, other: Racer) -> void:
@@ -434,6 +479,7 @@ func _update_positions(detect: bool) -> void:
 			if prev.find(o) < old_pos:
 				player.overtakes += 1
 				push_event({"type": "overtake", "racer": player.idx, "other": o.idx, "pos": new_pos + 1})
+				CardSystem.on_overtake(self, player)
 				if player.ability == "cometa":
 					player.add_effect({"id": "cometa", "t": 1.5, "top": 0.04, "accel": 0.15})
 	elif new_pos > old_pos:
@@ -447,6 +493,7 @@ func _update_positions(detect: bool) -> void:
 		var pi := prev.find(r)
 		if i < pi:
 			r.overtakes += pi - i
+			CardSystem.on_overtake(self, r)
 			if r.ability == "cometa":
 				r.add_effect({"id": "cometa", "t": 1.5, "top": 0.04, "accel": 0.15})
 

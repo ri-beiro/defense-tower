@@ -62,7 +62,19 @@ static func cards() -> Array:
 
 static func card(id: String) -> Dictionary:
 	ensure()
+	if not _cards.has(id) and _cards.has(id + "_comum"):
+		return _cards[id + "_comum"]   # tipo de carta (ex.: "missil") -> versão comum
 	return _cards.get(id, {})
+
+
+## Tipos de carta distintos, na ordem dos dados (reta, curva, saida, escudo, missil, impulso).
+static func card_types() -> Array[String]:
+	ensure()
+	var out: Array[String] = []
+	for c in _card_list:
+		if not out.has(String(c.type)):
+			out.append(String(c.type))
+	return out
 
 
 static func rarity_weights() -> Dictionary:

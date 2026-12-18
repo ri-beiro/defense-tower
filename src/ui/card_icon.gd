@@ -11,6 +11,38 @@ func _draw() -> void:
 	var r := minf(size.x, size.y) * 0.42
 	var w := maxf(2.0, r * 0.14)
 	match icon:
+		"road":
+			# reta: pista em perspectiva + seta de velocidade
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.25, -r), c + Vector2(r * 0.25, -r), c + Vector2(r * 0.85, r), c + Vector2(-r * 0.85, r)]), color.darkened(0.45))
+			for i in 3:
+				var y := -r * 0.75 + i * r * 0.62
+				draw_line(c + Vector2(0, y), c + Vector2(0, y + r * 0.32), color, w)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.55, -r * 0.05), c + Vector2(0, -r * 0.6), c + Vector2(r * 0.55, -r * 0.05), c + Vector2(r * 0.3, -r * 0.05), c + Vector2(0, -r * 0.33), c + Vector2(-r * 0.3, -r * 0.05)]), color)
+		"curve":
+			# curva: arco com seta + "giroscópio"
+			draw_arc(c + Vector2(r * 0.35, r * 0.35), r * 0.95, PI, PI * 1.5, 20, color, w * 1.6)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.3, -r * 0.95), c + Vector2(r * 0.75, -r * 0.6), c + Vector2(r * 0.3, -r * 0.25)]), color)
+			draw_arc(c + Vector2(r * 0.1, r * 0.2), r * 0.32, 0, TAU, 20, color, w * 0.8)
+		"flame":
+			# saída de curva: chama com setas
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.55, -r * 0.1), c + Vector2(r * 0.45, r * 0.6), c + Vector2(0, r), c + Vector2(-r * 0.45, r * 0.6), c + Vector2(-r * 0.55, -r * 0.1), c + Vector2(-r * 0.15, r * 0.05)]), color)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r * 0.2), c + Vector2(r * 0.25, r * 0.35), c + Vector2(0, r * 0.7), c + Vector2(-r * 0.25, r * 0.35)]), color.lightened(0.5))
+		"rocket":
+			# míssil inclinado com aletas e fogo
+			var dirv := Vector2(1, -1).normalized()
+			var nrm := Vector2(dirv.y, -dirv.x)
+			var tip := c + dirv * r
+			var tail := c - dirv * r * 0.6
+			draw_colored_polygon(PackedVector2Array([tip, c + dirv * r * 0.55 + nrm * r * 0.24, tail + nrm * r * 0.24, tail - nrm * r * 0.24, c + dirv * r * 0.55 - nrm * r * 0.24]), color)
+			draw_colored_polygon(PackedVector2Array([tail + nrm * r * 0.24, tail + nrm * r * 0.55 - dirv * r * 0.2, tail + dirv * r * 0.25 + nrm * r * 0.24]), color.darkened(0.25))
+			draw_colored_polygon(PackedVector2Array([tail - nrm * r * 0.24, tail - nrm * r * 0.55 - dirv * r * 0.2, tail + dirv * r * 0.25 - nrm * r * 0.24]), color.darkened(0.25))
+			draw_colored_polygon(PackedVector2Array([tail + nrm * r * 0.16, tail - dirv * r * 0.45, tail - nrm * r * 0.16]), Color(1.0, 0.7, 0.2))
+		"overtake":
+			# impulso de ultrapassagem: duas setas, uma passando a outra
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.75, r * 0.95), c + Vector2(-r * 0.75, r * 0.1), c + Vector2(-r * 0.4, r * 0.1), c + Vector2(-r * 0.4, r * 0.95)]), color.darkened(0.45))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.95, r * 0.15), c + Vector2(-r * 0.575, -r * 0.3), c + Vector2(-r * 0.2, r * 0.15)]), color.darkened(0.45))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.1, r * 0.95), c + Vector2(r * 0.1, -r * 0.2), c + Vector2(r * 0.55, -r * 0.2), c + Vector2(r * 0.55, r * 0.95)]), color)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.15, -r * 0.15), c + Vector2(r * 0.325, -r), c + Vector2(r * 0.8, -r * 0.15)]), color)
 		"bolt", "bolt2", "bolt3":
 			var n := 1 if icon == "bolt" else (2 if icon == "bolt2" else 3)
 			for i in n:

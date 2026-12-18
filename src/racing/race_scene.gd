@@ -16,7 +16,7 @@ var vfx: RaceVFX
 var engine: AudioStreamPlayer
 var engine_others: AudioStreamPlayer
 var charge_snd: AudioStreamPlayer
-var bubble: MeshInstance3D
+var cfx: CardFX
 var _player_finished_at := -1.0
 var _done := false
 var _paused := false
@@ -63,8 +63,6 @@ func _ready() -> void:
 		prev_state.append(Vector2(r.dist, r.x))
 		_prev_x.append(r.x)
 		_steer.append(0.0)
-	var pc := cars[sim.player.idx]
-	bubble = RaceVFX.shield_bubble(pc.hover_root)
 	cam = ChaseCamera.new()
 	cam.shake_enabled = bool(GameManager.p().settings.get("shake", true))
 	add_child(cam)
@@ -72,6 +70,9 @@ func _ready() -> void:
 	vfx = RaceVFX.new()
 	add_child(vfx)
 	vfx.make_speed_lines(cam)
+	cfx = CardFX.new()
+	add_child(cfx)
+	cfx.setup(self, sim, cars, vfx, cam)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud = RaceHUD.new()
@@ -304,35 +305,66 @@ func _handle_events() -> void:
 				hud.show_cards(e.cards, int(e.index), sim.gate_dists.size())
 			"card":
 				var c := DataDB.card(e.card)
-				var col: Color = CardSystem.CATEGORY_COLORS.get(c.category, Color.WHITE)
+				var col: Color = CardSystem.type_color(c)
 				cars[int(e.racer)].flash(col, 1.4)
 				if me:
 					vfx.ring(cars[int(e.racer)].global_position, col, 11.0)
-					hud.message(String(c.name).to_upper(), col, 38)
-					if c.category == "velocidade" or c.mech in ["rocket", "triple_burst", "double_burst"]:
-						Audio.play("turbo", -4.0)
-						cam.kick(1.2)
+					hud.card_banner(c)
+					Audio.play("turbo" if c.category == "ritmo" else "gate", -4.0)
+					cam.kick(0.8)
+			"missile_fire":
+				cfx.fire_missile(int(e.racer), int(e.target), float(e.eta))
+				if me:
+					Audio.play("attack", -4.0, 1.2)
+					if int(e.target) < 0:
+						hud.message("Míssil sem alvo no alcance", UI.MUTED, 26)
+				elif int(e.target) == sim.player.idx:
+					hud.message("⚠ MÍSSIL CHEGANDO!", Color("ff4d4d"), 32)
+					Audio.play("error", -6.0)
 			"attack_hit":
 				var t: int = e.racer
+				cfx.missile_impact(t, false)
 				cars[t].flash(Color(1, 0.15, 0.15), 2.0)
-				if cars[t].global_position.distance_to(cam.global_position) < 120.0:
-					vfx.ring(cars[t].global_position, Color(1, 0.2, 0.25), 8.0)
 				if me:
-					hud.message("ATINGIDO: %s" % DataDB.card(e.card).get("name", ""), Color("ff4d4d"), 32)
-					Audio.play("attack", -3.0)
-					cam.shake(0.5)
+					hud.message("ATINGIDO POR MÍSSIL!", Color("ff4d4d"), 34)
+					Audio.play("collision", -2.0)
+					cam.shake(1.2)
+					if bool(GameManager.p().settings.get("vibration", true)):
+						Input.vibrate_handheld(80)
 				elif int(e.by) == sim.player.idx:
-					hud.message("Ataque acertou %s" % sim.racers[t].name, UI.ORANGE, 28)
-					Audio.play("attack", -6.0)
+					hud.message("Míssil acertou %s!" % sim.racers[t].name, UI.ORANGE, 30)
+					Audio.play("attack", -4.0)
 			"attack_blocked", "attack_immune", "attack_reflect", "shield_save":
+				cfx.missile_impact(int(e.racer), true)
 				if me:
-					hud.message("ESCUDO BLOQUEOU!" if e.type != "attack_reflect" else "ATAQUE REFLETIDO!", UI.CYAN, 32)
+					hud.message("ESCUDO BLOQUEOU!", UI.CYAN, 32)
 					Audio.play("shield", -3.0)
 				elif int(e.get("by", -1)) == sim.player.idx:
-					hud.message("Ataque bloqueado", UI.MUTED, 26)
-			"attack_miss":
+					hud.message("Míssil bloqueado pelo escudo", UI.MUTED, 26)
+			"rear_hit":
+				cfx.rear_hit(int(e.racer), int(e.other))
 				if me:
-					hud.message("Sem rival no alcance", UI.MUTED, 26)
+					cam.shake(1.1)
+					Audio.play("collision", -2.0)
+					hud.message("BATIDA! −%d%%" % int(round(float(e.loss) * 100.0)), Color("ff6a3a"), 34)
+					if bool(e.get("shield", false)):
+						cfx.shield_block(int(e.racer))
+					if bool(GameManager.p().settings.get("vibration", true)):
+						Input.vibrate_handheld(60)
+				elif int(e.other) == sim.player.idx:
+					cam.shake(0.6)
+					Audio.play("bump", -3.0)
+			"exit_boost":
+				cfx.exit_boost(int(e.racer))
+				if me:
+					Audio.play("turbo", -9.0, 1.3)
+					cam.kick(0.6)
+			"pass_boost":
+				cfx.pass_boost(int(e.racer))
+				if me:
+					hud.message("IMPULSO!", Color("c77dff"), 32)
+					Audio.play("turbo", -4.0, 0.9)
+					cam.kick(1.3)
 			"synergy":
 				if me:
 					hud.message("SINERGIA: %s" % String(e.name).to_upper(), UI.GOLD, 36)
@@ -393,7 +425,7 @@ func _process(delta: float) -> void:
 			var near := cars[i].global_position.distance_to(cpos) < 6.5 and sim.racers[i].dist < p.dist - 0.5
 			cars[i].visible = not near or _hero_shot != null
 	pc.boost = lerpf(pc.boost, 1.0 if boosting and sim.phase == RaceSim.Phase.RUNNING else 0.0, minf(1.0, delta * 6.0))
-	bubble.visible = p.shields() > 0
+	cfx.update(delta)
 	if vfx.speed_lines:
 		vfx.speed_lines.emitting = sim.phase == RaceSim.Phase.RUNNING and (boosting or cam.speed_ratio > 0.92)
 	hud.update_hud(sim)

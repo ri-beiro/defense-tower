@@ -13,65 +13,42 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 OUT = os.path.join(ROOT, "data")
 
 # ───────────────────────────── CARTAS ─────────────────────────────
-# mech: mecânica implementada em src/skills/card_system.gd
-# intensity: força principal (fração ou multiplicador); dur: segundos (0 = instantâneo, -1 = até o fim)
-CARDS = [
-    # Velocidade
-    ("nitro", "Hiperpropulsão", "velocidade", "comum", 3, 0.10, "burst", "Disparo de hiperpropulsão: +10% de velocidade e arrancada por 3 s.", "bolt", "nitro"),
-    ("explosao", "Ignição de Plasma", "velocidade", "raro", 4, 0.45, "accel", "Aceleração +45% por 4 s. Ideal ao sair das curvas.", "flame", "flame"),
-    ("vel_max", "Dobra Rápida", "velocidade", "comum", 6, 0.06, "top", "Velocidade máxima +6% por 6 s.", "gauge", "streak"),
-    ("boost_longo", "Vento Solar", "velocidade", "raro", 12, 0.04, "top", "Velocidade máxima +4% por 12 s.", "arrow", "streak"),
-    ("recuperacao", "Recarga Iônica", "velocidade", "comum", 10, 0.6, "recover", "Aceleração +60% enquanto abaixo de 90% da máxima (10 s).", "refresh", "flame"),
-    ("turbo_duplo", "Hiperpropulsão Dupla", "velocidade", "epico", 8, 0.09, "double_burst", "Dois disparos de hiperpropulsão: agora e em 4 s.", "bolt2", "nitro"),
-    ("reta_livre", "Corredor Livre", "velocidade", "raro", 10, 0.09, "straight", "Velocidade máxima +9% apenas nas retas (10 s).", "road", "streak"),
-    ("foguete", "Foguete Cometa", "velocidade", "lendario", 4, 0.12, "rocket", "Máxima +12% e aceleração +50% por 4 s.", "rocket", "nitro"),
-    # Defesa
-    ("escudo", "Escudo de Plasma", "defesa", "comum", 15, 1, "shield", "Anula 1 ataque ou colisão nos próximos 15 s.", "shield", "shield"),
-    ("blindagem", "Blindagem Estelar", "defesa", "raro", 15, 0.6, "armor", "Perda de velocidade em colisões -60% por 15 s.", "armor", "shield"),
-    ("parachoque", "Amortecedor Gravitacional", "defesa", "comum", 12, 0.35, "armor", "Perda em colisões -35% por 12 s.", "bumper", "shield"),
-    ("estabilizador", "Giroscópio Quântico", "defesa", "raro", 10, 0.04, "immune", "Imune a efeitos negativos e curvas +4% por 10 s.", "gyro", "shield"),
-    ("casco_reativo", "Casco Espelhado", "defesa", "epico", 15, 1, "reflect", "Anula 1 ataque e devolve o efeito ao atacante (15 s).", "reflect", "shield"),
-    ("muralha", "Barreira de Força", "defesa", "epico", 12, 2, "shield", "Anula 2 ataques ou colisões nos próximos 12 s.", "wall", "shield"),
-    # Estratégia
-    ("troca_rapida", "Propulsor Lateral", "estrategia", "comum", 12, 0.4, "lane", "Troca de faixa 40% mais rápida e sem recarga (12 s).", "swap", "trail"),
-    ("vacuo", "Rastro Iônico", "estrategia", "comum", 12, 1.2, "slip", "Efeito do rastro (vácuo) x2,2 por 12 s.", "wind", "trail"),
-    ("ultrapassagem", "Caça-Cometa", "estrategia", "raro", 10, 0.07, "chase", "Máxima +7% quando houver rival até 25 m à frente (10 s).", "overtake", "streak"),
-    ("aero_baixo", "Modo Leve", "estrategia", "comum", 10, 0.05, "lowdrag", "Máxima +5%, porém curvas -5% (10 s).", "wing", "trail"),
-    ("tracado", "Rota Calculada", "estrategia", "raro", 10, 0.10, "grip", "Curvas +10% por 10 s.", "curve", "trail"),
-    ("linha_ideal", "Navegação Estelar", "estrategia", "epico", 12, 0.08, "ideal_line", "Curvas +8% e troca de faixa 30% mais rápida (12 s).", "line", "trail"),
-    ("leitura_pista", "Radar de Portão", "estrategia", "comum", 0, 1, "extra_choice", "No próximo portão você verá 4 cartas e curvas +3% até lá.", "eye", "trail"),
-    # Ataque
-    ("pulso_emi", "Laser Atordoante", "ataque", "raro", 4, 0.06, "atk_slow", "Rival à frente (até 80 m): máxima -6% por 4 s.", "emp", "emp"),
-    ("bloqueio", "Campo de Gravidade", "ataque", "comum", 4, 1, "atk_lock", "Rival à frente (até 60 m) não troca de faixa por 4 s.", "lock", "emp"),
-    ("pressao", "Míssil Teleguiado", "ataque", "comum", 5, 0.08, "atk_grip", "Rival à frente (até 40 m): curvas -8% por 5 s.", "pressure", "emp"),
-    ("desestabilizar", "Pulso EMP", "ataque", "raro", 5, 0.3, "atk_accel", "Rival à frente (até 60 m): aceleração -30% por 5 s.", "spiral", "emp"),
-    ("ima", "Raio Trator", "ataque", "raro", 10, 1.0, "magnet", "Rastro com alcance dobrado e força x1,8 por 10 s.", "magnet", "trail"),
-    ("onda_choque", "Onda de Choque Estelar", "ataque", "epico", 0, 0.05, "atk_wave", "Todos os rivais a até 30 m perdem 5% de velocidade.", "wave", "emp"),
-    # Especiais
-    ("multiplicador", "Amplificador Quântico", "especial", "raro", 0, 1.5, "multiplier", "A próxima carta escolhida terá intensidade x1,5.", "x", "gold"),
-    ("sequencia_turbo", "Hiperpropulsão Tripla", "especial", "epico", 9, 0.06, "triple_burst", "Três disparos de hiperpropulsão: agora, em 3 s e em 6 s.", "bolt3", "nitro"),
-    ("recuperacao_emergencial", "Buraco de Minhoca", "especial", "raro", 6, 0.08, "emergency", "Se estiver em 5º ou pior: salto forte e máxima +8% (6 s). Senão, salto leve.", "medkit", "gold"),
-    ("combo", "Constelação", "especial", "epico", -1, 0.018, "combo", "Máxima +1,8% por categoria diferente usada nesta corrida, até o fim.", "combo", "gold"),
-    ("coracao_campeao", "Coração de Supernova", "especial", "lendario", -1, 0.04, "champion", "Até o fim: máxima +4%, curvas +4% e 1 escudo.", "heart", "gold"),
+# 6 tipos (3 de ritmo + 3 de combate), cada um em 4 raridades. Os portões sorteiam 3 tipos distintos e
+# uma raridade para cada um. mech = tipo (implementado em src/skills/card_system.gd).
+#   intensity: força principal   power2: força secundária   duration: segundos
+RARITIES = ["comum", "raro", "ultrarraro", "lendario"]
+RARITY = {"comum": 52, "raro": 30, "ultrarraro": 13, "lendario": 5}
+CARD_TYPES = [
+    # tipo, categoria, nome, ícone, vfx, [intensidade por raridade], [secundária], [duração], descrição ({i}, {s}, {d})
+    ("reta", "ritmo", "Dobra de Reta", "road", "streak", [0.05, 0.08, 0.11, 0.15], [0, 0, 0, 0], [10, 12, 14, 16],
+     "Velocidade máxima +{i}% nas retas por {d} s."),
+    ("curva", "ritmo", "Giroscópio de Curva", "curve", "trail", [0.10, 0.15, 0.21, 0.28], [0, 0, 0, 0], [10, 12, 14, 16],
+     "Freia menos nas curvas: aderência +{i}% por {d} s."),
+    ("saida", "ritmo", "Ignição de Saída", "flame", "flame", [0.5, 0.75, 1.0, 1.4], [0.02, 0.03, 0.04, 0.05], [12, 14, 16, 20],
+     "Ao sair de cada curva: aceleração +{i}% e máxima +{s}% por 2,5 s. Vale por {d} s."),
+    ("escudo", "combate", "Escudo de Plasma", "shield", "shield", [1, 1, 2, 3], [0.3, 0.4, 0.5, 0.6], [12, 18, 24, 30],
+     "Bolha que bloqueia {n}. Batidas perdem {s}% menos. Dura {d} s."),
+    ("missil", "combate", "Míssil Teleguiado", "rocket", "missile", [0.10, 0.13, 0.16, 0.20], [70, 90, 115, 150], [2, 2, 3, 3],
+     "Acerta a nave logo à frente (até {sm} m): ela perde {i}% da velocidade."),
+    ("impulso", "combate", "Impulso de Ultrapassagem", "overtake", "nitro", [0.06, 0.08, 0.11, 0.14], [0, 0, 0, 0], [12, 15, 18, 22],
+     "Cada ultrapassagem dá um impulso de +{i}% por 1,5 s. Vale por {d} s."),
 ]
 
-SYNERGIES = {
-    "category": {
-        "velocidade": {"name": "Embalado", "need": 2, "desc": "2 cartas de Velocidade: máxima +2% até o fim.", "mods": {"top": 0.02}},
-        "defesa": {"name": "Casca Grossa", "need": 2, "desc": "2 cartas de Defesa: perda em colisões -25% até o fim.", "mods": {"armor": 0.25}},
-        "estrategia": {"name": "Leitura Fina", "need": 2, "desc": "2 cartas de Estratégia: troca de faixa 15% mais rápida.", "mods": {"lane": 0.15}},
-        "ataque": {"name": "Predador", "need": 2, "desc": "2 cartas de Ataque: efeitos de ataque duram +25%.", "mods": {"atk_dur": 0.25}},
-        "especial": {"name": "Showman", "need": 2, "desc": "2 cartas Especiais: aceleração +6% até o fim.", "mods": {"accel": 0.06}},
-    },
-    "combos": [
-        {"id": "turbilhao", "name": "Turbilhão", "cards": ["vacuo", "ima"], "desc": "Rastro Iônico + Raio Trator: rastro +30% até o fim.", "mods": {"slip": 0.3}},
-        {"id": "fortaleza", "name": "Fortaleza", "cards": ["escudo", "blindagem"], "desc": "Escudo de Plasma + Blindagem Estelar: +1 escudo extra.", "mods": {"shield": 1}},
-        {"id": "ignicao", "name": "Ignição Total", "cards": ["nitro", "explosao"], "desc": "Hiperpropulsão + Ignição de Plasma: aceleração +8% até o fim.", "mods": {"accel": 0.08}},
-        {"id": "cirurgiao", "name": "Piloto Cirúrgico", "cards": ["tracado", "linha_ideal"], "desc": "Rota Calculada + Navegação Estelar: curvas +4% até o fim.", "mods": {"grip": 0.04}},
-    ],
-}
 
-RARITY = {"comum": 55, "raro": 30, "epico": 12, "lendario": 3}
+def build_cards():
+    out = []
+    for t, cat, name, icon, vfx, ints, sec, durs, desc in CARD_TYPES:
+        for k, rar in enumerate(RARITIES):
+            i, s2, d = ints[k], sec[k], durs[k]
+            n = "1 míssil" if i == 1 else "%d mísseis" % i
+            txt = desc.format(i=round(i * 100), s=round(s2 * 100), d=d, n=n, sm=s2)
+            out.append({"id": "%s_%s" % (t, rar), "type": t, "name": name, "category": cat, "rarity": rar,
+                        "duration": d, "intensity": i, "power2": s2, "mech": t, "desc": txt, "icon": icon, "vfx": vfx})
+    return out
+
+
+# sem sinergias por enquanto (o foco é nos 6 tipos de carta)
+SYNERGIES = {"category": {}, "combos": []}
 
 # ───────────────────────────── PILOTOS ─────────────────────────────
 # atributos 0-100: largada, ritmo, curvas, estrategia. Personalidade usada pela IA.
@@ -82,22 +59,22 @@ NATIONS = {
 }
 DRIVERS = [
     # id, nome, nação, raridade, [largada, ritmo, curvas, estrategia], habilidade, cartas, personalidade(agr, cons, estilo, faixa), cor capacete, cor equipe
-    ("rafa", "Rafa Moreno", "valdoria", "comum", [62, 55, 52, 50], "reflexo", ["nitro", "vel_max"], [0.45, 0.6, "velocidade", 0], "#f4c430", "#d7261e"),
-    ("lena", "Lena Kovak", "nordia", "comum", [50, 56, 60, 52], "curva_rapida", ["tracado", "escudo"], [0.3, 0.7, "defesa", 1], "#e8e8e8", "#3b6fd8"),
-    ("diego", "Diego Arantes", "altamira", "comum", [54, 60, 50, 50], "reta_forte", ["reta_livre", "vacuo"], [0.55, 0.55, "velocidade", -1], "#22b14c", "#1f8a4c"),
-    ("mika", "Mika Tanaro", "ilhas_corais", "comum", [52, 52, 54, 60], "carta_extra", ["leitura_pista", "troca_rapida"], [0.4, 0.62, "estrategia", 0], "#ff7f50", "#ff6a2b"),
-    ("bruno", "Bruno Sallis", "costa_lumen", "comum", [55, 54, 55, 52], "defesa_firme", ["parachoque", "blindagem"], [0.6, 0.58, "defesa", 1], "#4fc3f7", "#0b7bc4"),
-    ("iris", "Iris Calloway", "nova_albia", "incomum", [60, 60, 62, 58], "vacuo_mestre", ["vacuo", "ima"], [0.5, 0.68, "estrategia", 0], "#c39bd3", "#7a3fb0"),
-    ("jonas", "Jonas Ferreira", "valdoria", "incomum", [66, 62, 56, 56], "turbo_frio", ["nitro", "explosao"], [0.62, 0.64, "velocidade", -1], "#ffd54f", "#c9a227"),
-    ("nadia", "Nadia Volkova", "nordia", "incomum", [58, 58, 60, 64], "ataque_preciso", ["pulso_emi", "pressao"], [0.72, 0.66, "ataque", 1], "#ef5350", "#a51d2d"),
-    ("kofi", "Kofi Mensah", "sahrim", "incomum", [60, 64, 58, 56], "recuperador", ["recuperacao", "recuperacao_emergencial"], [0.48, 0.7, "equilibrado", 0], "#ffb300", "#e07b00"),
-    ("valentina", "Valentina Duarte", "costa_lumen", "raro", [68, 66, 66, 64], "ultrapassadora", ["ultrapassagem", "troca_rapida"], [0.68, 0.74, "estrategia", -1], "#ec407a", "#d81b60"),
-    ("elias", "Elias Brandt", "kessel", "raro", [64, 70, 64, 62], "sangue_frio", ["estabilizador", "boost_longo"], [0.42, 0.8, "defesa", 0], "#90a4ae", "#455a64"),
-    ("yuki", "Yuki Hoshida", "ilhas_corais", "raro", [70, 64, 68, 66], "largada_janela", ["explosao", "linha_ideal"], [0.55, 0.78, "equilibrado", 1], "#ffffff", "#e53935"),
-    ("vex", "Marco Aurélio Vex", "altamira", "epico", [72, 74, 70, 70], "ultima_volta", ["turbo_duplo", "foguete"], [0.66, 0.82, "velocidade", 0], "#00e5ff", "#00838f"),
-    ("aiyana", "Aiyana Storm", "sahrim", "epico", [74, 70, 74, 74], "combo_mestre", ["combo", "onda_choque"], [0.74, 0.8, "ataque", -1], "#7c4dff", "#311b92"),
-    ("lobo", "Henrik \"Lobo\" Thorsen", "nordia", "lendario", [80, 80, 78, 76], "caçador", ["ima", "coracao_campeao"], [0.8, 0.88, "ataque", 0], "#b0bec5", "#263238"),
-    ("cometa", "Sofia \"Cometa\" Rinaldi", "valdoria", "lendario", [82, 78, 80, 80], "cometa", ["sequencia_turbo", "foguete"], [0.7, 0.9, "velocidade", 1], "#ff9100", "#ff3d00"),
+    ("rafa", "Rafa Moreno", "valdoria", "comum", [62, 55, 52, 50], "reflexo", ["reta", "saida"], [0.45, 0.6, "ritmo", 0], "#f4c430", "#d7261e"),
+    ("lena", "Lena Kovak", "nordia", "comum", [50, 56, 60, 52], "curva_rapida", ["curva", "escudo"], [0.3, 0.7, "combate", 1], "#e8e8e8", "#3b6fd8"),
+    ("diego", "Diego Arantes", "altamira", "comum", [54, 60, 50, 50], "reta_forte", ["reta", "impulso"], [0.55, 0.55, "ritmo", -1], "#22b14c", "#1f8a4c"),
+    ("mika", "Mika Tanaro", "ilhas_corais", "comum", [52, 52, 54, 60], "carta_extra", ["saida", "impulso"], [0.4, 0.62, "ritmo", 0], "#ff7f50", "#ff6a2b"),
+    ("bruno", "Bruno Sallis", "costa_lumen", "comum", [55, 54, 55, 52], "defesa_firme", ["escudo", "curva"], [0.6, 0.58, "combate", 1], "#4fc3f7", "#0b7bc4"),
+    ("iris", "Iris Calloway", "nova_albia", "incomum", [60, 60, 62, 58], "vacuo_mestre", ["impulso", "reta"], [0.5, 0.68, "ritmo", 0], "#c39bd3", "#7a3fb0"),
+    ("jonas", "Jonas Ferreira", "valdoria", "incomum", [66, 62, 56, 56], "turbo_frio", ["saida", "reta"], [0.62, 0.64, "ritmo", -1], "#ffd54f", "#c9a227"),
+    ("nadia", "Nadia Volkova", "nordia", "incomum", [58, 58, 60, 64], "ataque_preciso", ["missil", "escudo"], [0.72, 0.66, "combate", 1], "#ef5350", "#a51d2d"),
+    ("kofi", "Kofi Mensah", "sahrim", "incomum", [60, 64, 58, 56], "recuperador", ["saida", "curva"], [0.48, 0.7, "equilibrado", 0], "#ffb300", "#e07b00"),
+    ("valentina", "Valentina Duarte", "costa_lumen", "raro", [68, 66, 66, 64], "ultrapassadora", ["impulso", "missil"], [0.68, 0.74, "ritmo", -1], "#ec407a", "#d81b60"),
+    ("elias", "Elias Brandt", "kessel", "raro", [64, 70, 64, 62], "sangue_frio", ["escudo", "reta"], [0.42, 0.8, "combate", 0], "#90a4ae", "#455a64"),
+    ("yuki", "Yuki Hoshida", "ilhas_corais", "raro", [70, 64, 68, 66], "largada_janela", ["saida", "curva"], [0.55, 0.78, "equilibrado", 1], "#ffffff", "#e53935"),
+    ("vex", "Marco Aurélio Vex", "altamira", "epico", [72, 74, 70, 70], "ultima_volta", ["reta", "missil"], [0.66, 0.82, "ritmo", 0], "#00e5ff", "#00838f"),
+    ("aiyana", "Aiyana Storm", "sahrim", "epico", [74, 70, 74, 74], "combo_mestre", ["missil", "impulso"], [0.74, 0.8, "combate", -1], "#7c4dff", "#311b92"),
+    ("lobo", "Henrik \"Lobo\" Thorsen", "nordia", "lendario", [80, 80, 78, 76], "caçador", ["missil", "impulso"], [0.8, 0.88, "combate", 0], "#b0bec5", "#263238"),
+    ("cometa", "Sofia \"Cometa\" Rinaldi", "valdoria", "lendario", [82, 78, 80, 80], "cometa", ["impulso", "saida"], [0.7, 0.9, "ritmo", 1], "#ff9100", "#ff3d00"),
 ]
 ABILITIES = {
     "reflexo": ("Reflexo Afiado", "Janela verde da largada 20% maior."),
@@ -107,13 +84,13 @@ ABILITIES = {
     "defesa_firme": ("Defesa Firme", "Perda de velocidade em colisões -30%."),
     "vacuo_mestre": ("Mestre do Rastro", "Rastro iônico (vácuo) 40% mais forte."),
     "turbo_frio": ("Turbo Frio", "Superaquecer na largada não afoga o reator (largada boa)."),
-    "ataque_preciso": ("Ataque Preciso", "Cartas de ataque duram 30% mais."),
+    "ataque_preciso": ("Míssil Preciso", "Mísseis 25% mais fortes e com 30% mais alcance."),
     "recuperador": ("Recuperador", "Aceleração +15% após colisões e abaixo de 85% da máxima."),
     "ultrapassadora": ("Ultrapassadora", "Troca de faixa 20% mais rápida."),
-    "sangue_frio": ("Sangue Frio", "O primeiro ataque sofrido em cada corrida é anulado."),
+    "sangue_frio": ("Sangue Frio", "O primeiro míssil sofrido em cada corrida é anulado."),
     "largada_janela": ("Largada de Ouro", "Janela verde 30% maior e arrancada +10%."),
     "ultima_volta": ("Última Volta", "Velocidade máxima +3% na última volta."),
-    "combo_mestre": ("Mestre do Combo", "Sinergias de categoria ativam com 1 carta a menos (mín. 2 cartas no total)."),
+    "combo_mestre": ("Mestre das Cartas", "Cartas de ritmo e de impulso duram 25% mais."),
     "caçador": ("Caçador", "Máxima +4% quando há rival até 15 m à frente."),
     "cometa": ("Cauda de Cometa", "Cada ultrapassagem dá uma mini hiperpropulsão (+4% por 1,5 s)."),
 }
@@ -155,7 +132,7 @@ def leagues():
                 "laps": 2 if n < 20 else 3 if final else 2,
                 "difficulty": min(10, 1 + (n - 1) * 9 // 29),
                 "ai_level": ai_level, "ai_spread": 1.2,
-                "player_grid": (4 if n == 30 else 6) if n > 2 else 3,  # grande final: largada um pouco mais à frente
+                "player_grid": (3 if n == 30 else 6) if n > 2 else 3,  # grande final: largada um pouco mais à frente
                 "objective": {"type": "position", "max": objective_pos},
                 "recommended_power": int(10 + (ai_level - 1) * 7) * 5,
                 "reward": {"credits": int(300 * 1.115 ** (n - 1)), "fragments": 3 + n // 3, "materials": 1 + n // 4, "xp": 70 + n * 12,
@@ -244,12 +221,11 @@ ACHIEVEMENTS = [
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    cards = [{"id": c[0], "name": c[1], "category": c[2], "rarity": c[3], "duration": c[4], "intensity": c[5],
-              "mech": c[6], "desc": c[7], "icon": c[8], "vfx": c[9]} for c in CARDS]
-    assert len({c["id"] for c in cards}) == len(cards) >= 30
+    cards = build_cards()
+    assert len({c["id"] for c in cards}) == len(cards) == 24
     json.dump({"version": 1, "rarity_weights": RARITY, "cards": cards, "synergies": SYNERGIES},
               open(os.path.join(OUT, "cards.json"), "w"), ensure_ascii=False, indent=1)
-    ids = {c["id"] for c in cards}
+    ids = {t[0] for t in CARD_TYPES}
     drivers = []
     for d in DRIVERS:
         for c in d[6]:

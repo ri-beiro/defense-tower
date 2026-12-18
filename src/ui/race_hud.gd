@@ -421,7 +421,9 @@ func _update_effects(p: Racer) -> void:
 		if e.id == "launch" or shown >= 5:
 			continue
 		var c := DataDB.card(e.id)
-		var col: Color = CardSystem.CATEGORY_COLORS.get(c.get("category", ""), UI.GOLD)
+		if e.id == "impulso_pass":
+			c = DataDB.card("impulso")
+		var col: Color = CardSystem.type_color(c) if not c.is_empty() else UI.GOLD
 		if e.get("debuff", false):
 			col = Color("ff3b3b")
 		var chip := UI.panel(Color(0, 0, 0, 0.55), 10, col, 2, 8)
@@ -558,27 +560,25 @@ func show_cards(ids: Array, gate_idx: int, total: int) -> void:
 		var tw := card.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(card, "modulate:a", 1.0, 0.18).set_delay(0.07 * i)
 		tw.tween_property(card, "scale", Vector2.ONE, 0.32).set_delay(0.07 * i)
-	var tip := _shadow(UI.label("2 cartas da mesma categoria ativam uma sinergia", 20, UI.MUTED, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
+	var tip := _shadow(UI.label("Raridade: Comum ★ · Raro ★★ · Ultrarraro ★★★ · Lendário ★★★★", 19, UI.MUTED, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
 	UI.place(tip, Vector2(0, 0), Vector2(0, top + (ch if n <= 3 else ch * 2 + 12) + 14), Vector2(720, 30))
 	card_layer.add_child(tip)
 
 
 func _card_value(c: Dictionary) -> String:
-	var d := int(c.duration)
-	if String(c.mech).begins_with("atk_"):
-		return "Ataque · %d s" % d if d > 0 else "Ataque"
-	if d < 0:
-		return "Até o fim da corrida"
-	if d == 0:
-		return "Instantânea"
-	return "Dura %d s" % d
+	match String(c.type):
+		"missil":
+			return "Instantâneo · %d m" % int(c.power2)
+		"escudo":
+			return "%d bloqueio%s · %d s" % [int(c.intensity), "s" if int(c.intensity) > 1 else "", int(c.duration)]
+	return "Dura %d s" % int(c.duration)
 
 
 func _card_widget(id: String, i: int, sz: Vector2) -> Control:
 	var c := DataDB.card(id)
-	var col: Color = CardSystem.CATEGORY_COLORS.get(c.category, Color.WHITE)
+	var col: Color = CardSystem.type_color(c)
 	var rcol: Color = CardSystem.RARITY_COLORS.get(c.rarity, Color.WHITE)
-	var is_drv: bool = sim != null and sim.player != null and sim.player.drv.get("cards", []).has(id)
+	var is_drv: bool = sim != null and sim.player != null and sim.player.drv.get("cards", []).has(c.type)
 	var btn := Button.new()
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = sz
@@ -637,29 +637,60 @@ func _card_widget(id: String, i: int, sz: Vector2) -> Control:
 	if is_drv:
 		v.add_child(UI.label("★ Carta do piloto +15%", 17, UI.GOLD, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UI.label(_card_value(c), 21, rcol.lightened(0.25), "Black", HORIZONTAL_ALIGNMENT_CENTER))
-	# progresso da sinergia da categoria (2 cartas = sinergia)
-	var used := 0
-	if sim and sim.player:
-		used = int(sim.player.categories.get(c.category, 0))
-	var pips := UI.hbox(6)
-	pips.alignment = BoxContainer.ALIGNMENT_CENTER
-	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for k in 3:
-		var pp := PanelContainer.new()
-		pp.custom_minimum_size = Vector2(46 if sz.x < 250 else 60, 18)
-		var filled := k < used
-		var nxt := k == used
-		pp.add_theme_stylebox_override("panel", UI.box(col if filled else Color(0, 0, 0, 0.35), 7, col if nxt else Color(1, 1, 1, 0.2), 2, 0))
-		pp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if nxt:
-			var plus := UI.label("+", 16, col.lightened(0.3), "Black", HORIZONTAL_ALIGNMENT_CENTER)
-			plus.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			pp.add_child(plus)
-		pips.add_child(pp)
-	v.add_child(pips)
+	# estrelas de raridade (1 a 4)
+	var lv: int = CardSystem.RARITY_LEVEL.get(c.rarity, 1)
+	var stars := UI.label("★".repeat(lv) + "☆".repeat(4 - lv), 30 if sz.x < 250 else 34, rcol.lightened(0.2), "Black", HORIZONTAL_ALIGNMENT_CENTER)
+	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(stars)
+	if c.rarity in ["ultrarraro", "lendario"]:
+		# brilho pulsando nas cartas raras
+		var tw := btn.create_tween().set_loops()
+		tw.tween_property(st, "shadow_size", 22, 0.6)
+		tw.tween_property(st, "shadow_size", 8, 0.6)
 	btn.pressed.connect(func(): _pick(i))
 	return btn
+
+
+## Banner da carta escolhida: aparece no centro e voa até a barra de efeitos.
+func card_banner(c: Dictionary) -> void:
+	var col: Color = CardSystem.type_color(c)
+	var rcol: Color = CardSystem.RARITY_COLORS.get(c.rarity, Color.WHITE)
+	var p := PanelContainer.new()
+	var st := UI.box(Color("141a2e").lerp(col, 0.25), 18, rcol, 3, 10)
+	st.shadow_color = Color(col.r, col.g, col.b, 0.6)
+	st.shadow_size = 16
+	p.add_theme_stylebox_override("panel", st)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := UI.hbox(10)
+	var ic := CardIcon.new()
+	ic.icon = c.icon
+	ic.color = col.lightened(0.4)
+	ic.custom_minimum_size = Vector2(56, 56)
+	h.add_child(ic)
+	var v := UI.vbox(0)
+	v.add_child(UI.label(String(c.name).to_upper(), 26, Color.WHITE, "Black"))
+	var lv: int = CardSystem.RARITY_LEVEL.get(c.rarity, 1)
+	v.add_child(UI.label("%s  %s" % ["★".repeat(lv), CardSystem.RARITY_NAMES[c.rarity]], 18, rcol.lightened(0.25), "Bold"))
+	h.add_child(v)
+	p.add_child(h)
+	add_child(p)
+	p.reset_size()
+	p.position = Vector2(360 - p.size.x * 0.5, 905)
+	p.pivot_offset = p.size * 0.5
+	p.scale = Vector2(0.4, 0.4)
+	p.modulate.a = 0.0
+	var tw := p.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(p, "scale", Vector2(1.1, 1.1), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(p, "modulate:a", 1.0, 0.15)
+	tw.chain().tween_property(p, "scale", Vector2.ONE, 0.1)
+	tw.chain().tween_interval(0.7)
+	var target := effects_box.global_position + Vector2(20, 10) if effects_box else Vector2(40, 1000)
+	tw.chain().set_parallel(true)
+	tw.tween_property(p, "position", target - p.size * 0.5, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(p, "scale", Vector2(0.25, 0.25), 0.35)
+	tw.tween_property(p, "modulate:a", 0.0, 0.35).set_delay(0.15)
+	tw.chain().tween_callback(p.queue_free)
 
 
 func _pick(i: int) -> void:

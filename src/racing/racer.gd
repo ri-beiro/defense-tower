@@ -42,6 +42,8 @@ var position := 0
 var lap := 1
 var gate_idx := 0
 var pad_idx := 0
+var in_corner := false
+var exit_t := 0.0                    # janela de saída de curva (s)
 var pads_hit := 0
 var launch_q := 0.0
 var charge := 0.0
@@ -88,17 +90,37 @@ func mods(straight: bool, chase: bool) -> Dictionary:
 		for k in ["top", "accel", "grip", "lane", "slip", "armor"]:
 			if e.has(k):
 				m[k] += float(e[k])
+		if exit_t > 0.0 and e.has("exit_accel"):
+			m.accel += float(e.exit_accel)
+			m.top += float(e.get("exit_top", 0.0))
 		if e.get("immune", false):
 			m.immune = true
 		if e.get("lock", false):
 			m.lock = true
 	# limites: nenhuma combinação decide a corrida sozinha
-	m.top = clampf(m.top, -0.15, 0.2)
-	m.accel = clampf(m.accel, -0.5, 1.2)
-	m.grip = clampf(m.grip, -0.15, 0.2)
+	m.top = clampf(m.top, -0.15, 0.24)
+	m.accel = clampf(m.accel, -0.5, 1.8)
+	m.grip = clampf(m.grip, -0.15, 0.32)
 	m.lane = clampf(m.lane, 0.0, 0.6)
 	m.armor = clampf(m.armor, 0.0, 0.85)
 	return m
+
+
+func has_exit_card() -> bool:
+	for e in effects:
+		if e.has("exit_accel"):
+			return true
+	return false
+
+
+## Efeito visual ativo mais relevante de uma carta ("reta", "curva", "saida", "escudo", "impulso").
+func active_fx() -> Array[String]:
+	var out: Array[String] = []
+	for e in effects:
+		var f: String = e.get("fx", "")
+		if f != "" and not out.has(f):
+			out.append(f)
+	return out
 
 
 func shields() -> int:

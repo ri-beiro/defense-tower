@@ -92,6 +92,28 @@ func _autoplay() -> void:
 	if not ("sim" in scene) or scene.sim == null:
 		return
 	var sim: RaceSim = scene.sim
+	if sim.phase == RaceSim.Phase.RUNNING and args().has("give") and not has_meta("given") and sim.time > float(args().get("giveat", 2.5)):
+		# --qa-give=escudo_lendario,missil_raro,rear,...: aplica cartas ao jogador (e "rear" põe um rival
+		# lento logo à frente na mesma faixa, para mostrar a batida traseira)
+		set_meta("given", true)
+		for id in String(args().give).split(","):
+			if id == "rear":
+				var o: Racer = sim.nearest_ahead(sim.player, 200.0)
+				if o == null:
+					o = sim.racers[(sim.player.idx + 1) % sim.racers.size()]
+				o.dist = sim.player.dist + 9.0
+				o.lane = sim.player.lane
+				o.lane_from = o.lane
+				o.lane_t = 1.0
+				o.x = sim.player.x
+				o.speed = sim.player.speed * 0.6
+			elif id == "target":
+				var o2: Racer = sim.nearest_ahead(sim.player, 200.0)
+				if o2 == null:
+					o2 = sim.racers[(sim.player.idx + 1) % sim.racers.size()]
+				o2.dist = sim.player.dist + 45.0
+			else:
+				sim.events.append_array(CardSystem.apply(sim, sim.player, id))
 	if sim.phase == RaceSim.Phase.COUNTDOWN:
 		sim.set_hold(sim.player.charge < 0.8)
 	elif sim.phase == RaceSim.Phase.RUNNING and args().has("jump") and not has_meta("jumped") and sim.time > 2.0:
