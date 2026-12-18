@@ -2,7 +2,7 @@ class_name DriverPortrait
 extends Control
 ## Retrato do piloto: ilustração em assets/portraits/<id>.png (ou .svg) recortada na moldura da
 ## cor da raridade. Sem arte para o id,
-## cai no capacete procedural com as cores da equipe. Na corrida todos usam capacete; o retrato
+## desenha o capacete procedural com as cores da equipe. Na corrida todos usam capacete; o retrato
 ## aparece nas telas de escolha, pódio e recompensas.
 
 const MASK_SHADER := preload("res://assets/shaders/portrait_mask.gdshader")
@@ -90,10 +90,40 @@ func _draw_art() -> void:
 	_art_layer.draw_texture_rect_region(art, dst, src)
 
 
+## Sem ilustração: capacete procedural com as cores da equipe e brilho na cor da raridade.
+func _draw_helmet(c: Control, s: Vector2) -> void:
+	c.draw_style_box(UI.box(Color("15161b"), 16, rarity, 3, 0), Rect2(Vector2.ZERO, s))
+	for i in 6:
+		var t := float(i) / 6.0
+		c.draw_rect(Rect2(4, 4 + t * (s.y - 8), s.x - 8, (s.y - 8) / 6.0 + 1), team.darkened(0.5 + t * 0.32))
+	var ctr := Vector2(s.x * 0.5, s.y * 0.56)
+	var rad := minf(s.x, s.y) * 0.34
+	c.draw_circle(ctr, rad * 1.45, rarity * Color(1, 1, 1, 0.16))
+	var sc := Vector2(ctr.x, s.y + rad * 0.55)
+	var body := PackedVector2Array()
+	for i in 33:
+		var pt := sc + Vector2.from_angle(PI + PI * float(i) / 32.0) * rad * 1.25
+		body.append(Vector2(clampf(pt.x, 4.0, s.x - 4.0), minf(pt.y, s.y - 4.0)))
+	body.append(Vector2(clampf(sc.x + rad * 1.25, 4.0, s.x - 4.0), s.y - 4.0))
+	body.append(Vector2(clampf(sc.x - rad * 1.25, 4.0, s.x - 4.0), s.y - 4.0))
+	c.draw_colored_polygon(body, team)
+	c.draw_rect(Rect2(ctr.x - rad * 0.32, s.y - rad * 0.62, rad * 0.64, rad * 0.25), nation)
+	c.draw_circle(ctr, rad, helmet)
+	c.draw_circle(ctr + Vector2(-rad * 0.25, -rad * 0.3), rad * 0.42, helmet.lightened(0.35) * Color(1, 1, 1, 0.55))
+	c.draw_rect(Rect2(ctr.x - rad * 0.12, ctr.y - rad, rad * 0.24, rad * 1.1), team)
+	var vis := PackedVector2Array([ctr + Vector2(-rad * 0.92, -rad * 0.05), ctr + Vector2(rad * 0.92, -rad * 0.05),
+		ctr + Vector2(rad * 0.8, rad * 0.38), ctr + Vector2(-rad * 0.8, rad * 0.38)])
+	c.draw_colored_polygon(vis, Color("101820"))
+	c.draw_line(ctr + Vector2(-rad * 0.6, rad * 0.04), ctr + Vector2(rad * 0.2, rad * 0.04), Color(1, 1, 1, 0.35), 3.0)
+	c.draw_rect(Rect2(ctr.x - rad * 0.55, ctr.y + rad * 0.45, rad * 1.1, rad * 0.32), helmet.darkened(0.25))
+
+
 func _draw_overlay() -> void:
 	var s := _overlay.size
 	var c := _overlay
-	if art != null:
+	if art == null:
+		_draw_helmet(c, s)
+	else:
 		var frame := UI.box(Color(0, 0, 0, 0), 16, rarity, 3, 0)
 		frame.draw_center = false
 		c.draw_style_box(frame, Rect2(Vector2.ZERO, s))
@@ -103,7 +133,7 @@ func _draw_overlay() -> void:
 	c.draw_string(f, Vector2(9, fs + 6), initials, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 	if locked:
 		if art == null:
-			c.draw_rect(Rect2(3, 3, s.x - 6, s.y - 6), Color(0, 0, 0, 0.55))
+			c.draw_rect(Rect2(3, 3, s.x - 6, s.y - 6), Color(0, 0, 0, 0.45))
 		# cadeado pequeno no canto: o personagem continua reconhecível
 		var k := clampf(minf(s.x, s.y) / 130.0, 0.6, 1.2)
 		var lc := Vector2(s.x - 24.0 * k, s.y - 26.0 * k)

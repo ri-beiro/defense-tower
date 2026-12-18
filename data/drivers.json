@@ -30,6 +30,7 @@
    "helmet": "#f4c430",
    "team_color": "#d7261e",
    "cost_tokens": 0,
+   "unlock_stage": 0,
    "starter": true
   },
   {
@@ -61,6 +62,7 @@
    "helmet": "#e8e8e8",
    "team_color": "#3b6fd8",
    "cost_tokens": 0,
+   "unlock_stage": 0,
    "starter": true
   },
   {
@@ -92,6 +94,7 @@
    "helmet": "#22b14c",
    "team_color": "#1f8a4c",
    "cost_tokens": 0,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -123,6 +126,7 @@
    "helmet": "#ff7f50",
    "team_color": "#ff6a2b",
    "cost_tokens": 0,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -154,6 +158,7 @@
    "helmet": "#4fc3f7",
    "team_color": "#0b7bc4",
    "cost_tokens": 0,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -185,6 +190,7 @@
    "helmet": "#c39bd3",
    "team_color": "#7a3fb0",
    "cost_tokens": 4,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -216,6 +222,7 @@
    "helmet": "#ffd54f",
    "team_color": "#c9a227",
    "cost_tokens": 4,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -247,6 +254,7 @@
    "helmet": "#ef5350",
    "team_color": "#a51d2d",
    "cost_tokens": 4,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -278,6 +286,7 @@
    "helmet": "#ffb300",
    "team_color": "#e07b00",
    "cost_tokens": 4,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -309,6 +318,7 @@
    "helmet": "#ec407a",
    "team_color": "#d81b60",
    "cost_tokens": 9,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -340,6 +350,7 @@
    "helmet": "#90a4ae",
    "team_color": "#455a64",
    "cost_tokens": 9,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -371,6 +382,7 @@
    "helmet": "#ffffff",
    "team_color": "#e53935",
    "cost_tokens": 9,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -402,6 +414,7 @@
    "helmet": "#00e5ff",
    "team_color": "#00838f",
    "cost_tokens": 16,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -433,6 +446,7 @@
    "helmet": "#7c4dff",
    "team_color": "#311b92",
    "cost_tokens": 16,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -464,6 +478,7 @@
    "helmet": "#b0bec5",
    "team_color": "#263238",
    "cost_tokens": 28,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -495,6 +510,7 @@
    "helmet": "#ff9100",
    "team_color": "#ff3d00",
    "cost_tokens": 28,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -526,6 +542,7 @@
    "helmet": "#8bc34a",
    "team_color": "#558b2f",
    "cost_tokens": 4,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -557,6 +574,7 @@
    "helmet": "#76ff03",
    "team_color": "#2e7d32",
    "cost_tokens": 9,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -588,6 +606,7 @@
    "helmet": "#b39ddb",
    "team_color": "#5e35b1",
    "cost_tokens": 16,
+   "unlock_stage": 0,
    "starter": false
   },
   {
@@ -619,6 +638,199 @@
    "helmet": "#ff7043",
    "team_color": "#e65100",
    "cost_tokens": 28,
+   "unlock_stage": 0,
+   "starter": false
+  },
+  {
+   "id": "barao",
+   "name": "Barão Ferrugem",
+   "nation": "kessel",
+   "nation_name": "Kestra",
+   "nation_color": "#6a5acd",
+   "rarity": "mitico",
+   "attrs": {
+    "largada": 86,
+    "ritmo": 84,
+    "curvas": 82,
+    "estrategia": 88
+   },
+   "ability": "ataque_preciso",
+   "ability_name": "Míssil Preciso",
+   "ability_desc": "Mísseis 25% mais fortes e com 30% mais alcance.",
+   "cards": [
+    "missil",
+    "impulso"
+   ],
+   "ai": {
+    "aggression": 0.82,
+    "consistency": 0.88,
+    "style": "combate",
+    "lane_pref": 0
+   },
+   "helmet": "#8e24aa",
+   "team_color": "#4a148c",
+   "cost_tokens": 60,
+   "unlock_stage": 20,
+   "starter": false
+  },
+  {
+   "id": "halley",
+   "name": "Capitã Halley",
+   "nation": "nova_albia",
+   "nation_name": "Estação Nova Albia",
+   "nation_color": "#9aa4b1",
+   "rarity": "mitico",
+   "attrs": {
+    "largada": 90,
+    "ritmo": 84,
+    "curvas": 84,
+    "estrategia": 82
+   },
+   "ability": "largada_janela",
+   "ability_name": "Largada de Ouro",
+   "ability_desc": "Janela verde 30% maior e arrancada +10%.",
+   "cards": [
+    "saida",
+    "reta"
+   ],
+   "ai": {
+    "aggression": 0.6,
+    "consistency": 0.92,
+    "style": "ritmo",
+    "lane_pref": 1
+   },
+   "helmet": "#ff9800",
+   "team_color": "#ef6c00",
+   "cost_tokens": 60,
+   "unlock_stage": 20,
+   "starter": false
+  },
+  {
+   "id": "gladiax",
+   "name": "Gladiax",
+   "nation": "altamira",
+   "nation_name": "Altamira Orbital",
+   "nation_color": "#2e8b57",
+   "rarity": "mitico",
+   "attrs": {
+    "largada": 84,
+    "ritmo": 86,
+    "curvas": 88,
+    "estrategia": 84
+   },
+   "ability": "defesa_firme",
+   "ability_name": "Defesa Firme",
+   "ability_desc": "Perda de velocidade em colisões -30%.",
+   "cards": [
+    "escudo",
+    "curva"
+   ],
+   "ai": {
+    "aggression": 0.76,
+    "consistency": 0.9,
+    "style": "combate",
+    "lane_pref": -1
+   },
+   "helmet": "#26a69a",
+   "team_color": "#00695c",
+   "cost_tokens": 60,
+   "unlock_stage": 20,
+   "starter": false
+  },
+  {
+   "id": "quasar",
+   "name": "Dra. Quasar",
+   "nation": "costa_lumen",
+   "nation_name": "Lúmen IV",
+   "nation_color": "#0091d5",
+   "rarity": "mitico",
+   "attrs": {
+    "largada": 84,
+    "ritmo": 86,
+    "curvas": 86,
+    "estrategia": 90
+   },
+   "ability": "combo_mestre",
+   "ability_name": "Mestre das Cartas",
+   "ability_desc": "Cartas de ritmo e de impulso duram 25% mais.",
+   "cards": [
+    "impulso",
+    "saida"
+   ],
+   "ai": {
+    "aggression": 0.6,
+    "consistency": 0.9,
+    "style": "equilibrado",
+    "lane_pref": 0
+   },
+   "helmet": "#42a5f5",
+   "team_color": "#1565c0",
+   "cost_tokens": 60,
+   "unlock_stage": 20,
+   "starter": false
+  },
+  {
+   "id": "orion",
+   "name": "Orion Falcão",
+   "nation": "nordia",
+   "nation_name": "Nórdia Gélida",
+   "nation_color": "#5e7cbf",
+   "rarity": "mitico",
+   "attrs": {
+    "largada": 88,
+    "ritmo": 88,
+    "curvas": 84,
+    "estrategia": 84
+   },
+   "ability": "caçador",
+   "ability_name": "Caçador",
+   "ability_desc": "Máxima +4% quando há rival até 15 m à frente.",
+   "cards": [
+    "missil",
+    "reta"
+   ],
+   "ai": {
+    "aggression": 0.84,
+    "consistency": 0.88,
+    "style": "combate",
+    "lane_pref": 1
+   },
+   "helmet": "#a1887f",
+   "team_color": "#5d4037",
+   "cost_tokens": 60,
+   "unlock_stage": 20,
+   "starter": false
+  },
+  {
+   "id": "gravitas",
+   "name": "Mestre Gravitas",
+   "nation": "sahrim",
+   "nation_name": "Sahrim Solar",
+   "nation_color": "#d4a017",
+   "rarity": "mitico",
+   "attrs": {
+    "largada": 86,
+    "ritmo": 90,
+    "curvas": 88,
+    "estrategia": 86
+   },
+   "ability": "cometa",
+   "ability_name": "Cauda de Cometa",
+   "ability_desc": "Cada ultrapassagem dá uma mini hiperpropulsão (+4% por 1,5 s).",
+   "cards": [
+    "curva",
+    "impulso"
+   ],
+   "ai": {
+    "aggression": 0.5,
+    "consistency": 0.94,
+    "style": "ritmo",
+    "lane_pref": 0
+   },
+   "helmet": "#ffd54f",
+   "team_color": "#f9a825",
+   "cost_tokens": 60,
+   "unlock_stage": 20,
    "starter": false
   }
  ],

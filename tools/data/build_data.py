@@ -80,6 +80,13 @@ DRIVERS = [
     ("zeke", "Zeke Verdano", "kessel", "raro", [66, 68, 66, 64], "ultrapassadora", ["impulso", "curva"], [0.64, 0.76, "ritmo", 1], "#76ff03", "#2e7d32"),
     ("aura", "AURA-7", "nova_albia", "epico", [72, 72, 74, 72], "sangue_frio", ["escudo", "saida"], [0.5, 0.86, "equilibrado", 0], "#b39ddb", "#5e35b1"),
     ("ignis", "Ignis Brasa", "sahrim", "lendario", [81, 80, 78, 79], "ultima_volta", ["reta", "missil"], [0.78, 0.86, "combate", -1], "#ff7043", "#e65100"),
+    # míticos: os mais difíceis de conseguir (60 tokens + etapa 20 concluída); não correm como rivais nas ligas
+    ("barao", "Barão Ferrugem", "kessel", "mitico", [86, 84, 82, 88], "ataque_preciso", ["missil", "impulso"], [0.82, 0.88, "combate", 0], "#8e24aa", "#4a148c"),
+    ("halley", "Capitã Halley", "nova_albia", "mitico", [90, 84, 84, 82], "largada_janela", ["saida", "reta"], [0.6, 0.92, "ritmo", 1], "#ff9800", "#ef6c00"),
+    ("gladiax", "Gladiax", "altamira", "mitico", [84, 86, 88, 84], "defesa_firme", ["escudo", "curva"], [0.76, 0.9, "combate", -1], "#26a69a", "#00695c"),
+    ("quasar", "Dra. Quasar", "costa_lumen", "mitico", [84, 86, 86, 90], "combo_mestre", ["impulso", "saida"], [0.6, 0.9, "equilibrado", 0], "#42a5f5", "#1565c0"),
+    ("orion", "Orion Falcão", "nordia", "mitico", [88, 88, 84, 84], "caçador", ["missil", "reta"], [0.84, 0.88, "combate", 1], "#a1887f", "#5d4037"),
+    ("gravitas", "Mestre Gravitas", "sahrim", "mitico", [86, 90, 88, 86], "cometa", ["curva", "impulso"], [0.5, 0.94, "ritmo", 0], "#ffd54f", "#f9a825"),
 ]
 ABILITIES = {
     "reflexo": ("Reflexo Afiado", "Janela verde da largada 20% maior."),
@@ -99,7 +106,8 @@ ABILITIES = {
     "caçador": ("Caçador", "Máxima +4% quando há rival até 15 m à frente."),
     "cometa": ("Cauda de Cometa", "Cada ultrapassagem dá uma mini hiperpropulsão (+4% por 1,5 s)."),
 }
-DRIVER_COST = {"comum": 0, "incomum": 4, "raro": 9, "epico": 16, "lendario": 28}
+DRIVER_COST = {"comum": 0, "incomum": 4, "raro": 9, "epico": 16, "lendario": 28, "mitico": 60}
+DRIVER_UNLOCK_STAGE = {"mitico": 20}  # etapa da liga que precisa estar concluída para recrutar
 STARTING_DRIVERS = ["rafa", "lena"]
 
 # ───────────────────────────── LIGAS ─────────────────────────────
@@ -216,6 +224,7 @@ ACHIEVEMENTS = [
     ("a_cards_100", "Estrategista", "cards_used", 100, {"fragments": 25}),
     ("a_drivers_6", "Equipe Montada", "drivers_owned", 6, {"tokens": 3}),
     ("a_drivers_20", "Todos a Bordo", "drivers_owned", 20, {"tokens": 10}),
+    ("a_drivers_26", "Panteão Mítico", "drivers_owned", 26, {"tokens": 20}),
     ("a_mastery_10", "Maestria Total", "max_mastery", 10, {"tokens": 6}),
     ("a_stage_10", "Prata Conquistada", "stage_cleared", 10, {"tokens": 3}),
     ("a_stage_30", "Campeão Cósmico", "stage_cleared", 30, {"tokens": 15}),
@@ -240,9 +249,9 @@ def main():
                         "rarity": d[3], "attrs": dict(zip(["largada", "ritmo", "curvas", "estrategia"], d[4])),
                         "ability": d[5], "ability_name": ab[0], "ability_desc": ab[1], "cards": d[6],
                         "ai": {"aggression": d[7][0], "consistency": d[7][1], "style": d[7][2], "lane_pref": d[7][3]},
-                        "helmet": d[8], "team_color": d[9], "cost_tokens": DRIVER_COST[d[3]],
+                        "helmet": d[8], "team_color": d[9], "cost_tokens": DRIVER_COST[d[3]], "unlock_stage": DRIVER_UNLOCK_STAGE.get(d[3], 0),
                         "starter": d[0] in STARTING_DRIVERS})
-    assert len(drivers) == 20
+    assert len(drivers) == 26
     json.dump({"version": 1, "drivers": drivers, "nations": {k: {"name": v[0], "color": v[1]} for k, v in NATIONS.items()}},
               open(os.path.join(OUT, "drivers.json"), "w"), ensure_ascii=False, indent=1)
     st = leagues()

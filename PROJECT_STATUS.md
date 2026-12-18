@@ -139,7 +139,7 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Balanceamento**: rivais usam `ai_level` da etapa − 0,9 (± dispersão, + bônus de raridade). Simulação automatizada garante:
   com a nave recomendada o objetivo sai em ≥40% das tentativas; com 3 níveis a menos, raramente.
 - **Peças**: 5 categorias × níveis 1–13; merge só de mesma categoria e nível; visual muda nos níveis 3, 6, 9 e 12.
-- **Pilotos**: 20 originais, 5 raridades, 4 atributos, habilidade, 2 cartas favoritas, maestria 1–10 (XP por corrida + materiais),
+- **Pilotos**: 26 originais, 6 raridades (com Mítico), 4 atributos, habilidade, 2 cartas favoritas, maestria 1–10 (XP por corrida + materiais),
   condição (−6%/corrida, +15%/hora; penalidade pequena só abaixo de 50%).
 - **Economia**: créditos (sorteio de peças), fragmentos (caixas de peça), materiais (maestria e vagas do inventário), tokens (recrutar).
   Recompensas por posição; sem compras com dinheiro real nem anúncios.
@@ -172,6 +172,11 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   Tomás Ventura (incomum), Zeke Verdano (raro), AURA-7 (épico) e Ignis Brasa (lendário). Perfis antigos recebem os
   novos pilotos na migração. Nomes refeitos para combinar com cada ilustração (ids internos mantidos, saves
   compatíveis): ex. BIPO-9 (robô), Kit Raposo (raposa), Elarion Vey (elfo), Nyx Cometa. O gerador SVG (`tools/portraits/gen_portraits.py`) fica como alternativa.
+
+- **Raridade Mítico (revisão 12)**: 6 pilotos (Barão Ferrugem, Capitã Halley, Gladiax, Dra. Quasar, Orion Falcão,
+  Mestre Gravitas), atributos 82–90. Recrutar exige 20 etapas de liga concluídas e 60 tokens; não aparecem como
+  rivais. Seção própria na tela de Pilotos; conquista "Panteão Mítico" (26 pilotos). Retrato provisório (capacete)
+  até chegar arte original — as imagens enviadas reproduziam personagens de terceiros e não foram usadas.
 
 ## Testes
 

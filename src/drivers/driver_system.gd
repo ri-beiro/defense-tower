@@ -9,8 +9,8 @@ const COND_PER_RACE := 6.0
 const COND_REGEN_PER_HOUR := 15.0
 const ATTRS: Array[String] = ["largada", "ritmo", "curvas", "estrategia"]
 const ATTR_NAMES := {"largada": "Largada", "ritmo": "Ritmo", "curvas": "Curvas", "estrategia": "Estratégia"}
-const RARITY_NAMES := {"comum": "Comum", "incomum": "Incomum", "raro": "Raro", "epico": "Épico", "lendario": "Lendário"}
-const RARITY_COLORS := {"comum": Color("9aa3ad"), "incomum": Color("4cc27a"), "raro": Color("3d8bff"), "epico": Color("b25cff"), "lendario": Color("ffb020")}
+const RARITY_NAMES := {"comum": "Comum", "incomum": "Incomum", "raro": "Raro", "epico": "Épico", "lendario": "Lendário", "mitico": "Mítico"}
+const RARITY_COLORS := {"comum": Color("9aa3ad"), "incomum": Color("4cc27a"), "raro": Color("3d8bff"), "epico": Color("b25cff"), "lendario": Color("ffb020"), "mitico": Color("ff2e7e")}
 
 
 static func new_state(owned: bool) -> Dictionary:
@@ -136,6 +136,9 @@ static func recruit(p: Dictionary, driver_id: String) -> String:
 	if st.owned:
 		return "Já recrutado."
 	var cost := int(DataDB.driver(driver_id).get("cost_tokens", 0))
+	var req := int(DataDB.driver(driver_id).get("unlock_stage", 0))
+	if req > 0 and MissionSystem.stat_value(p, "stage_cleared") < req:
+		return "Conclua %d etapas da liga para liberar." % req
 	if int(p.currencies.tokens) < cost:
 		return "Tokens insuficientes (%d)." % cost
 	p.currencies.tokens = int(p.currencies.tokens) - cost

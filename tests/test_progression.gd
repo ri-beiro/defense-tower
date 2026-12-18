@@ -12,7 +12,7 @@ func test_new_profile() -> void:
 	check(p.parts.size() == 8, "5 peças equipadas + 3 sobressalentes")
 	for c in ShipStats.CATS:
 		check(not PartInventory.find(p, int(p.equipped[c])).is_empty(), "equipada válida: %s" % c)
-	check(p.drivers.size() == 20, "20 pilotos no perfil")
+	check(p.drivers.size() == 26, "26 pilotos no perfil")
 	check(p.drivers.rafa.owned and p.drivers.lena.owned and not p.drivers.cometa.owned, "pilotos iniciais")
 
 
@@ -162,13 +162,33 @@ func test_leagues() -> void:
 
 func test_drivers() -> void:
 	var p := _p()
-	check(DataDB.drivers().size() == 20, "20 pilotos")
+	check(DataDB.drivers().size() == 26, "26 pilotos")
 	var rar := {}
 	for d in DataDB.drivers():
 		rar[d.rarity] = true
 		for k in ["name", "nation", "rarity", "attrs", "ability", "ability_desc", "cards", "ai"]:
 			check(d.has(k), "%s tem %s" % [d.id, k])
-	check(rar.size() == 5, "5 raridades")
+	check(rar.size() == 6, "6 raridades (com mítico)")
+	# mítico: exige etapa 20 concluída e 60 tokens
+	var pm := _p()
+	pm.currencies.tokens = 999
+	check(DriverSystem.recruit(pm, "halley") != "", "mítico bloqueado antes da etapa 20")
+	pm.leagues.unlocked = 21
+	for i in range(1, 21):
+		var k := str(i)
+		if not pm.leagues.stages.has(k):
+			pm.leagues.stages[k] = {}
+		pm.leagues.stages[k].completed = true
+	var cleared := MissionSystem.stat_value(pm, "stage_cleared")
+	if cleared >= 20:
+		check(DriverSystem.recruit(pm, "halley") == "", "mítico recrutável após a etapa 20")
+		check(int(pm.currencies.tokens) == 999 - 60, "mítico custa 60 tokens")
+	else:
+		check(false, "stage_cleared não refletiu as etapas (%d)" % cleared)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for did in RaceSetup.pick_ai_drivers(15, "rafa", 10, rng):
+		check(DataDB.driver(did).rarity != "mitico", "mítico não corre como rival")
 	var st: Dictionary = p.drivers.rafa
 	DriverSystem.on_race(st, 1, 8, NOW + 10, "teste")
 	check(float(st.condition) == 94.0 and int(st.races) == 1 and int(st.wins) == 1, "condição e histórico após corrida")

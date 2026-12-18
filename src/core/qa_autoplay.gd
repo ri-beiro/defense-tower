@@ -41,7 +41,8 @@ static func attach_if_requested(parent: Node) -> QAAutoplay:
 		if a.screen == "prerace":
 			GameManager.call_deferred("start_league", int(Save.profile.leagues.unlocked))
 		else:
-			parent.call_deferred("_on_screen", String(a.screen), {})
+			# --qa-id=<id>: abre a tela já com esse item selecionado (ex.: piloto)
+			parent.call_deferred("_on_screen", String(a.screen), {"id": String(a.id)} if a.has("id") else {})
 	if a.has("noui") and parent.get("ui_layer") != null:
 		parent.ui_layer.visible = false
 	if a.has("yaw") and parent.get("yaw") != null:

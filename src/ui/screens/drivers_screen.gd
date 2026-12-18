@@ -1,5 +1,5 @@
 extends Screen
-## Pilotos: 20 pilotos originais com retrato, nação fictícia, raridade, atributos, habilidade,
+## Pilotos: 26 pilotos originais (6 míticos) com retrato, nação fictícia, raridade, atributos, habilidade,
 ## cartas associadas, maestria, condição física e histórico. Recrutar, ativar, subir maestria.
 
 var sel := ""
@@ -19,9 +19,23 @@ func build() -> void:
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 10)
+	var myth: Array = []
 	for d in DataDB.drivers():
-		g.add_child(_tile(d))
+		if d.rarity == "mitico":
+			myth.append(d)
+		else:
+			g.add_child(_tile(d))
 	v.add_child(g)
+	if not myth.is_empty():
+		var hdr := UI.label("✦ MÍTICOS  ·  os mais raros do universo", 24, DriverSystem.RARITY_COLORS.mitico, "Black")
+		v.add_child(hdr)
+		var gm := GridContainer.new()
+		gm.columns = 4
+		gm.add_theme_constant_override("h_separation", 10)
+		gm.add_theme_constant_override("v_separation", 10)
+		for d in myth:
+			gm.add_child(_tile(d))
+		v.add_child(gm)
 	v.add_child(UI.spacer(20))
 
 
@@ -51,6 +65,9 @@ func _tile(d: Dictionary) -> Control:
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(n)
 	var sub := "M%d" % int(st.mastery) if st.owned else "%d tokens" % int(d.cost_tokens)
+	var req := int(d.get("unlock_stage", 0))
+	if not st.owned and req > 0 and MissionSystem.stat_value(pr, "stage_cleared") < req:
+		sub = "%d etapas" % req
 	if d.id == pr.active_driver:
 		sub = "ATIVO · M%d" % int(st.mastery)
 	var l2 := UI.label(sub, 16, UI.ORANGE if d.id == pr.active_driver else col, "Bold", HORIZONTAL_ALIGNMENT_CENTER)
@@ -117,6 +134,15 @@ func _detail(v: VBoxContainer, id: String) -> void:
 	vv.add_child(ab)
 	if not st.owned:
 		var cost := int(d.cost_tokens)
+		var req := int(d.get("unlock_stage", 0))
+		var done := MissionSystem.stat_value(pr, "stage_cleared")
+		if req > 0 and done < req:
+			var lb := UI.button("MÍTICO · CONCLUA %d ETAPAS (%d/%d)" % [req, done, req], "disabled", 22, 84)
+			lb.disabled = true
+			vv.add_child(lb)
+			vv.add_child(UI.label("Depois custa %d tokens. Míticos não aparecem como rivais." % cost, 18, UI.MUTED, "SemiBold"))
+			v.add_child(pnl)
+			return
 		var ok := int(pr.currencies.tokens) >= cost
 		var rb := UI.button("RECRUTAR · %d TOKENS" % cost, "gold" if ok else "disabled", 26, 84)
 		rb.pressed.connect(func():

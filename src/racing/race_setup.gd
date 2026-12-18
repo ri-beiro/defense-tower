@@ -2,7 +2,7 @@ class_name RaceSetup
 extends RefCounted
 ## Monta a lista de competidores (jogador + IA) para uma etapa de liga, corrida livre ou Grand Prix.
 
-const RARITY_IDX := {"comum": 0, "incomum": 1, "raro": 2, "epico": 3, "lendario": 4}
+const RARITY_IDX := {"comum": 0, "incomum": 1, "raro": 2, "epico": 3, "lendario": 4, "mitico": 5}
 ## Deslocamento do nível dos rivais em relação ao "ai_level" da etapa. O nível recomendado da etapa
 ## é round(ai_level); com este deslocamento quem chega com o carro recomendado e pilota bem
 ## (largada no verde, boas cartas) cumpre o objetivo na maioria das vezes. Ajustado por simulação
@@ -45,7 +45,8 @@ static func ai_levels(base: float, rng: RandomNumberGenerator) -> Dictionary:
 static func pick_ai_drivers(count: int, exclude: String, difficulty: int, rng: RandomNumberGenerator) -> Array[String]:
 	var pool: Array = []
 	for d in DataDB.drivers():
-		if d.id != exclude:
+		# míticos são raríssimos: não aparecem como rivais
+		if d.id != exclude and d.rarity != "mitico":
 			pool.append(d)
 	var scored: Array = []
 	for d in pool:

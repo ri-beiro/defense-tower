@@ -535,6 +535,15 @@
    }
   },
   {
+   "id": "a_drivers_26",
+   "name": "Panteão Mítico",
+   "stat": "drivers_owned",
+   "target": 26,
+   "reward": {
+    "tokens": 20
+   }
+  },
+  {
    "id": "a_mastery_10",
    "name": "Maestria Total",
    "stat": "max_mastery",
