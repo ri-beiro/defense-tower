@@ -76,9 +76,9 @@ func _draw_art() -> void:
 	if dst.size.x <= 1.0 or dst.size.y <= 1.0:
 		return
 	var ts := art.get_size()
-	var sc := maxf(dst.size.x / ts.x, dst.size.y / ts.y)
+	var sc := maxf(dst.size.x / ts.x, dst.size.y / ts.y) * 1.12  # leve zoom no rosto
 	var src_size := dst.size / sc
-	var src := Rect2(Vector2((ts.x - src_size.x) * 0.5, (ts.y - src_size.y) * 0.3), src_size)
+	var src := Rect2(Vector2((ts.x - src_size.x) * 0.5, (ts.y - src_size.y) * 0.42), src_size)
 	_art_layer.draw_texture_rect_region(art, dst, src)
 
 

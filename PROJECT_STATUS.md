@@ -157,9 +157,10 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Equipe trabalhando** (`src/world/mechanic_npc.gd`): soldador (faíscas e luz piscando), mecânico com chave,
   engenheira com tablet, um carregador andando pela oficina e um drone de inspeção. A equipe fica atrás da nave e a
   câmera automática faz um vaivém pelo 3/4 dianteiro (arrastar ainda gira livremente), então ninguém tapa a nave.
-- **Retratos dos 16 pilotos**: personagens originais em SVG (`assets/portraits/`, gerados por
-  `tools/portraits/gen_portraits.py`): humanos variados, alienígenas, robô, ciborgue, inventor, slime de um olho,
-  lobo e gata espaciais. Aparecem na escolha de pilotos, pódio e recompensas; na corrida todos seguem de capacete.
+- **Retratos dos 16 pilotos** (estilo anime, revisão 9): personagens originais em SVG (`assets/portraits/`, gerados por
+  `tools/portraits/gen_portraits.py`) com olhos grandes em degradê e brilhos, cabelo em mechas com contorno único,
+  reflexo e sombra da franja, blush e roupas com sombra de cel, sobre fundo pastel com brilhos. Toques espaciais:
+  alienígena de antenas, elfo estelar, androide, ciborgue, alienígena de chifrinhos, capuz de lobo e tiara de gata. Aparecem na escolha de pilotos, pódio e recompensas; na corrida todos seguem de capacete.
   Bloqueados ficam escurecidos com cadeado no canto. Sem cópia de personagens de terceiros.
 
 ## Testes
