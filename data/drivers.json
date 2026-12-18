@@ -675,7 +675,7 @@
   },
   {
    "id": "halley",
-   "name": "Capitã Halley",
+   "name": "Capitão Halley",
    "nation": "nova_albia",
    "nation_name": "Estação Nova Albia",
    "nation_color": "#9aa4b1",
@@ -699,15 +699,15 @@
     "style": "ritmo",
     "lane_pref": 1
    },
-   "helmet": "#ff9800",
-   "team_color": "#ef6c00",
+   "helmet": "#eceff1",
+   "team_color": "#1e4fa8",
    "cost_tokens": 60,
    "unlock_stage": 20,
    "starter": false
   },
   {
    "id": "gladiax",
-   "name": "Gladiax",
+   "name": "Soberano Zyx",
    "nation": "altamira",
    "nation_name": "Altamira Orbital",
    "nation_color": "#2e8b57",
@@ -731,15 +731,15 @@
     "style": "combate",
     "lane_pref": -1
    },
-   "helmet": "#26a69a",
-   "team_color": "#00695c",
+   "helmet": "#d4a73a",
+   "team_color": "#6a3fb5",
    "cost_tokens": 60,
    "unlock_stage": 20,
    "starter": false
   },
   {
    "id": "quasar",
-   "name": "Dra. Quasar",
+   "name": "Dr. Quasar & Pip",
    "nation": "costa_lumen",
    "nation_name": "Lúmen IV",
    "nation_color": "#0091d5",
@@ -763,15 +763,15 @@
     "style": "equilibrado",
     "lane_pref": 0
    },
-   "helmet": "#42a5f5",
-   "team_color": "#1565c0",
+   "helmet": "#e8e2d0",
+   "team_color": "#1fa39a",
    "cost_tokens": 60,
    "unlock_stage": 20,
    "starter": false
   },
   {
    "id": "orion",
-   "name": "Orion Falcão",
+   "name": "Orion Mascarado",
    "nation": "nordia",
    "nation_name": "Nórdia Gélida",
    "nation_color": "#5e7cbf",
@@ -795,15 +795,15 @@
     "style": "combate",
     "lane_pref": 1
    },
-   "helmet": "#a1887f",
-   "team_color": "#5d4037",
+   "helmet": "#f2f2f2",
+   "team_color": "#1e3a8a",
    "cost_tokens": 60,
    "unlock_stage": 20,
    "starter": false
   },
   {
    "id": "gravitas",
-   "name": "Mestre Gravitas",
+   "name": "Rico Turbina",
    "nation": "sahrim",
    "nation_name": "Sahrim Solar",
    "nation_color": "#d4a017",
@@ -827,8 +827,8 @@
     "style": "ritmo",
     "lane_pref": 0
    },
-   "helmet": "#ffd54f",
-   "team_color": "#f9a825",
+   "helmet": "#d32f2f",
+   "team_color": "#2b2b2b",
    "cost_tokens": 60,
    "unlock_stage": 20,
    "starter": false

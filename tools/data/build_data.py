@@ -82,11 +82,11 @@ DRIVERS = [
     ("ignis", "Ignis Brasa", "sahrim", "lendario", [81, 80, 78, 79], "ultima_volta", ["reta", "missil"], [0.78, 0.86, "combate", -1], "#ff7043", "#e65100"),
     # míticos: os mais difíceis de conseguir (60 tokens + etapa 20 concluída); não correm como rivais nas ligas
     ("barao", "Barão Ferrugem", "kessel", "mitico", [86, 84, 82, 88], "ataque_preciso", ["missil", "impulso"], [0.82, 0.88, "combate", 0], "#8e24aa", "#4a148c"),
-    ("halley", "Capitã Halley", "nova_albia", "mitico", [90, 84, 84, 82], "largada_janela", ["saida", "reta"], [0.6, 0.92, "ritmo", 1], "#ff9800", "#ef6c00"),
-    ("gladiax", "Gladiax", "altamira", "mitico", [84, 86, 88, 84], "defesa_firme", ["escudo", "curva"], [0.76, 0.9, "combate", -1], "#26a69a", "#00695c"),
-    ("quasar", "Dra. Quasar", "costa_lumen", "mitico", [84, 86, 86, 90], "combo_mestre", ["impulso", "saida"], [0.6, 0.9, "equilibrado", 0], "#42a5f5", "#1565c0"),
-    ("orion", "Orion Falcão", "nordia", "mitico", [88, 88, 84, 84], "caçador", ["missil", "reta"], [0.84, 0.88, "combate", 1], "#a1887f", "#5d4037"),
-    ("gravitas", "Mestre Gravitas", "sahrim", "mitico", [86, 90, 88, 86], "cometa", ["curva", "impulso"], [0.5, 0.94, "ritmo", 0], "#ffd54f", "#f9a825"),
+    ("halley", "Capitão Halley", "nova_albia", "mitico", [90, 84, 84, 82], "largada_janela", ["saida", "reta"], [0.6, 0.92, "ritmo", 1], "#eceff1", "#1e4fa8"),
+    ("gladiax", "Soberano Zyx", "altamira", "mitico", [84, 86, 88, 84], "defesa_firme", ["escudo", "curva"], [0.76, 0.9, "combate", -1], "#d4a73a", "#6a3fb5"),
+    ("quasar", "Dr. Quasar & Pip", "costa_lumen", "mitico", [84, 86, 86, 90], "combo_mestre", ["impulso", "saida"], [0.6, 0.9, "equilibrado", 0], "#e8e2d0", "#1fa39a"),
+    ("orion", "Orion Mascarado", "nordia", "mitico", [88, 88, 84, 84], "caçador", ["missil", "reta"], [0.84, 0.88, "combate", 1], "#f2f2f2", "#1e3a8a"),
+    ("gravitas", "Rico Turbina", "sahrim", "mitico", [86, 90, 88, 86], "cometa", ["curva", "impulso"], [0.5, 0.94, "ritmo", 0], "#d32f2f", "#2b2b2b"),
 ]
 ABILITIES = {
     "reflexo": ("Reflexo Afiado", "Janela verde da largada 20% maior."),

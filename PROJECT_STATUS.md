@@ -173,10 +173,11 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   novos pilotos na migração. Nomes refeitos para combinar com cada ilustração (ids internos mantidos, saves
   compatíveis): ex. BIPO-9 (robô), Kit Raposo (raposa), Elarion Vey (elfo), Nyx Cometa. O gerador SVG (`tools/portraits/gen_portraits.py`) fica como alternativa.
 
-- **Raridade Mítico (revisão 12)**: 6 pilotos (Barão Ferrugem, Capitã Halley, Gladiax, Dra. Quasar, Orion Falcão,
-  Mestre Gravitas), atributos 82–90. Recrutar exige 20 etapas de liga concluídas e 60 tokens; não aparecem como
-  rivais. Seção própria na tela de Pilotos; conquista "Panteão Mítico" (26 pilotos). Retrato provisório (capacete)
-  até chegar arte original — as imagens enviadas reproduziam personagens de terceiros e não foram usadas.
+- **Raridade Mítico (revisão 12)**: 6 pilotos (Barão Ferrugem, Capitão Halley, Soberano Zyx, Dr. Quasar & Pip,
+  Orion Mascarado, Rico Turbina), atributos 82–90. Recrutar exige 20 etapas de liga concluídas e 60 tokens; não aparecem como
+  rivais. Seção própria na tela de Pilotos; conquista "Panteão Mítico" (26 pilotos). Retratos: segunda
+  prancha 3×2 enviada pelo usuário (personagens originais feitos no Gemini); a primeira, que reproduzia personagens
+  de terceiros, não foi usada. Sem arte, o retrato cai no capacete procedural.
 
 ## Testes
 
