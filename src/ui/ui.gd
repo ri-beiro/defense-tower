@@ -56,8 +56,28 @@ static func box(bg: Color, radius := 14, border := Color(0, 0, 0, 0), bw := 0, p
 
 static func panel(bg := PANEL, radius := 18, border := LINE, bw := 1, pad := 20) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(bg, radius, border, bw, pad))
+	p.add_theme_stylebox_override("panel", card(bg, radius, border, bw, pad))
 	return p
+
+
+## Painel em camadas (sombra, brilho superior, friso de luz) — ver SkinBox.
+static func card(bg := PANEL, radius := 18, border := LINE, bw := 1, pad := 20, shadow := 12.0) -> SkinBox:
+	var b := border
+	if bw > 0 and border.a > 0.0:
+		b = Color(border.lightened(0.12), border.a)
+	return SkinBox.make(bg, radius, b, bw, shadow if bg.a > 0.5 else 0.0, 0.0, 0.055, pad)
+
+
+## Squash ao tocar e mola ao soltar (todo botão do jogo).
+static func press_fx(b: Control) -> void:
+	b.button_down.connect(func():
+		b.pivot_offset = b.size * 0.5
+		var tw := b.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(b, "scale", Vector2(0.95, 0.93), 0.07))
+	b.button_up.connect(func():
+		b.pivot_offset = b.size * 0.5
+		var tw := b.create_tween().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(b, "scale", Vector2.ONE, 0.45))
 
 
 ## Botão esportivo. kind: primary (vermelho→laranja), secondary (grafite), ghost (contorno), gold.
@@ -92,23 +112,27 @@ static func button(text: String, kind := "primary", size := 30, min_h := 92) -> 
 		"disabled":
 			c = Color("18213a")
 			fg = Color("56648a")
-	var n := box(c, 16, border, 2 if border.a > 0 else 0, 22)
-	if kind == "primary" or kind == "gold":
-		n.border_color = c.darkened(0.3)
-		n.border_width_bottom = 5
-	var h := n.duplicate()
-	h.bg_color = c.lightened(0.12)
-	var p := n.duplicate()
-	p.bg_color = c.darkened(0.2)
+	var solid := kind in ["primary", "gold", "green", "danger", "secondary"]
+	var lip := clampf(min_h * 0.075, 4.0, 8.0) if solid else 0.0
+	var gl := 0.16 if kind in ["primary", "gold"] else 0.09
+	var bw := 2 if border.a > 0 else 0
+	var n := SkinBox.make(c, 18, border, bw, 8.0 if solid else 0.0, lip, gl, 22)
 	b.add_theme_stylebox_override("normal", n)
-	b.add_theme_stylebox_override("hover", h)
-	b.add_theme_stylebox_override("pressed", p)
-	b.add_theme_stylebox_override("disabled", box(Color("18213a"), 16, LINE, 1, 22))
+	b.add_theme_stylebox_override("hover", n.tinted(c.lightened(0.08)))
+	b.add_theme_stylebox_override("pressed", n.tinted(c.darkened(0.06), true))
+	b.add_theme_stylebox_override("disabled", SkinBox.make(Color("18213a"), 18, LINE, 1, 0.0, 0.0, 0.03, 22))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(st, fg)
 	b.add_theme_color_override("font_disabled_color", Color("56648a"))
+	if fg.v > 0.6:
+		# texto claro ganha contorno escuro sutil (legibilidade sobre o brilho)
+		b.add_theme_color_override("font_outline_color", Color(c.darkened(0.55), 0.8))
+		b.add_theme_constant_override("outline_size", 4)
 	b.pressed.connect(func(): Audio.play("click", -4.0))
+	press_fx(b)
+	if kind in ["primary", "gold"]:
+		Shine.attach(b, 18.0)
 	return b
 
 

@@ -7,12 +7,37 @@ var args: Dictionary = {}
 var title := ""
 var show_car := false     ## a tela usa o carro do showroom como fundo
 var content: VBoxContainer
+var animate_entry := true   ## itens da lista entram em cascata na primeira montagem
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	build()
+	if animate_entry:
+		cascade()
+
+
+## Entrada em cascata: cada item do conteúdo surge (fade + leve escala) com pequeno atraso.
+func cascade(items: Array = []) -> void:
+	if items.is_empty() and content:
+		items = content.get_children()
+	var i := 0
+	for c in items:
+		if not (c is Control) or not c.visible:
+			continue
+		var ctl: Control = c
+		ctl.modulate.a = 0.0
+		var delay := 0.05 + minf(i, 10) * 0.045
+		i += 1
+		var tw := ctl.create_tween()
+		tw.tween_interval(delay)
+		tw.tween_callback(func():
+			ctl.pivot_offset = Vector2(ctl.size.x * 0.5, ctl.size.y)
+			ctl.scale = Vector2(0.94, 0.94))
+		tw.set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.chain().tween_property(ctl, "modulate:a", 1.0, 0.22)
+		tw.tween_property(ctl, "scale", Vector2.ONE, 0.32)
 
 
 func build() -> void:

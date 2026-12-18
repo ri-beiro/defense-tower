@@ -5,6 +5,7 @@ extends Screen
 
 
 func build() -> void:
+	_rounds.clear()
 	var pr := p()
 	# zona de toque para girar o carro (arrastar abre a garagem girando)
 	var drag := Control.new()
@@ -39,6 +40,47 @@ func build() -> void:
 	for it in [["wrench", "Hangar", "garage"], ["helmet", "Pilotos", "drivers"], ["trophy", "Ligas", "leagues"]]:
 		row.add_child(_tile(it[0], it[1], it[2]))
 	panel.add_child(row)
+	if animate_entry:
+		_intro(panel)
+
+
+## Entrada da tela inicial: painel sobe, atalhos laterais deslizam das bordas.
+func _intro(panel: Control) -> void:
+	var items: Array = panel.get_children()
+	for i in items.size():
+		var c: Control = items[i]
+		c.modulate.a = 0.0
+		var tw := c.create_tween()
+		tw.tween_interval(0.06 * i)
+		tw.tween_callback(func():
+			c.pivot_offset = Vector2(c.size.x * 0.5, c.size.y)
+			c.scale = Vector2(0.9, 0.9))
+		tw.set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.chain().tween_property(c, "modulate:a", 1.0, 0.2)
+		tw.tween_property(c, "scale", Vector2.ONE, 0.4)
+	for r in _rounds:
+		var side := -1.0 if r.anchor_left < 0.5 else 1.0
+		var x0: float = r.position.x
+		r.position.x = x0 + side * 160.0
+		var tw2 := r.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw2.tween_interval(0.1 + 0.07 * _rounds.find(r))
+		tw2.tween_property(r, "position:x", x0, 0.45)
+
+
+var _rounds: Array[Control] = []
+var _t := 0.0
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	# flutuação suave dos atalhos (cada um em fase própria)
+	for i in _rounds.size():
+		var r := _rounds[i]
+		if not is_instance_valid(r):
+			continue
+		var ic: Control = r.get_meta("float")
+		if ic:
+			ic.position.y = sin(_t * 1.6 + i * 1.3) * 3.0
 
 
 func _league_card(pr: Dictionary) -> Control:
@@ -52,7 +94,7 @@ func _league_card(pr: Dictionary) -> Control:
 			in_tier += 1
 			if pr.leagues.stages.get(str(s.n), {}).get("completed", false):
 				done_tier += 1
-	var card := UI.panel(Color(0.07, 0.1, 0.19, 0.94), 22, UI.LINE, 2, 20)
+	var card := UI.panel(Color(0.07, 0.1, 0.2, 0.95), 24, UI.LINE, 2, 20)
 	var h := UI.hbox(18)
 	card.add_child(h)
 	var badge := TierBadge.new().setup(tier_id)
@@ -96,12 +138,14 @@ func _tile(icon: String, text: String, screen: String) -> Control:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, 128)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var st := UI.box(Color(0.08, 0.11, 0.2, 0.94), 20, UI.LINE, 2, 6)
+	var st := SkinBox.make(Color(0.09, 0.12, 0.23, 0.96), 22, UI.LINE.lightened(0.15), 2, 10.0, 7.0, 0.1, 6)
 	b.add_theme_stylebox_override("normal", st)
-	b.add_theme_stylebox_override("hover", UI.box(Color(0.11, 0.15, 0.27, 0.96), 20, UI.LINE, 2, 6))
-	b.add_theme_stylebox_override("pressed", UI.box(Color(0.14, 0.2, 0.34, 0.96), 20, UI.YELLOW, 2, 6))
+	b.add_theme_stylebox_override("hover", st.tinted(Color(0.12, 0.16, 0.29, 0.97)))
+	b.add_theme_stylebox_override("pressed", st.tinted(Color(0.14, 0.2, 0.34, 0.97), true))
+	UI.press_fx(b)
 	var v := UI.vbox(4)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_bottom = -7
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ic := MenuIcon.new().setup(icon)
@@ -122,18 +166,28 @@ func _round(anchor: Vector2, pos: Vector2, icon: String, text: String, badge: in
 	var root := Control.new()
 	UI.place(root, anchor, pos, Vector2(120, 150))
 	add_child(root)
+	_rounds.append(root)
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.size = Vector2(120, 150)
+	root.add_child(holder)
+	root.set_meta("float", holder)
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.position = Vector2(12, 0)
 	b.size = Vector2(96, 96)
-	var col := Color(0.06, 0.09, 0.17, 0.92)
-	b.add_theme_stylebox_override("normal", UI.box(col, 48, UI.YELLOW if ring >= 0.0 else UI.LINE, 3, 0))
-	b.add_theme_stylebox_override("hover", UI.box(col.lightened(0.08), 48, UI.YELLOW if ring >= 0.0 else UI.LINE, 3, 0))
-	b.add_theme_stylebox_override("pressed", UI.box(col.lightened(0.15), 48, UI.YELLOW, 3, 0))
+	var col := Color(0.07, 0.1, 0.2, 0.94)
+	var edge := UI.YELLOW if ring >= 0.0 else Color(0.45, 0.58, 0.9, 0.7)
+	var rb := SkinBox.make(col, 48, edge, 3, 10.0, 0.0, 0.14, 0)
+	b.add_theme_stylebox_override("normal", rb)
+	b.add_theme_stylebox_override("hover", rb.tinted(col.lightened(0.08)))
+	b.add_theme_stylebox_override("pressed", rb.tinted(col.lightened(0.18)))
 	b.pressed.connect(func():
 		Audio.play("click", -4.0)
 		on_press.call())
-	root.add_child(b)
+	UI.press_fx(b)
+	holder.add_child(b)
+	root = holder
 	if ring >= 0.0:
 		var rg := Ring.new()
 		rg.value = ring
@@ -158,6 +212,12 @@ func _round(anchor: Vector2, pos: Vector2, icon: String, text: String, badge: in
 		bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bd.add_child(UI.label(str(badge), 18, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
 		root.add_child(bd)
+		# selo pulsa para chamar atenção
+		bd.pivot_offset = Vector2(14, 14)
+		var tw := bd.create_tween().set_loops()
+		tw.tween_property(bd, "scale", Vector2(1.18, 1.18), 0.35).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(bd, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_SINE)
+		tw.tween_interval(1.4)
 
 
 func _outlined(l: Label) -> Label:

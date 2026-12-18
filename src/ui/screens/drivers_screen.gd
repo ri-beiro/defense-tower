@@ -32,9 +32,11 @@ func _tile(d: Dictionary) -> Control:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(158, 214)
 	var col: Color = DriverSystem.RARITY_COLORS[d.rarity]
-	var stb := UI.box(Color("16171c") if d.id != sel else col.darkened(0.6), 14, col if d.id == sel else UI.LINE, 3 if d.id == sel else 1, 6)
-	for k in ["normal", "hover", "pressed"]:
-		b.add_theme_stylebox_override(k, stb)
+	var stb := SkinBox.make(Color("171a26") if d.id != sel else col.darkened(0.6), 16, col if d.id == sel else UI.LINE, 3 if d.id == sel else 1, 6.0, 5.0, 0.09, 6)
+	b.add_theme_stylebox_override("normal", stb)
+	b.add_theme_stylebox_override("hover", stb)
+	b.add_theme_stylebox_override("pressed", stb.tinted(Color("171a26").lightened(0.1) if d.id != sel else col.darkened(0.5), true))
+	UI.press_fx(b)
 	var v := UI.vbox(2)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_left = 6

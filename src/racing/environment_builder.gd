@@ -135,10 +135,19 @@ func _sky_and_light(parent: Node3D) -> void:
 	sun.light_color = L.sun
 	sun.light_energy = L.e
 	sun.rotation_degrees = Vector3(-float(L.elev), float(L.az), 0)
-	sun.shadow_enabled = quality == "high"
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 60.0
-	sun.shadow_blur = 2.0
+	# sombras reais das naves na pista (média: 1 cascata curta; alta: 2 cascatas)
+	sun.shadow_enabled = quality != "low"
+	if quality == "high":
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		sun.directional_shadow_max_distance = 60.0
+		sun.directional_shadow_split_1 = 0.25
+	else:
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.directional_shadow_max_distance = 30.0
+	sun.shadow_blur = 2.4
+	sun.shadow_opacity = 0.82
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
 	parent.add_child(sun)
 
 

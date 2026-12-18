@@ -583,14 +583,14 @@ func _card_widget(id: String, i: int, sz: Vector2) -> Control:
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = sz
 	var bg := Color("141a2e").lerp(rcol, 0.12)
-	var st := UI.box(bg, 20, rcol, 3, 0)
-	st.shadow_color = Color(rcol.r, rcol.g, rcol.b, 0.45)
-	st.shadow_size = 10
+	var st := SkinBox.make(bg, 20, rcol, 3, 10.0, 0.0, 0.08, 0)
+	st.face.shadow_color = Color(rcol.r, rcol.g, rcol.b, 0.45)
 	btn.add_theme_stylebox_override("normal", st)
-	var hv := st.duplicate()
-	hv.bg_color = bg.lightened(0.08)
+	var hv := st.tinted(bg.lightened(0.08))
+	hv.face.shadow_color = st.face.shadow_color
 	btn.add_theme_stylebox_override("hover", hv)
 	btn.add_theme_stylebox_override("pressed", hv)
+	UI.press_fx(btn)
 	var v := UI.vbox(6)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_left = 12
@@ -644,9 +644,14 @@ func _card_widget(id: String, i: int, sz: Vector2) -> Control:
 	v.add_child(stars)
 	if c.rarity in ["ultrarraro", "lendario"]:
 		# brilho pulsando nas cartas raras
+		st.shadow = 16.0
+		var pulse := func(v: float):
+			st.face.shadow_size = int(v)
+			btn.queue_redraw()
 		var tw := btn.create_tween().set_loops()
-		tw.tween_property(st, "shadow_size", 22, 0.6)
-		tw.tween_property(st, "shadow_size", 8, 0.6)
+		tw.tween_method(pulse, 8.0, 22.0, 0.6)
+		tw.tween_method(pulse, 22.0, 8.0, 0.6)
+		Shine.attach(btn, 20.0, 0.22 if c.rarity == "ultrarraro" else 0.32)
 	btn.pressed.connect(func(): _pick(i))
 	return btn
 
@@ -833,12 +838,7 @@ func _podium_page(s: Dictionary) -> void:
 		nv.add_child(UI.label(UI.fmt_time(float(r.time)) if i == 0 else _gap_text(float(r.time), best), 21, UI.METAL, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
 		var bh: float = [150.0, 110.0, 86.0][i]
 		var blk := PanelContainer.new()
-		var bst := UI.box(col.darkened(0.15), 16, col.lightened(0.3), 3, 0)
-		bst.border_width_top = 0
-		bst.border_width_left = 0
-		bst.border_width_right = 0
-		bst.border_width_bottom = 6
-		bst.border_color = col.darkened(0.45)
+		var bst := SkinBox.make(col.darkened(0.1), 16, col.lightened(0.25), 2, 12.0, 10.0, 0.16, 0)
 		blk.add_theme_stylebox_override("panel", bst)
 		UI.place(blk, Vector2.ZERO, Vector2(x, 640 - bh), Vector2(w, bh))
 		var nl := UI.label(str(i + 1), 72, Color(0.1, 0.1, 0.16, 0.85), "Black", HORIZONTAL_ALIGNMENT_CENTER)
@@ -1030,9 +1030,8 @@ func _rewards_page(s: Dictionary) -> void:
 
 func _reward_card(title: String, icon: Control, amount: String, col: Color) -> Control:
 	var pnl := PanelContainer.new()
-	var st := UI.box(Color(0.05, 0.08, 0.16, 0.97), 18, col.darkened(0.1), 2, 12)
-	st.shadow_color = Color(col.r, col.g, col.b, 0.3)
-	st.shadow_size = 8
+	var st := SkinBox.make(Color(0.05, 0.08, 0.17, 0.97), 18, col.darkened(0.1), 2, 8.0, 0.0, 0.07, 12)
+	st.face.shadow_color = Color(col.r, col.g, col.b, 0.3)
 	pnl.add_theme_stylebox_override("panel", st)
 	pnl.custom_minimum_size = Vector2(200, 220)
 	var v := UI.vbox(6)

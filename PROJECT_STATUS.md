@@ -108,6 +108,21 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - Grande Final (etapa 30) no Labirinto de Cristal com largada em P3 (Revisão 6: ~48% de vitória com o carro
   recomendado em 60 simulações; P4 caiu para ~30% com mísseis e batidas).
 
+## Revisão 7 — acabamento visual (menus, animações e sombras)
+
+- **SkinBox** (`src/ui/skin_box.gd`): caixa vetorial em camadas usada em painéis e botões — sombra projetada,
+  "lábio" 3D inferior nos botões (afunda ao tocar), brilho superior, sombreado na própria cor e friso de luz.
+  Nítida em qualquer resolução (sem texturas).
+- Botões: squash ao tocar + mola ao soltar; ações principais com faixa de brilho que varre (`Shine`).
+- Fundo animado das telas internas (`space_backdrop.gdshader`): gradiente, nebulosas que derivam, estrelas com
+  paralaxe e cintilação, vinheta. Barra superior em vidro com sombra, filete âmbar animado e título com contorno.
+- Transições: a tela nova desliza do lado de onde veio; a antiga sai para o outro lado. Itens das listas entram em
+  cascata. Tela inicial: painel sobe, atalhos entram pelas bordas e flutuam; selos de pendência pulsam.
+  Moedas contam do valor antigo ao novo e o chip dá um pulo. Toasts com entrada/saída elásticas.
+- Corrida: **sombras reais** das naves na pista também na qualidade Média (1 cascata curta, filtro suave);
+  Alta usa 2 cascatas. Sombra de contato mais definida sob cada nave. **Rastros de fita** nas pontas das asas
+  (aparecem com velocidade, turbo e curvas). Pódio com blocos 3D; cartas raras com brilho varrendo.
+
 
 
 - **Corrida**: simulação fixa a 60 Hz separada da renderização (interpolação). 3 faixas de 3,5 m; troca suave com tempo

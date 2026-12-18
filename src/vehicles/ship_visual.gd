@@ -32,6 +32,9 @@ var flames: Array[MeshInstance3D] = []
 var glow_pad: MeshInstance3D
 var lod_far := 0.0
 var outline := true
+var trails_enabled := false   ## rastros nas pontas das asas (corrida)
+var trails: Array[RibbonTrail] = []
+var _tips: Array[Node3D] = []
 var boost := 0.0             # 0..1: turbo ativo (chamas maiores e azuladas)
 var _mats: Dictionary = {}
 var _t := 0.0
@@ -77,7 +80,7 @@ func setup(lv: Dictionary, team_color: Color, accent_color: Color, helmet_color:
 		for k in 2:
 			var pad := MeshInstance3D.new()
 			var q := QuadMesh.new()
-			q.size = Vector2(3.0, 5.2) if k == 0 else Vector2(2.0, 3.6)
+			q.size = Vector2(2.7, 4.8) if k == 0 else Vector2(2.0, 3.6)
 			q.orientation = PlaneMesh.FACE_Y
 			pad.mesh = q
 			pad.position.y = 0.05 + k * 0.01
@@ -88,7 +91,7 @@ func setup(lv: Dictionary, team_color: Color, accent_color: Color, helmet_color:
 			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			sm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 			if k == 0:
-				sm.albedo_color = Color(0.02, 0.0, 0.08, 0.6)
+				sm.albedo_color = Color(0.01, 0.0, 0.06, 0.78)
 			else:
 				sm.albedo_color = Color(team.lerp(Color(0.4, 0.95, 1.0), 0.65), 0.7)
 				sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
@@ -96,6 +99,33 @@ func setup(lv: Dictionary, team_color: Color, accent_color: Color, helmet_color:
 			pad.material_override = sm
 			add_child(pad)
 	set_levels(lv)
+
+
+## Rastros nas pontas das asas (pontos presos ao modelo; a fita vive no espaço do mundo).
+func enable_trails(col: Color) -> void:
+	trails_enabled = true
+	for t in trails:
+		t.queue_free()
+	trails.clear()
+	_tips.clear()
+	var wm: MeshInstance3D = parts.get("wings")
+	var half := 1.6
+	var zt := 0.6
+	if wm and wm.mesh:
+		var bb := wm.mesh.get_aabb()
+		half = maxf(absf(bb.position.x), absf(bb.end.x)) * 0.97
+		zt = bb.end.z * 0.6
+	for sgn in [-1.0, 1.0]:
+		var tip := Node3D.new()
+		tip.position = Vector3(sgn * half, 0.35, zt)
+		model.add_child(tip)
+		_tips.append(tip)
+		var tr := RibbonTrail.new()
+		tr.target = tip
+		tr.color = col
+		tr.width = 0.17
+		add_child(tr)
+		trails.append(tr)
 
 
 func set_levels(lv: Dictionary) -> void:
@@ -109,7 +139,7 @@ func set_levels(lv: Dictionary) -> void:
 			parts[cat] = mi
 		mi.mesh = part_mesh(cat, ShipStats.visual_tier(int(levels.get(cat, 1))))
 		_apply_mats(mi)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if lod_far > 0.0 and cat in ["shield", "reactor"]:
 			mi.visibility_range_end = lod_far
 	_build_flames()
@@ -229,6 +259,10 @@ func animate(speed: float, steer: float, accel: float, dt: float) -> void:
 			set_meta("exit_boost", eb - dt)
 	var boost_v := maxf(boost, clampf(eb * 1.5, 0.0, 1.0))
 	var pw := 0.35 + sp * 0.75 + boost_v * 0.8
+	if trails_enabled:
+		var ti := clampf((sp - 0.55) * 1.6, 0.0, 1.0) * 0.8 + boost_v * 0.5 + absf(steer) * 0.3
+		for t in trails:
+			t.intensity = lerpf(t.intensity, clampf(ti, 0.0, 1.0), minf(1.0, dt * 4.0))
 	for f in flames:
 		var r: float = f.get_meta("r")
 		var len := (0.5 + sp * 1.6 + boost_v * 1.8) * (0.9 + 0.1 * sin(_t * 47.0 + r * 30.0))

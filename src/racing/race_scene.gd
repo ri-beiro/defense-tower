@@ -58,6 +58,8 @@ func _ready() -> void:
 			car.outline = quality != "low"
 		add_child(car)
 		car.setup(r.part_levels, r.team_color, r.team_color.lightened(0.55) if r.team_color.v < 0.5 else Color("f4f4f4"), r.helmet_color)
+		if quality != "low":
+			car.enable_trails(r.team_color.lerp(Color(0.75, 0.95, 1.0), 0.55))
 		cars.append(car)
 		tags.append(null if r.is_player else _make_tag(car, r))
 		prev_state.append(Vector2(r.dist, r.x))

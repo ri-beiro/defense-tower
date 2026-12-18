@@ -34,7 +34,7 @@ var screen_holder: Control
 var current: Screen
 var current_name := ""
 var toast_box: VBoxContainer
-var backdrop: TextureRect
+var backdrop: ColorRect
 var _touches := {}
 var _pinch0 := 0.0
 var _history: Array[String] = []
@@ -54,21 +54,13 @@ func _ready() -> void:
 	root_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root_ui.mouse_filter = Control.MOUSE_FILTER_PASS
 	ui_layer.add_child(root_ui)
-	backdrop = TextureRect.new()
-	var grad := Gradient.new()
-	grad.set_color(0, Color("17233f"))
-	grad.set_color(1, Color("080d1a"))
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill_from = Vector2(0.5, 0.0)
-	gt.fill_to = Vector2(0.5, 1.0)
-	gt.width = 8
-	gt.height = 256
-	backdrop.texture = gt
-	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	backdrop.stretch_mode = TextureRect.STRETCH_SCALE
+	backdrop = ColorRect.new()
+	var bm := ShaderMaterial.new()
+	bm.shader = load("res://assets/shaders/space_backdrop.gdshader")
+	backdrop.material = bm
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop.resized.connect(func(): bm.set_shader_parameter("aspect", backdrop.size.x / maxf(1.0, backdrop.size.y)))
 	root_ui.add_child(backdrop)
 	screen_holder = Control.new()
 	screen_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -256,17 +248,21 @@ func showroom_input(ev: InputEvent) -> void:
 func _on_screen(name: String, a: Dictionary) -> void:
 	if not SCREENS.has(name):
 		name = "home"
-	if current:
-		current.queue_free()
+	var going_back := bool(a.get("no_history", false))
+	var old := current
+	if old:
+		_dismiss(old, going_back)
 	if name == "home":
 		_history.clear()
-	elif current_name != "" and current_name != name and not a.get("no_history", false):
+	elif current_name != "" and current_name != name and not going_back:
 		_history.append(current_name)
+	var first := current_name == ""
 	current_name = name
 	var s: Screen = SCREENS[name].new()
 	s.main = self
 	s.args = a
 	s.title = TITLES.get(name, "")
+	s.animate_entry = not first
 	screen_holder.add_child(s)
 	current = s
 	auto_spin = name == "garage"
@@ -276,8 +272,23 @@ func _on_screen(name: String, a: Dictionary) -> void:
 	backdrop.visible = not car.visible and name != "prerace"
 	topbar.visible = name != "prerace"
 	_build_topbar()
+	# entrada: desliza do lado de onde veio + fade
+	var dx := -70.0 if going_back else 70.0
 	s.modulate.a = 0.0
-	s.create_tween().tween_property(s, "modulate:a", 1.0, 0.18)
+	s.position.x = dx
+	var tw := s.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s, "modulate:a", 1.0, 0.22)
+	tw.tween_property(s, "position:x", 0.0, 0.32)
+
+
+## Saída da tela anterior: desliza para o lado oposto e some (sem receber toques).
+func _dismiss(old: Screen, going_back: bool) -> void:
+	old.propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
+	old.set_process_input(false)
+	var tw := old.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(old, "modulate:a", 0.0, 0.16)
+	tw.tween_property(old, "position:x", 60.0 if going_back else -60.0, 0.16)
+	tw.chain().tween_callback(old.queue_free)
 
 
 func back() -> void:
@@ -304,17 +315,59 @@ func _build_topbar() -> void:
 	for c in topbar.get_children():
 		c.queue_free()
 	var pr := Save.profile
-	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.08, 0.15, 0.0 if current_name == "home" else 0.95)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	topbar.add_child(bg)
-	var line := ColorRect.new()
-	line.color = UI.YELLOW
-	line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	line.offset_top = -3
-	line.visible = current_name != "home"
-	topbar.add_child(line)
+	if current_name != "home":
+		# vidro escuro com gradiente, filete âmbar e sombra projetada sobre o conteúdo
+		var grad := Gradient.new()
+		grad.set_color(0, Color(0.03, 0.05, 0.12, 0.98))
+		grad.set_color(1, Color(0.07, 0.1, 0.22, 0.94))
+		var gt := GradientTexture2D.new()
+		gt.gradient = grad
+		gt.fill_from = Vector2(0.5, 0.0)
+		gt.fill_to = Vector2(0.5, 1.0)
+		gt.width = 4
+		gt.height = 64
+		var bg := TextureRect.new()
+		bg.texture = gt
+		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg.stretch_mode = TextureRect.STRETCH_SCALE
+		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		topbar.add_child(bg)
+		var sg := Gradient.new()
+		sg.set_color(0, Color(0, 0, 0.03, 0.55))
+		sg.set_color(1, Color(0, 0, 0.03, 0.0))
+		var st := GradientTexture2D.new()
+		st.gradient = sg
+		st.fill_from = Vector2(0.5, 0.0)
+		st.fill_to = Vector2(0.5, 1.0)
+		st.width = 4
+		st.height = 32
+		var shadow := TextureRect.new()
+		shadow.texture = st
+		shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shadow.stretch_mode = TextureRect.STRETCH_SCALE
+		shadow.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		shadow.offset_top = 0
+		shadow.offset_bottom = 26
+		shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		topbar.add_child(shadow)
+		var lg := Gradient.new()
+		lg.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		lg.colors = PackedColorArray([UI.YELLOW, UI.ORANGE, Color(UI.ORANGE, 0.0)])
+		var lt := GradientTexture2D.new()
+		lt.gradient = lg
+		lt.width = 128
+		lt.height = 2
+		var line := TextureRect.new()
+		line.texture = lt
+		line.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		line.stretch_mode = TextureRect.STRETCH_SCALE
+		line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		line.offset_top = -4
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		topbar.add_child(line)
+		line.scale.x = 0.0
+		line.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(line, "scale:x", 1.0, 0.5)
 	var row := UI.hbox(10)
 	row.position = Vector2(18, 22)
 	row.size = Vector2(684, 64)
@@ -326,16 +379,18 @@ func _build_topbar() -> void:
 		b.custom_minimum_size = Vector2(72, 64)
 		b.add_theme_font_override("font", UI.font("Black"))
 		b.add_theme_font_size_override("font_size", 48)
-		b.add_theme_stylebox_override("normal", UI.box(UI.PANEL2, 16, UI.LINE, 2, 0))
-		b.add_theme_stylebox_override("hover", UI.box(UI.GRAPHITE, 16, UI.LINE, 2, 0))
-		b.add_theme_stylebox_override("pressed", UI.box(UI.GRAPHITE, 16, UI.YELLOW, 2, 0))
+		var bn := SkinBox.make(UI.PANEL2, 18, UI.LINE, 2, 6.0, 5.0, 0.1, 0)
+		b.add_theme_stylebox_override("normal", bn)
+		b.add_theme_stylebox_override("hover", bn.tinted(UI.GRAPHITE))
+		b.add_theme_stylebox_override("pressed", bn.tinted(UI.GRAPHITE, true))
 		b.pressed.connect(back)
+		UI.press_fx(b)
 		row.add_child(b)
 	else:
 		# piloto ativo (bandeira da nação fictícia) + nível do jogador
 		var d := DataDB.driver(pr.active_driver)
 		var chip := PanelContainer.new()
-		chip.add_theme_stylebox_override("panel", UI.box(Color(0.06, 0.09, 0.17, 0.85), 32, Color(1, 1, 1, 0.25), 2, 14))
+		chip.add_theme_stylebox_override("panel", SkinBox.make(Color(0.06, 0.09, 0.17, 0.88), 32, Color(1, 1, 1, 0.25), 2, 8.0, 0.0, 0.1, 14))
 		chip.custom_minimum_size = Vector2(0, 62)
 		var ch := UI.hbox(10)
 		chip.add_child(ch)
@@ -354,9 +409,11 @@ func _build_topbar() -> void:
 	row.add_child(UI.spacer())
 	for k in ["credits", "fragments", "materials", "tokens"]:
 		var cc := PanelContainer.new()
-		cc.add_theme_stylebox_override("panel", UI.box(Color(0.06, 0.09, 0.17, 0.85), 30, Color(1, 1, 1, 0.18), 2, 10))
-		cc.add_child(UI.currency_chip(k, int(pr.currencies[k]), 20))
+		cc.add_theme_stylebox_override("panel", SkinBox.make(Color(0.06, 0.09, 0.17, 0.88), 30, Color(1, 1, 1, 0.18), 2, 8.0, 0.0, 0.1, 10))
+		var chip_c := UI.currency_chip(k, int(pr.currencies[k]), 20)
+		cc.add_child(chip_c)
 		row.add_child(cc)
+		_animate_currency(k, int(pr.currencies[k]), cc, chip_c.get_node("Amount"))
 	if current_name == "home":
 		var gear := Button.new()
 		gear.focus_mode = Control.FOCUS_NONE
@@ -370,9 +427,48 @@ func _build_topbar() -> void:
 		gear.pressed.connect(func(): _on_screen("settings", {}))
 		row.add_child(gear)
 	if current_name != "home" and current:
-		var t := UI.label(current.title, 44, Color.WHITE, "Black")
-		t.position = Vector2(26, 108)
+		var acc := ColorRect.new()
+		acc.color = UI.YELLOW
+		acc.position = Vector2(26, 120)
+		acc.size = Vector2(8, 40)
+		acc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		topbar.add_child(acc)
+		var t := UI.label(current.title, 46, Color.WHITE, "Black")
+		t.position = Vector2(46, 106)
+		t.add_theme_constant_override("outline_size", 6)
+		t.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.1, 0.9))
+		t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+		t.add_theme_constant_override("shadow_offset_y", 4)
+		t.add_theme_constant_override("shadow_offset_x", 0)
 		topbar.add_child(t)
+		t.modulate.a = 0.0
+		t.position.x = 80
+		var tw := t.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(t, "position:x", 46.0, 0.4)
+		tw.tween_property(t, "modulate:a", 1.0, 0.25)
+
+
+var _shown_currency: Dictionary = {}
+
+
+## Valor de moeda que mudou: conta do valor antigo ao novo e o chip dá um pulo.
+func _animate_currency(k: String, val: int, chip: Control, lbl: Label) -> void:
+	var prev := int(_shown_currency.get(k, val))
+	_shown_currency[k] = val
+	if prev == val or lbl == null:
+		return
+	lbl.text = UI.fmt_int(prev)
+	var tw := lbl.create_tween()
+	tw.tween_method(func(x: float): lbl.text = UI.fmt_int(int(round(x))), float(prev), float(val), 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	get_tree().process_frame.connect(func():
+		if not is_instance_valid(chip):
+			return
+		chip.pivot_offset = chip.size * 0.5
+		chip.scale = Vector2(1.2, 1.2)
+		chip.modulate = Color(1.6, 1.5, 1.0) if val > prev else Color(1.3, 0.8, 0.8)
+		var t2 := chip.create_tween().set_parallel(true).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		t2.tween_property(chip, "scale", Vector2.ONE, 0.7)
+		t2.tween_property(chip, "modulate", Color.WHITE, 0.5).set_trans(Tween.TRANS_QUAD), CONNECT_ONE_SHOT)
 
 
 func _toast(text: String, kind: String) -> void:
@@ -381,14 +477,17 @@ func _toast(text: String, kind: String) -> void:
 		"good": col = UI.GREEN
 		"warn": col = UI.GOLD
 		"bad": col = Color("ff6060")
-	var pnl := UI.panel(Color(0.06, 0.06, 0.08, 0.95), 14, col, 2, 16)
+	var pnl := PanelContainer.new()
+	pnl.add_theme_stylebox_override("panel", SkinBox.make(Color(0.05, 0.07, 0.14, 0.96), 18, col, 2, 12.0, 0.0, 0.08, 16))
 	var l := UI.label(text, 26, col, "Bold", HORIZONTAL_ALIGNMENT_CENTER)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pnl.add_child(l)
 	pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_box.add_child(pnl)
-	UI.pop(pnl)
+	UI.pop(pnl, 0.7)
 	var tw := pnl.create_tween()
 	tw.tween_interval(2.2)
-	tw.tween_property(pnl, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(pnl.queue_free)
+	tw.set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_property(pnl, "modulate:a", 0.0, 0.35)
+	tw.tween_property(pnl, "scale", Vector2(0.85, 0.85), 0.35)
+	tw.chain().tween_callback(pnl.queue_free)
