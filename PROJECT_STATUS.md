@@ -10,7 +10,7 @@ Atualizado: 2026-12-17 · Godot 4.8-stable · GDScript tipado · renderizador Mo
 | 1 | Corrida 3D jogável: pista, 3 faixas, câmera, troca de faixa, turbo de largada, HUD | ✅ concluída |
 | 2 | 8 competidores, IA, ultrapassagens, colisões, portões e cartas (revisadas: 6 tipos × 4 raridades) | ✅ concluída |
 | 3 | Garagem 3D, 5 categorias, merge até 13, 5 visuais por categoria | ✅ concluída |
-| 4 | 16 pilotos, maestria, condição, recrutamento | ✅ concluída |
+| 4 | 20 pilotos, maestria, condição, recrutamento | ✅ concluída |
 | 5 | 30 etapas / 7 ligas, 24 circuitos, Grand Prix 16 | ✅ concluída |
 | 6 | Economia, Racing Pass, missões diárias, conquistas, save versionado | ✅ concluída |
 | 7 | Polimento visual/áudio, qualidade gráfica, vibração | 🟡 base pronta; arte/áudio provisórios listados abaixo |
@@ -139,7 +139,7 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Balanceamento**: rivais usam `ai_level` da etapa − 0,9 (± dispersão, + bônus de raridade). Simulação automatizada garante:
   com a nave recomendada o objetivo sai em ≥40% das tentativas; com 3 níveis a menos, raramente.
 - **Peças**: 5 categorias × níveis 1–13; merge só de mesma categoria e nível; visual muda nos níveis 3, 6, 9 e 12.
-- **Pilotos**: 16 originais, 5 raridades, 4 atributos, habilidade, 2 cartas favoritas, maestria 1–10 (XP por corrida + materiais),
+- **Pilotos**: 20 originais, 5 raridades, 4 atributos, habilidade, 2 cartas favoritas, maestria 1–10 (XP por corrida + materiais),
   condição (−6%/corrida, +15%/hora; penalidade pequena só abaixo de 50%).
 - **Economia**: créditos (sorteio de peças), fragmentos (caixas de peça), materiais (maestria e vagas do inventário), tokens (recrutar).
   Recompensas por posição; sem compras com dinheiro real nem anúncios.
@@ -157,7 +157,7 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Equipe trabalhando** (`src/world/mechanic_npc.gd`): soldador (faíscas e luz piscando), mecânico com chave,
   engenheira com tablet, um carregador andando pela oficina e um drone de inspeção. A equipe fica atrás da nave e a
   câmera automática faz um vaivém pelo 3/4 dianteiro (arrastar ainda gira livremente), então ninguém tapa a nave.
-- **Retratos dos 16 pilotos** (estilo anime, revisão 9): personagens originais em SVG (`assets/portraits/`, gerados por
+- **Retratos dos 16 pilotos** (estilo anime, revisão 9 — substituídos na revisão 11): personagens originais em SVG (`assets/portraits/`, gerados por
   `tools/portraits/gen_portraits.py`) com olhos grandes em degradê e brilhos, cabelo em mechas com contorno único,
   reflexo e sombra da franja, blush e roupas com sombra de cel, sobre fundo pastel com brilhos. Toques espaciais:
   alienígena de antenas, elfo estelar, androide, ciborgue, alienígena de chifrinhos, capuz de lobo e tiara de gata. Aparecem na escolha de pilotos, pódio e recompensas; na corrida todos seguem de capacete.
@@ -166,6 +166,11 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Botões (revisão 10)**: `SkinBox` com lábio 3D vira botão chanfrado — contorno escuro, face em degradê
   vertical, faixa de brilho "vidro" que some até o meio, linha de luz interna, lábio mais alto e sombra projetada.
   Texto branco em fonte Black com contorno na cor escura do botão; brilho deslizante também nos verdes.
+
+- **Retratos dos pilotos (revisão 11)**: ilustrações enviadas pelo usuário (feitas por ele no Google Gemini), recortadas
+  em `assets/portraits/<id>.png` (384×384, importação WebP). Elenco ampliado para 20 pilotos com 4 novos:
+  Tomás Ventura (incomum), Zeke Verdano (raro), AURA-7 (épico) e Ignis Brasa (lendário). Perfis antigos recebem os
+  novos pilotos na migração. O gerador SVG (`tools/portraits/gen_portraits.py`) fica como alternativa.
 
 ## Testes
 

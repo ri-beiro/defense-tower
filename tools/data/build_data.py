@@ -75,6 +75,11 @@ DRIVERS = [
     ("aiyana", "Aiyana Storm", "sahrim", "epico", [74, 70, 74, 74], "combo_mestre", ["missil", "impulso"], [0.74, 0.8, "combate", -1], "#7c4dff", "#311b92"),
     ("lobo", "Henrik \"Lobo\" Thorsen", "nordia", "lendario", [80, 80, 78, 76], "caçador", ["missil", "impulso"], [0.8, 0.88, "combate", 0], "#b0bec5", "#263238"),
     ("cometa", "Sofia \"Cometa\" Rinaldi", "valdoria", "lendario", [82, 78, 80, 80], "cometa", ["impulso", "saida"], [0.7, 0.9, "ritmo", 1], "#ff9100", "#ff3d00"),
+    # pilotos 17-20 (retratos enviados pelo usuário)
+    ("tomas", "Tomás Ventura", "altamira", "incomum", [62, 60, 60, 58], "reta_forte", ["reta", "escudo"], [0.5, 0.66, "equilibrado", 0], "#8bc34a", "#558b2f"),
+    ("zeke", "Zeke Verdano", "kessel", "raro", [66, 68, 66, 64], "ultrapassadora", ["impulso", "curva"], [0.64, 0.76, "ritmo", 1], "#76ff03", "#2e7d32"),
+    ("aura", "AURA-7", "nova_albia", "epico", [72, 72, 74, 72], "sangue_frio", ["escudo", "saida"], [0.5, 0.86, "equilibrado", 0], "#b39ddb", "#5e35b1"),
+    ("ignis", "Ignis Brasa", "sahrim", "lendario", [81, 80, 78, 79], "ultima_volta", ["reta", "missil"], [0.78, 0.86, "combate", -1], "#ff7043", "#e65100"),
 ]
 ABILITIES = {
     "reflexo": ("Reflexo Afiado", "Janela verde da largada 20% maior."),
@@ -210,7 +215,7 @@ ACHIEVEMENTS = [
     ("a_level7", "Peça de Elite", "max_part_level", 7, {"materials": 10}),
     ("a_cards_100", "Estrategista", "cards_used", 100, {"fragments": 25}),
     ("a_drivers_6", "Equipe Montada", "drivers_owned", 6, {"tokens": 3}),
-    ("a_drivers_16", "Todos a Bordo", "drivers_owned", 16, {"tokens": 10}),
+    ("a_drivers_20", "Todos a Bordo", "drivers_owned", 20, {"tokens": 10}),
     ("a_mastery_10", "Maestria Total", "max_mastery", 10, {"tokens": 6}),
     ("a_stage_10", "Prata Conquistada", "stage_cleared", 10, {"tokens": 3}),
     ("a_stage_30", "Campeão Cósmico", "stage_cleared", 30, {"tokens": 15}),
@@ -237,7 +242,7 @@ def main():
                         "ai": {"aggression": d[7][0], "consistency": d[7][1], "style": d[7][2], "lane_pref": d[7][3]},
                         "helmet": d[8], "team_color": d[9], "cost_tokens": DRIVER_COST[d[3]],
                         "starter": d[0] in STARTING_DRIVERS})
-    assert len(drivers) == 16
+    assert len(drivers) == 20
     json.dump({"version": 1, "drivers": drivers, "nations": {k: {"name": v[0], "color": v[1]} for k, v in NATIONS.items()}},
               open(os.path.join(OUT, "drivers.json"), "w"), ensure_ascii=False, indent=1)
     st = leagues()

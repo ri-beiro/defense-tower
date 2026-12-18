@@ -12,7 +12,7 @@ func test_new_profile() -> void:
 	check(p.parts.size() == 8, "5 peças equipadas + 3 sobressalentes")
 	for c in ShipStats.CATS:
 		check(not PartInventory.find(p, int(p.equipped[c])).is_empty(), "equipada válida: %s" % c)
-	check(p.drivers.size() == 16, "16 pilotos no perfil")
+	check(p.drivers.size() == 20, "20 pilotos no perfil")
 	check(p.drivers.rafa.owned and p.drivers.lena.owned and not p.drivers.cometa.owned, "pilotos iniciais")
 
 
@@ -162,7 +162,7 @@ func test_leagues() -> void:
 
 func test_drivers() -> void:
 	var p := _p()
-	check(DataDB.drivers().size() == 16, "16 pilotos")
+	check(DataDB.drivers().size() == 20, "20 pilotos")
 	var rar := {}
 	for d in DataDB.drivers():
 		rar[d.rarity] = true

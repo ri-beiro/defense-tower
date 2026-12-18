@@ -1,5 +1,5 @@
 extends Screen
-## Pilotos: 16 pilotos originais com retrato, nação fictícia, raridade, atributos, habilidade,
+## Pilotos: 20 pilotos originais com retrato, nação fictícia, raridade, atributos, habilidade,
 ## cartas associadas, maestria, condição física e histórico. Recrutar, ativar, subir maestria.
 
 var sel := ""
@@ -14,7 +14,7 @@ func build() -> void:
 		DriverSystem.regen(pr.drivers[id], now)
 	var v := scroll_area(200, 20)
 	_detail(v, sel)
-	section("ELENCO  ·  %d/16 recrutados" % MissionSystem.stat_value(pr, "drivers_owned"))
+	section("ELENCO  ·  %d/%d recrutados" % [MissionSystem.stat_value(pr, "drivers_owned"), DataDB.drivers().size()])
 	var g := GridContainer.new()
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 10)

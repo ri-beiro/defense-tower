@@ -496,6 +496,130 @@
    "team_color": "#ff3d00",
    "cost_tokens": 28,
    "starter": false
+  },
+  {
+   "id": "tomas",
+   "name": "Tomás Ventura",
+   "nation": "altamira",
+   "nation_name": "Altamira Orbital",
+   "nation_color": "#2e8b57",
+   "rarity": "incomum",
+   "attrs": {
+    "largada": 62,
+    "ritmo": 60,
+    "curvas": 60,
+    "estrategia": 58
+   },
+   "ability": "reta_forte",
+   "ability_name": "Reta Forte",
+   "ability_desc": "Velocidade máxima +2,5% nas retas.",
+   "cards": [
+    "reta",
+    "escudo"
+   ],
+   "ai": {
+    "aggression": 0.5,
+    "consistency": 0.66,
+    "style": "equilibrado",
+    "lane_pref": 0
+   },
+   "helmet": "#8bc34a",
+   "team_color": "#558b2f",
+   "cost_tokens": 4,
+   "starter": false
+  },
+  {
+   "id": "zeke",
+   "name": "Zeke Verdano",
+   "nation": "kessel",
+   "nation_name": "Kestra",
+   "nation_color": "#6a5acd",
+   "rarity": "raro",
+   "attrs": {
+    "largada": 66,
+    "ritmo": 68,
+    "curvas": 66,
+    "estrategia": 64
+   },
+   "ability": "ultrapassadora",
+   "ability_name": "Ultrapassadora",
+   "ability_desc": "Troca de faixa 20% mais rápida.",
+   "cards": [
+    "impulso",
+    "curva"
+   ],
+   "ai": {
+    "aggression": 0.64,
+    "consistency": 0.76,
+    "style": "ritmo",
+    "lane_pref": 1
+   },
+   "helmet": "#76ff03",
+   "team_color": "#2e7d32",
+   "cost_tokens": 9,
+   "starter": false
+  },
+  {
+   "id": "aura",
+   "name": "AURA-7",
+   "nation": "nova_albia",
+   "nation_name": "Estação Nova Albia",
+   "nation_color": "#9aa4b1",
+   "rarity": "epico",
+   "attrs": {
+    "largada": 72,
+    "ritmo": 72,
+    "curvas": 74,
+    "estrategia": 72
+   },
+   "ability": "sangue_frio",
+   "ability_name": "Sangue Frio",
+   "ability_desc": "O primeiro míssil sofrido em cada corrida é anulado.",
+   "cards": [
+    "escudo",
+    "saida"
+   ],
+   "ai": {
+    "aggression": 0.5,
+    "consistency": 0.86,
+    "style": "equilibrado",
+    "lane_pref": 0
+   },
+   "helmet": "#b39ddb",
+   "team_color": "#5e35b1",
+   "cost_tokens": 16,
+   "starter": false
+  },
+  {
+   "id": "ignis",
+   "name": "Ignis Brasa",
+   "nation": "sahrim",
+   "nation_name": "Sahrim Solar",
+   "nation_color": "#d4a017",
+   "rarity": "lendario",
+   "attrs": {
+    "largada": 81,
+    "ritmo": 80,
+    "curvas": 78,
+    "estrategia": 79
+   },
+   "ability": "ultima_volta",
+   "ability_name": "Última Volta",
+   "ability_desc": "Velocidade máxima +3% na última volta.",
+   "cards": [
+    "reta",
+    "missil"
+   ],
+   "ai": {
+    "aggression": 0.78,
+    "consistency": 0.86,
+    "style": "combate",
+    "lane_pref": -1
+   },
+   "helmet": "#ff7043",
+   "team_color": "#e65100",
+   "cost_tokens": 28,
+   "starter": false
   }
  ],
  "nations": {

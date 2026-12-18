@@ -1,7 +1,7 @@
 class_name DriverPortrait
 extends Control
-## Retrato do piloto: arte original em SVG (assets/portraits/<id>.svg, gerada por
-## tools/portraits/gen_portraits.py) recortada na moldura da cor da raridade. Sem arte para o id,
+## Retrato do piloto: ilustração em assets/portraits/<id>.png (ou .svg) recortada na moldura da
+## cor da raridade. Sem arte para o id,
 ## cai no capacete procedural com as cores da equipe. Na corrida todos usam capacete; o retrato
 ## aparece nas telas de escolha, pódio e recompensas.
 
@@ -26,15 +26,23 @@ func setup(d: Dictionary, is_locked := false) -> DriverPortrait:
 	var parts := String(d.get("name", "?")).split(" ")
 	initials = (parts[0].substr(0, 1) + (parts[1].substr(0, 1) if parts.size() > 1 else "")).to_upper()
 	locked = is_locked
-	var path := "res://assets/portraits/%s.svg" % String(d.get("id", ""))
-	art = load(path) if ResourceLoader.exists(path) else null
+	var path := art_path(String(d.get("id", "")))
+	art = load(path) if path != "" else null
 	_build_layers()
 	queue_redraw()
 	return self
 
 
+static func art_path(id: String) -> String:
+	for ext in ["png", "svg"]:
+		var p := "res://assets/portraits/%s.%s" % [id, ext]
+		if ResourceLoader.exists(p):
+			return p
+	return ""
+
+
 static func has_art(id: String) -> bool:
-	return ResourceLoader.exists("res://assets/portraits/%s.svg" % id)
+	return art_path(id) != ""
 
 
 func _build_layers() -> void:
@@ -76,9 +84,9 @@ func _draw_art() -> void:
 	if dst.size.x <= 1.0 or dst.size.y <= 1.0:
 		return
 	var ts := art.get_size()
-	var sc := maxf(dst.size.x / ts.x, dst.size.y / ts.y) * 1.12  # leve zoom no rosto
+	var sc := maxf(dst.size.x / ts.x, dst.size.y / ts.y) * 1.04
 	var src_size := dst.size / sc
-	var src := Rect2(Vector2((ts.x - src_size.x) * 0.5, (ts.y - src_size.y) * 0.42), src_size)
+	var src := Rect2(Vector2((ts.x - src_size.x) * 0.5, (ts.y - src_size.y) * 0.35), src_size)
 	_art_layer.draw_texture_rect_region(art, dst, src)
 
 
