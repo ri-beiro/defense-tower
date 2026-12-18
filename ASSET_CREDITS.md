@@ -17,7 +17,8 @@ ou de qualquer marca/franquia real foi usado. Marcas nos painéis holográficos 
 | Ilustrações dos cartões de setor — `assets/ui/cards/*.png` (8 temas) | Original, procedural (`tools/textures/gen_cards.py`) | Próprio do projeto | Definitivo (pode ganhar arte pintada) |
 | Ícone do app — `assets/ui/icon*.png` | Original (render da nave + `tools/textures/gen_icon.py`) | Próprio do projeto | Definitivo |
 | Tela de carregamento — `assets/ui/splash.png` | Original (captura do próprio jogo + logotipo em Titillium Web via `tools/textures/gen_splash.py`) | Próprio do projeto (fonte OFL) | Definitivo |
-| Retratos dos pilotos | Desenhados em tempo real (`src/ui/driver_portrait.gd`) | Próprio do projeto | **Provisório** (capacete estilizado) |
+| Retratos dos 16 pilotos — `assets/portraits/*.svg` | Personagens originais, vetoriais, gerados por `tools/portraits/gen_portraits.py` (sem cópia de personagens de terceiros) | Próprio do projeto | Definitivo |
+| Hangar 3D (oficina, mecânicos, drone) e shaders do piso/campo de força | Original, procedural (`src/world/hangar_builder.gd`, `mechanic_npc.gd`, `assets/shaders/hangar_floor.gdshader`, `force_field.gdshader`) | Próprio do projeto | Definitivo |
 | Ícones das cartas e moedas | Desenhados em tempo real (`src/ui/card_icon.gd`, `currency_icon.gd`) | Próprio do projeto | Definitivo |
 | 24 setores (traçados) | Originais, gerados por `tools/tracks/gen_circuits.py` (sem traçados reais) | Próprio do projeto | Definitivo |
 

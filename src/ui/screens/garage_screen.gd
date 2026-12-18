@@ -15,6 +15,7 @@ const CALLOUTS := {
 }
 
 var selected := -1
+var extra := 0.0          ## altura extra da janela 3D em telas mais altas que 720×1280
 var lines: Control
 var bottom: Control
 var _callout_nodes := {}
@@ -24,14 +25,26 @@ static func tier_color(level: int) -> Color:
 	return TIER_COLS[ShipStats.visual_tier(level)]
 
 
+## Retângulo da etiqueta já ajustado à altura da tela (a fileira de baixo desce em telas altas).
+func callout_rect(cat: String) -> Rect2:
+	var r: Rect2 = CALLOUTS[cat].rect
+	if r.position.y > 400.0:
+		r.position.y += extra
+	return r
+
+
 func build() -> void:
+	var vis_h := get_viewport().get_visible_rect().size.y if get_viewport() else 1280.0
+	extra = clampf((vis_h - 1280.0) * 0.75, 0.0, 420.0)
+	# a nave fica centrada na janela entre as duas fileiras de etiquetas
+	main.screen_focus_y = (292.0 + 498.0 + extra) * 0.5 + 6.0
 	var drag := Control.new()
-	UI.place(drag, Vector2(0, 0), Vector2(0, 190), Vector2(720, 410))
+	UI.place(drag, Vector2(0, 0), Vector2(0, 190), Vector2(720, 410 + extra))
 	drag.gui_input.connect(func(ev): main.showroom_input(ev))
 	add_child(drag)
 	var shade := Panel.new()
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.offset_top = 596
+	shade.offset_top = 596 + extra
 	var sst := UI.box(Color(0.03, 0.05, 0.11, 0.94), 0, Color(0.2, 0.85, 1.0, 0.5), 0, 0)
 	sst.border_width_top = 2
 	shade.add_theme_stylebox_override("panel", sst)
@@ -49,7 +62,7 @@ func build() -> void:
 		_callout_nodes[c] = co
 	var sc := ScrollContainer.new()
 	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	sc.offset_top = 604
+	sc.offset_top = 604 + extra
 	sc.offset_left = 20
 	sc.offset_right = -20
 	sc.offset_bottom = -212
@@ -91,7 +104,7 @@ func _callout(cat: String) -> Control:
 	var eq := PartInventory.find(pr, int(pr.equipped[cat]))
 	var lv := int(eq.level)
 	var col := tier_color(lv)
-	var r: Rect2 = CALLOUTS[cat].rect
+	var r: Rect2 = callout_rect(cat)
 	var sel := PartInventory.find(pr, selected)
 	var target: bool = not sel.is_empty() and sel.cat == cat
 	var b := CalloutButton.new()
@@ -975,7 +988,7 @@ class LinesOverlay extends Control:
 			return
 		var pr: Dictionary = Save.profile
 		for cat in ShipStats.CATS:
-			var r: Rect2 = screen.CALLOUTS[cat].rect
+			var r: Rect2 = screen.callout_rect(cat)
 			var tgt: Vector2 = screen.anchor_screen_pos(cat)
 			if tgt.x < 0:
 				continue

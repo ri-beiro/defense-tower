@@ -146,6 +146,22 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Save**: `user://apexrush_profile.save` + `.bak`; envelope com assinatura e SHA-256; escrita atômica (tmp → verificação → rename);
   carrega principal → backup → perfil novo; migração por versão; autosave 1,5 s após mudanças e ao pausar/fechar o app.
 
+## Revisão 8 — hangar-oficina e retratos dos pilotos (feedback do usuário)
+
+- **Layout do Hangar em telas altas** (ex.: 720×1560): a janela 3D cresce com a altura da tela, as etiquetas
+  de baixo descem junto e a câmera inclina para a nave cair no centro da janela (`screen_focus_y`), em qualquer proporção.
+- **Hangar 3D de verdade** (`src/world/hangar_builder.gd`): oficina fechada com piso de chapas e faixa zebrada,
+  elevador com anéis de luz, bancada com ferramentas na parede, armários, prateleiras com caixas, monitores animados,
+  braço robótico, pôsteres, motor reserva e portão para o espaço com campo de força. Construído na primeira visita,
+  longe da pista, e escondido nas outras telas.
+- **Equipe trabalhando** (`src/world/mechanic_npc.gd`): soldador (faíscas e luz piscando), mecânico com chave,
+  engenheira com tablet, um carregador andando pela oficina e um drone de inspeção. A equipe fica atrás da nave e a
+  câmera automática faz um vaivém pelo 3/4 dianteiro (arrastar ainda gira livremente), então ninguém tapa a nave.
+- **Retratos dos 16 pilotos**: personagens originais em SVG (`assets/portraits/`, gerados por
+  `tools/portraits/gen_portraits.py`): humanos variados, alienígenas, robô, ciborgue, inventor, slime de um olho,
+  lobo e gata espaciais. Aparecem na escolha de pilotos, pódio e recompensas; na corrida todos seguem de capacete.
+  Bloqueados ficam escurecidos com cadeado no canto. Sem cópia de personagens de terceiros.
+
 ## Testes
 
 `godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e
@@ -156,17 +172,17 @@ taxa de vitória por etapa.
 
 QA visual: `-- --qa-shots=<dir> --qa-times=1,4 --qa-quit=6 [--qa-screen=garage]` tira capturas e pilota a nave sozinha (`--qa-circuit=<id>` escolhe o setor).
 Extras: `--qa-give=escudo_lendario,missil_raro,rear,target --qa-giveat=<s>` aplica cartas/monta batida para prints, `--qa-cardhold=<s>` segura a tela de cartas, `--qa-finish=<s>` + `--qa-rewards=<s>` mostram as duas telas de resultado,
-`--qa-call=select_first|_do_draw|_odds_modal|levelup` abre pop-ups do Hangar, `--qa-nohud --qa-hero=x,y,z` faz a câmera de pôster
+`--qa-noui` esconde a interface, `--qa-yaw=<rad>` fixa o ângulo da câmera do menu, `--qa-call=select_first|_do_draw|_odds_modal|levelup` abre pop-ups do Hangar, `--qa-nohud --qa-hero=x,y,z` faz a câmera de pôster
 usada na arte de carregamento (`tools/textures/gen_splash.py`).
 
 ## Assets provisórios (registrados)
 
-Ver `ASSET_CREDITS.md`: áudio sintetizado, texturas procedurais e retratos desenhados são provisórios e podem ser trocados
+Ver `ASSET_CREDITS.md`: áudio sintetizado é provisório e podem ser trocados
 por material licenciado sem mudar código (mesmos nomes de arquivo).
 
 ## Pendências / próximos passos
 
 - Validar o APK em aparelhos reais (desempenho do renderizador Mobile, fallback para OpenGL em aparelhos sem Vulkan).
-- Substituir áudio sintetizado por gravações licenciadas; arte pintada para cartões e retratos.
+- Substituir áudio sintetizado por gravações licenciadas; arte pintada para cartões.
 - LOD extra para cenário em aparelhos fracos (hoje: qualidade baixa reduz sombras, brilho, densidade e limita a 30 FPS).
 - Tutorial guiado na primeira corrida (hoje: dicas na contagem e no portão).

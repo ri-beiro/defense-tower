@@ -42,6 +42,11 @@ static func attach_if_requested(parent: Node) -> QAAutoplay:
 			GameManager.call_deferred("start_league", int(Save.profile.leagues.unlocked))
 		else:
 			parent.call_deferred("_on_screen", String(a.screen), {})
+	if a.has("noui") and parent.get("ui_layer") != null:
+		parent.ui_layer.visible = false
+	if a.has("yaw") and parent.get("yaw") != null:
+		parent.set_deferred("yaw", float(a.yaw))
+		parent.set_deferred("auto_spin", false)
 	q.process_mode = Node.PROCESS_MODE_ALWAYS
 	parent.add_child(q)
 	DirAccess.make_dir_recursive_absolute(q.out_dir)

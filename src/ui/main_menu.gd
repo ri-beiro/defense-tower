@@ -21,12 +21,19 @@ var car: ShipVisual
 var turntable: Node3D
 var cam: Camera3D
 var holo: Node3D
+var hangar: HangarBuilder
+var _track_xf := Transform3D()
+const HANGAR_ORIGIN := Vector3(9000, 0, 0)
 var cam_dist := 7.2
 var cam_target_dist := 7.2
 var yaw := 0.6
 var yaw_vel := 0.25
 var auto_spin := true
+var _spin_t := 0.0
+## centro do arco da câmera automática no Hangar: 3/4 dianteiro da nave (+Z = traseira)
+const GARAGE_YAW := PI - 0.6
 var cam_focus := Vector3(0, 0.55, 0)
+var screen_focus_y := -1.0   ## y (px de interface) onde o centro da nave deve aparecer; <0 = centro da tela
 var ui_layer: CanvasLayer
 var root_ui: Control
 var topbar: Control
@@ -105,6 +112,7 @@ func _build_showroom() -> void:
 	builder.set_start_lights(0)
 	turntable = Node3D.new()
 	turntable.transform = track.transform_at(-7.0, 0.0)
+	_track_xf = turntable.transform
 	add_child(turntable)
 	car = ShipVisual.new()
 	turntable.add_child(car)
@@ -119,6 +127,21 @@ func _build_showroom() -> void:
 	cam.make_current()
 	yaw = 0.3
 	yaw_vel = 0.0
+
+
+## No Hangar a nave vai para o elevador da oficina (construída na primeira visita);
+## nas outras telas volta ao grid de largada do circuito.
+func _place_ship(in_hangar: bool) -> void:
+	if in_hangar:
+		if hangar == null:
+			hangar = HangarBuilder.new()
+			hangar.build(self, HANGAR_ORIGIN, "medium" if OS.has_feature("mobile") else "high")
+		hangar.root.visible = true
+		turntable.global_transform = hangar.lift_transform()
+	else:
+		if hangar:
+			hangar.root.visible = false
+		turntable.transform = _track_xf
 
 
 ## Plataforma holográfica do Hangar: anéis luminosos girando sob a nave.
@@ -186,8 +209,8 @@ func set_camera_mode(mode: String) -> void:
 			yaw = 0.3
 			yaw_vel = 0.0
 		"garage":
-			cam_target_dist = 7.4
-			cam_focus = Vector3(0, -1.5, 0)
+			cam_target_dist = 8.4
+			cam_focus = Vector3(0, 0.3, 0)
 		_:
 			cam_target_dist = 9.5
 			cam_focus = Vector3(0, -1.0, 0)
@@ -196,17 +219,26 @@ func set_camera_mode(mode: String) -> void:
 func _process(delta: float) -> void:
 	if current_name == "garage":
 		if auto_spin:
-			yaw += 0.22 * delta
+			# vaivém suave pelo arco da frente do hangar (a equipe trabalha atrás da nave)
+			_spin_t += delta
+			yaw = lerpf(yaw, GARAGE_YAW + sin(_spin_t * 0.21) * 0.75, minf(1.0, delta * 1.6))
 		else:
 			yaw_vel = lerpf(yaw_vel, 0.0, delta * 3.0)
 			yaw += yaw_vel * delta
 	cam_dist = lerpf(cam_dist, cam_target_dist, minf(1.0, delta * 5.0))
 	# órbita no referencial do carro (+Z = atrás do carro)
-	var local := Vector3(sin(yaw), 0.0, cos(yaw)) * cam_dist * 0.92 + Vector3(0, cam_dist * 0.4, 0)
+	var hk := 0.24 if current_name == "garage" else 0.4
+	var local := Vector3(sin(yaw), 0.0, cos(yaw)) * cam_dist * 0.92 + Vector3(0, cam_dist * hk, 0)
 	var focus := cam_focus + Vector3(0, 0.6, 0)
 	var xf := turntable.global_transform
 	cam.global_position = xf * (focus + local)
 	cam.look_at(xf * focus, Vector3.UP)
+	if screen_focus_y >= 0.0:
+		# inclina a câmera para a nave cair no ponto pedido da tela (vale para qualquer proporção)
+		var vis := get_viewport().get_visible_rect().size
+		var tan_v := tan(deg_to_rad(cam.fov) * 0.5) * vis.y / maxf(vis.x, 1.0)
+		var ndc_y := 1.0 - 2.0 * screen_focus_y / maxf(vis.y, 1.0)
+		cam.rotate_object_local(Vector3.RIGHT, -atan(ndc_y * tan_v))
 	car.animate(0.0, 0.0, 0.0, delta)
 	if holo.visible:
 		holo.rotation.y += delta * 0.25
@@ -258,6 +290,7 @@ func _on_screen(name: String, a: Dictionary) -> void:
 		_history.append(current_name)
 	var first := current_name == ""
 	current_name = name
+	screen_focus_y = -1.0
 	var s: Screen = SCREENS[name].new()
 	s.main = self
 	s.args = a
@@ -266,9 +299,11 @@ func _on_screen(name: String, a: Dictionary) -> void:
 	screen_holder.add_child(s)
 	current = s
 	auto_spin = name == "garage"
+	_spin_t = 0.0
 	set_camera_mode(name)
 	car.visible = name in ["home", "garage", "prerace"]
-	holo.visible = name == "garage"
+	holo.visible = false
+	_place_ship(name == "garage")
 	backdrop.visible = not car.visible and name != "prerace"
 	topbar.visible = name != "prerace"
 	_build_topbar()
