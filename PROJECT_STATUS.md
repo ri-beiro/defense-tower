@@ -170,7 +170,8 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Retratos dos pilotos (revisão 11)**: ilustrações enviadas pelo usuário (feitas por ele no Google Gemini), recortadas
   em `assets/portraits/<id>.png` (384×384, importação WebP). Elenco ampliado para 20 pilotos com 4 novos:
   Tomás Ventura (incomum), Zeke Verdano (raro), AURA-7 (épico) e Ignis Brasa (lendário). Perfis antigos recebem os
-  novos pilotos na migração. O gerador SVG (`tools/portraits/gen_portraits.py`) fica como alternativa.
+  novos pilotos na migração. Nomes refeitos para combinar com cada ilustração (ids internos mantidos, saves
+  compatíveis): ex. BIPO-9 (robô), Kit Raposo (raposa), Elarion Vey (elfo), Nyx Cometa. O gerador SVG (`tools/portraits/gen_portraits.py`) fica como alternativa.
 
 ## Testes
 

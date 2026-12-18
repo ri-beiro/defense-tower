@@ -3,7 +3,7 @@
  "drivers": [
   {
    "id": "rafa",
-   "name": "Rafa Moreno",
+   "name": "Rafa Estrela",
    "nation": "valdoria",
    "nation_name": "Valdória Prime",
    "nation_color": "#c8102e",
@@ -34,7 +34,7 @@
   },
   {
    "id": "lena",
-   "name": "Lena Kovak",
+   "name": "Lena Ventania",
    "nation": "nordia",
    "nation_name": "Nórdia Gélida",
    "nation_color": "#5e7cbf",
@@ -65,7 +65,7 @@
   },
   {
    "id": "diego",
-   "name": "Diego Arantes",
+   "name": "Diego Órbita",
    "nation": "altamira",
    "nation_name": "Altamira Orbital",
    "nation_color": "#2e8b57",
@@ -96,7 +96,7 @@
   },
   {
    "id": "mika",
-   "name": "Mika Tanaro",
+   "name": "Mika Faísca",
    "nation": "ilhas_corais",
    "nation_name": "Coral-9",
    "nation_color": "#ff7f50",
@@ -127,7 +127,7 @@
   },
   {
    "id": "bruno",
-   "name": "Bruno Sallis",
+   "name": "Bruno Raio",
    "nation": "costa_lumen",
    "nation_name": "Lúmen IV",
    "nation_color": "#0091d5",
@@ -158,7 +158,7 @@
   },
   {
    "id": "iris",
-   "name": "Iris Calloway",
+   "name": "Iris Melodia",
    "nation": "nova_albia",
    "nation_name": "Estação Nova Albia",
    "nation_color": "#9aa4b1",
@@ -189,7 +189,7 @@
   },
   {
    "id": "jonas",
-   "name": "Jonas Ferreira",
+   "name": "BIPO-9",
    "nation": "valdoria",
    "nation_name": "Valdória Prime",
    "nation_color": "#c8102e",
@@ -220,7 +220,7 @@
   },
   {
    "id": "nadia",
-   "name": "Nadia Volkova",
+   "name": "Nadia Chama",
    "nation": "nordia",
    "nation_name": "Nórdia Gélida",
    "nation_color": "#5e7cbf",
@@ -251,7 +251,7 @@
   },
   {
    "id": "kofi",
-   "name": "Kofi Mensah",
+   "name": "Augusto Prata",
    "nation": "sahrim",
    "nation_name": "Sahrim Solar",
    "nation_color": "#d4a017",
@@ -282,7 +282,7 @@
   },
   {
    "id": "valentina",
-   "name": "Valentina Duarte",
+   "name": "Valentina Nébula",
    "nation": "costa_lumen",
    "nation_name": "Lúmen IV",
    "nation_color": "#0091d5",
@@ -313,7 +313,7 @@
   },
   {
    "id": "elias",
-   "name": "Elias Brandt",
+   "name": "Elarion Vey",
    "nation": "kessel",
    "nation_name": "Kestra",
    "nation_color": "#6a5acd",
@@ -344,7 +344,7 @@
   },
   {
    "id": "yuki",
-   "name": "Yuki Hoshida",
+   "name": "Yuki Laser",
    "nation": "ilhas_corais",
    "nation_name": "Coral-9",
    "nation_color": "#ff7f50",
@@ -375,7 +375,7 @@
   },
   {
    "id": "vex",
-   "name": "Marco Aurélio Vex",
+   "name": "Vexa Prisma",
    "nation": "altamira",
    "nation_name": "Altamira Orbital",
    "nation_color": "#2e8b57",
@@ -406,7 +406,7 @@
   },
   {
    "id": "aiyana",
-   "name": "Aiyana Storm",
+   "name": "Selene Aurora",
    "nation": "sahrim",
    "nation_name": "Sahrim Solar",
    "nation_color": "#d4a017",
@@ -437,7 +437,7 @@
   },
   {
    "id": "lobo",
-   "name": "Henrik \"Lobo\" Thorsen",
+   "name": "Kit Raposo",
    "nation": "nordia",
    "nation_name": "Nórdia Gélida",
    "nation_color": "#5e7cbf",
@@ -468,7 +468,7 @@
   },
   {
    "id": "cometa",
-   "name": "Sofia \"Cometa\" Rinaldi",
+   "name": "Nyx Cometa",
    "nation": "valdoria",
    "nation_name": "Valdória Prime",
    "nation_color": "#c8102e",
