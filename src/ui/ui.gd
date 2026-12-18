@@ -89,50 +89,47 @@ static func button(text: String, kind := "primary", size := 30, min_h := 92) -> 
 	b.add_theme_font_override("font", font("Bold"))
 	b.add_theme_font_size_override("font_size", size)
 	var c := YELLOW
-	var fg := INK
+	var fg := Color.WHITE
 	var border := Color(0, 0, 0, 0)
 	match kind:
 		"secondary":
-			c = PANEL2
-			border = LINE
-			fg = Color.WHITE
+			c = Color("2a3a6e")
 		"ghost":
 			c = Color(1, 1, 1, 0.04)
 			border = Color(1, 1, 1, 0.22)
-			fg = Color.WHITE
 		"gold":
 			c = Color("ff9f1c")
-			fg = INK
 		"green":
-			c = Color("1f9e5c")
-			fg = Color.WHITE
+			c = Color("22b366")
 		"danger":
-			c = RED
-			fg = Color.WHITE
+			c = Color("e8384f")
 		"disabled":
-			c = Color("18213a")
-			fg = Color("56648a")
-	var solid := kind in ["primary", "gold", "green", "danger", "secondary"]
-	var lip := clampf(min_h * 0.075, 4.0, 8.0) if solid else 0.0
-	var gl := 0.16 if kind in ["primary", "gold"] else 0.09
+			c = Color("2a3047")
+			fg = Color("8a93ad")
+	var solid := kind in ["primary", "gold", "green", "danger", "secondary", "disabled"]
+	var lip := clampf(min_h * 0.11, 5.0, 10.0) if solid else 0.0
+	var gl := 0.17 if kind in ["primary", "gold", "green", "danger"] else 0.1
 	var bw := 2 if border.a > 0 else 0
-	var n := SkinBox.make(c, 18, border, bw, 8.0 if solid else 0.0, lip, gl, 22)
+	var rad := clampf(min_h * 0.24, 12.0, 22.0)
+	var n := SkinBox.make(c, rad, border, bw, 8.0 if solid else 0.0, lip, gl, 22)
 	b.add_theme_stylebox_override("normal", n)
 	b.add_theme_stylebox_override("hover", n.tinted(c.lightened(0.08)))
 	b.add_theme_stylebox_override("pressed", n.tinted(c.darkened(0.06), true))
-	b.add_theme_stylebox_override("disabled", SkinBox.make(Color("18213a"), 18, LINE, 1, 0.0, 0.0, 0.03, 22))
+	b.add_theme_stylebox_override("disabled", SkinBox.make(Color("2a3047"), rad, Color(0, 0, 0, 0), 0, 6.0, maxf(lip, 5.0), 0.06, 22))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	if solid:
+		b.add_theme_font_override("font", font("Black"))
 	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(st, fg)
-	b.add_theme_color_override("font_disabled_color", Color("56648a"))
-	if fg.v > 0.6:
-		# texto claro ganha contorno escuro sutil (legibilidade sobre o brilho)
-		b.add_theme_color_override("font_outline_color", Color(c.darkened(0.55), 0.8))
-		b.add_theme_constant_override("outline_size", 4)
+	b.add_theme_color_override("font_disabled_color", Color("8a93ad"))
+	if solid and kind != "disabled":
+		# texto branco com contorno escuro na cor do botão (estilo jogo mobile)
+		b.add_theme_color_override("font_outline_color", c.darkened(0.62))
+		b.add_theme_constant_override("outline_size", clampi(int(size * 0.26), 5, 9))
 	b.pressed.connect(func(): Audio.play("click", -4.0))
 	press_fx(b)
-	if kind in ["primary", "gold"]:
-		Shine.attach(b, 18.0)
+	if kind in ["primary", "gold", "green"]:
+		Shine.attach(b, rad)
 	return b
 
 

@@ -163,6 +163,10 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   alienígena de antenas, elfo estelar, androide, ciborgue, alienígena de chifrinhos, capuz de lobo e tiara de gata. Aparecem na escolha de pilotos, pódio e recompensas; na corrida todos seguem de capacete.
   Bloqueados ficam escurecidos com cadeado no canto. Sem cópia de personagens de terceiros.
 
+- **Botões (revisão 10)**: `SkinBox` com lábio 3D vira botão chanfrado — contorno escuro, face em degradê
+  vertical, faixa de brilho "vidro" que some até o meio, linha de luz interna, lábio mais alto e sombra projetada.
+  Texto branco em fonte Black com contorno na cor escura do botão; brilho deslizante também nos verdes.
+
 ## Testes
 
 `godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e

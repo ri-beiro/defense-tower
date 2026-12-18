@@ -439,8 +439,11 @@ func _draw_bar() -> void:
 	dv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dv.alignment = BoxContainer.ALIGNMENT_CENTER
 	dv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var t := UI.label("Sortear peça", 34, UI.INK if can else Color("56648a"), "Black", HORIZONTAL_ALIGNMENT_CENTER)
+	var t := UI.label("Sortear peça", 34, Color.WHITE if can else Color("8a93ad"), "Black", HORIZONTAL_ALIGNMENT_CENTER)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if can:
+		t.add_theme_color_override("font_outline_color", UI.YELLOW.darkened(0.62))
+		t.add_theme_constant_override("outline_size", 8)
 	dv.add_child(t)
 	var ch := UI.currency_chip("credits", cost, 22)
 	ch.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -448,7 +451,10 @@ func _draw_bar() -> void:
 	for c in ch.get_children():
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if c is Label:
-			c.add_theme_color_override("font_color", UI.INK if can else Color("56648a"))
+			c.add_theme_color_override("font_color", Color.WHITE if can else Color("8a93ad"))
+			if can:
+				c.add_theme_color_override("font_outline_color", UI.YELLOW.darkened(0.62))
+				c.add_theme_constant_override("outline_size", 6)
 	dv.add_child(ch)
 	db.add_child(dv)
 	db.pressed.connect(_do_draw)
@@ -460,7 +466,7 @@ func _draw_bar() -> void:
 	cv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cv.alignment = BoxContainer.ALIGNMENT_CENTER
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ct := UI.label("Caixa", 24, Color.WHITE if crate_ok else Color("56648a"), "Bold", HORIZONTAL_ALIGNMENT_CENTER)
+	var ct := UI.label("Caixa", 24, Color.WHITE if crate_ok else Color("8a93ad"), "Black", HORIZONTAL_ALIGNMENT_CENTER)
 	ct.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cv.add_child(ct)
 	var cc := UI.currency_chip("fragments", Economy.CRATE_COST, 20)
