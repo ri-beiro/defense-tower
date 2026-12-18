@@ -768,12 +768,12 @@
    "name": "Grande Final",
    "tier": "campeao",
    "tier_name": "Campeão",
-   "circuit": "grampo_moinho",
+   "circuit": "labirinto_kessel",
    "laps": 3,
    "difficulty": 10,
    "ai_level": 12.5,
    "ai_spread": 1.2,
-   "player_grid": 6,
+   "player_grid": 4,
    "objective": {
     "type": "position",
     "max": 1

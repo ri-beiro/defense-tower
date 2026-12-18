@@ -16,7 +16,9 @@ const CHARGE_DECAY := 0.8
 const WINDOW_CENTER := 0.81
 const WINDOW_HALF := 0.09
 const LANE_COOLDOWN := 0.15
-const GATE_FRACTIONS: Array[float] = [0.3, 0.72]   ## posição dos portões em cada volta
+const GATE_FRACTIONS: Array[float] = [0.2, 0.47, 0.74]   ## posição nominal dos portões em cada volta
+const PAD_TOP := 0.07       ## placa de turbo: + velocidade máxima
+const PAD_TIME := 1.6
 const SLIP_RANGE := 32.0
 const SLIP_GAIN := 0.05
 
@@ -30,6 +32,8 @@ var race_time := 0.0
 var phase: Phase = Phase.COUNTDOWN
 var countdown := COUNTDOWN
 var gate_dists: Array[float] = []
+var pad_dists: Array[float] = []
+var pad_lanes: Array[int] = []
 var cards_enabled := true
 var attacks_enabled := true
 var difficulty := 1
@@ -53,8 +57,14 @@ func setup(t: TrackData, racer_list: Array[Racer], n_laps: int, seed: int, cards
 	gate_dists.clear()
 	if cards_enabled:
 		for l in laps:
-			for f in GATE_FRACTIONS:
+			for f in track.gate_fracs():
 				gate_dists.append((l + f) * track.length)
+	pad_dists.clear()
+	pad_lanes.clear()
+	for l in laps:
+		for pd in track.boost_pads():
+			pad_dists.append(l * track.length + pd.x)
+			pad_lanes.append(int(pd.y))
 	for r in racers:
 		if r.is_player:
 			player = r
@@ -450,6 +460,13 @@ func _gates_and_finish() -> void:
 			r.lap = lap
 			if r.is_player:
 				push_event({"type": "lap", "lap": lap})
+		while r.pad_idx < pad_dists.size() and r.dist >= pad_dists[r.pad_idx]:
+			if absf(r.x - r.lane_x(pad_lanes[r.pad_idx])) < 1.9:
+				r.speed = minf(r.speed + r.v_top * 0.04, r.v_top * 1.12)
+				r.add_effect({"id": "turbo_pad", "t": PAD_TIME, "top": PAD_TOP, "accel": 0.8})
+				r.pads_hit += 1
+				push_event({"type": "pad", "racer": r.idx})
+			r.pad_idx += 1
 		while r.gate_idx < gate_dists.size() and r.dist >= gate_dists[r.gate_idx]:
 			r.gate_idx += 1
 			if r.is_player:

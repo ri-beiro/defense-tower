@@ -9,6 +9,7 @@ var _mn := Vector2.ZERO
 var _sc := 1.0
 var _off := Vector2.ZERO
 var _gates: Array = []          ## [[pos, normal]]
+var _pads := PackedVector2Array()
 var _ready_for := ""
 
 
@@ -33,9 +34,12 @@ func _build() -> void:
 	for q in raw:
 		_pts.append(_map(q))
 	_gates.clear()
-	for f in RaceSim.GATE_FRACTIONS:
+	for f in t.gate_fracs():
 		_gates.append(_marker(t.length * f))
 	_gates.append(_marker(0.0))
+	_pads = PackedVector2Array()
+	for pd in t.boost_pads():
+		_pads.append(_marker(pd.x)[0])
 	_ready_for = t.id + str(size)
 
 
@@ -64,6 +68,9 @@ func _draw() -> void:
 		var col := Color("ffd23a") if i < _gates.size() - 1 else Color.WHITE
 		draw_line(c - nrm * 9.0, c + nrm * 9.0, Color(0.04, 0.06, 0.12), 7.0)
 		draw_line(c - nrm * 8.0, c + nrm * 8.0, col, 4.0)
+	for p in _pads:
+		draw_circle(p, 4.0, Color(0.04, 0.06, 0.12))
+		draw_circle(p, 2.8, Color("ff9a2a"))
 	var me: Vector2 = Vector2.ZERO
 	for r in sim.racers:
 		var o := sim.track.transform_at(r.dist, r.x, 0.0).origin

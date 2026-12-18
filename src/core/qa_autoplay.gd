@@ -94,6 +94,24 @@ func _autoplay() -> void:
 	var sim: RaceSim = scene.sim
 	if sim.phase == RaceSim.Phase.COUNTDOWN:
 		sim.set_hold(sim.player.charge < 0.8)
+	elif sim.phase == RaceSim.Phase.RUNNING and args().has("jump") and not has_meta("jumped") and sim.time > 2.0:
+		# --qa-jump=<m>: leva o pelotão para <m> metros da linha de chegada (testa a chegada)
+		set_meta("jumped", true)
+		var pd: float = sim.player.dist
+		for r in sim.racers:
+			r.dist = sim.race_len - float(args().jump) + (r.dist - pd)
+			var gi := 0
+			for gd in sim.gate_dists:
+				if gd < r.dist:
+					gi += 1
+			r.gate_idx = gi
+			var pi := 0
+			for pd2 in sim.pad_dists:
+				if pd2 < r.dist:
+					pi += 1
+			r.pad_idx = pi
+		if scene.has_method("_snap_prev"):
+			scene.call("_snap_prev")
 	elif sim.phase == RaceSim.Phase.GATE and t > 0.0:
 		# deixa a tela de cartas visível por um instante antes de escolher
 		if not has_meta("gate_t"):

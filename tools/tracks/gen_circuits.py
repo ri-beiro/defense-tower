@@ -17,17 +17,44 @@ import sys
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "data/circuits.json"
 
+# Cada estilo descreve uma "receita" de elementos de pista. O traçado é construído como
+# uma tartaruga (reta, curva, reta, ...) e fechado ajustando o comprimento das retas.
+#   el:    elementos possíveis e quantidade (mín, máx)
+#   main:  reta principal (m)   straight: demais retas (m)   h: amplitude de altura (m)
+#   length: comprimento aceito (m)   rmin: raio mínimo aceito (m)
 STYLES = {
-    # n pontos, raio base, amplitude radial, alongamento, altura, raio mín., comprimento (m)
-    "urbano": dict(n=(10, 13), r=(240, 300), amp=0.3, stretch=(1.2, 1.6), h=2, rmin=30, length=(1700, 2400), sq=0.55),
-    "costeiro": dict(n=(8, 11), r=(300, 380), amp=0.26, stretch=(1.3, 1.8), h=7, rmin=45, length=(2100, 2900), sq=0.2),
-    "montanha": dict(n=(9, 12), r=(270, 340), amp=0.3, stretch=(1.1, 1.5), h=26, rmin=38, length=(2000, 2700), sq=0.15),
-    "deserto": dict(n=(7, 10), r=(320, 400), amp=0.24, stretch=(1.3, 1.9), h=4, rmin=50, length=(2200, 3000), sq=0.1),
-    "moderno": dict(n=(9, 12), r=(270, 340), amp=0.28, stretch=(1.2, 1.6), h=3, rmin=36, length=(1900, 2600), sq=0.35),
-    "noturno": dict(n=(9, 12), r=(260, 330), amp=0.28, stretch=(1.2, 1.7), h=3, rmin=34, length=(1900, 2600), sq=0.45),
-    "tecnico": dict(n=(12, 15), r=(250, 300), amp=0.34, stretch=(1.0, 1.4), h=6, rmin=28, length=(1800, 2500), sq=0.3),
-    "velocidade": dict(n=(6, 8), r=(360, 440), amp=0.14, stretch=(1.6, 2.2), h=2, rmin=70, length=(2400, 3200), sq=0.05),
+    "urbano": dict(el={"corner": (5, 8), "chicane": (1, 2), "hairpin": (0, 1), "kink": (0, 2), "reverse": (1, 2)},
+                   main=(260, 380), straight=(50, 170), h=2, rmin=24, length=(1900, 2700)),
+    "costeiro": dict(el={"sweeper": (3, 5), "esse": (1, 2), "hairpin": (1, 1), "corner": (1, 3)},
+                     main=(320, 460), straight=(70, 220), h=7, rmin=28, length=(2200, 3000)),
+    "montanha": dict(el={"hairpin": (2, 3), "esse": (1, 2), "corner": (2, 4), "sweeper": (1, 2), "reverse": (0, 1)},
+                     main=(240, 340), straight=(50, 160), h=26, rmin=26, length=(2100, 2900)),
+    "deserto": dict(el={"sweeper": (2, 4), "corner": (1, 2), "hairpin": (1, 1), "kink": (1, 3)},
+                    main=(420, 600), straight=(120, 320), h=4, rmin=30, length=(2300, 3100)),
+    "moderno": dict(el={"corner": (3, 5), "hairpin": (1, 1), "chicane": (1, 2), "sweeper": (1, 2), "reverse": (0, 1)},
+                    main=(320, 440), straight=(60, 200), h=3, rmin=26, length=(2100, 2800)),
+    "noturno": dict(el={"corner": (3, 5), "esse": (1, 2), "chicane": (1, 2), "kink": (1, 2)},
+                    main=(300, 420), straight=(60, 190), h=3, rmin=26, length=(2000, 2800)),
+    "tecnico": dict(el={"hairpin": (2, 3), "chicane": (1, 2), "esse": (1, 1), "corner": (3, 5), "reverse": (1, 2)},
+                    main=(220, 320), straight=(40, 130), h=6, rmin=24, length=(2000, 2800)),
+    "velocidade": dict(el={"hairpin": (1, 2), "sweeper": (2, 3), "kink": (1, 3), "chicane": (1, 1)},
+                       main=(560, 760), straight=(200, 420), h=2, rmin=30, length=(2700, 3400)),
 }
+
+# elemento -> lista de arcos (ângulo em graus, raio em m, reta curta depois em m); ângulo > 0 gira
+# no sentido do circuito, < 0 contra (cria trechos côncavos). "flex" = ângulo ajustável no fechamento.
+ELEMENTS = {
+    "corner": lambda r: [(r.uniform(65, 105), r.uniform(40, 70), 0)],
+    "sweeper": lambda r: [(r.uniform(35, 80), r.uniform(110, 190), 0)],
+    "kink": lambda r: [(r.choice((-1, 1)) * r.uniform(14, 28), r.uniform(120, 200), 0)],
+    "hairpin": lambda r: [((1 if r.random() < 0.6 else -1) * r.uniform(160, 185), r.uniform(32, 42), 0)],
+    "reverse": lambda r: [(-r.uniform(50, 95), r.uniform(45, 80), 0)],
+    "chicane": lambda r: (lambda a, s: [(s * a, r.uniform(38, 55), r.uniform(18, 34)), (-s * a, r.uniform(38, 55), 0)])(
+        r.uniform(35, 55), r.choice((-1, 1))),
+    "esse": lambda r: (lambda a, s: [(s * a, r.uniform(60, 95), r.uniform(10, 40)), (-s * a * r.uniform(0.85, 1.15), r.uniform(60, 95), 0)])(
+        r.uniform(50, 85), r.choice((-1, 1))),
+}
+FLEX = ("corner", "sweeper")
 
 CIRCUITS = [
     # id, nome, estilo, iluminação
@@ -140,31 +167,99 @@ def valid(pts, min_clear=55.0):
     return True
 
 
+def _turtle(elements, straights, step=4.0):
+    """Percorre retas e arcos; devolve pontos (x, z), direção final e posições de cada reta."""
+    x = z = 0.0
+    hd = 0.0
+    pts = []
+    for (arcs, L) in zip(elements, straights):
+        for ang, rad, after in arcs:
+            a = math.radians(ang)
+            n = max(2, int(abs(a) * rad / step))
+            for _ in range(n):
+                hd += a / n
+                x += math.cos(hd) * abs(a) * rad / n
+                z += math.sin(hd) * abs(a) * rad / n
+                pts.append((x, z))
+            if after:
+                m = max(1, int(after / step))
+                for _ in range(m):
+                    x += math.cos(hd) * after / m
+                    z += math.sin(hd) * after / m
+                    pts.append((x, z))
+        m = max(1, int(L / step))
+        for _ in range(m):
+            x += math.cos(hd) * L / m
+            z += math.sin(hd) * L / m
+            pts.append((x, z))
+    return pts, (x, z)
+
+
+def _straight_dirs(elements):
+    hd = 0.0
+    dirs = []
+    for arcs in elements:
+        hd += sum(math.radians(a) for a, _, _ in arcs)
+        dirs.append(hd)
+    return dirs
+
+
 def generate(cid, style, seed):
     st = STYLES[style]
     rng = random.Random(seed)
-    n = rng.randint(*st["n"])
-    r0 = rng.uniform(*st["r"])
-    stretch = rng.uniform(*st["stretch"])
-    rot = rng.uniform(0, math.pi)
+    kinds = []
+    for k, (lo, hi) in st["el"].items():
+        kinds += [k] * rng.randint(lo, hi)
+    rng.shuffle(kinds)
+    elements = [ELEMENTS[k](rng) for k in kinds]
+    total = sum(a for arcs in elements for a, _, _ in arcs)
+    flex = [i for i, k in enumerate(kinds) if k in FLEX]
+    rest = 360.0 - total
+    if flex:
+        # distribui o que falta para 360° entre as curvas ajustáveis
+        base = sum(elements[i][0][0] for i in flex)
+        f = (base + rest) / base
+        for i in flex:
+            a, rr, af = elements[i][0]
+            elements[i] = [(a * f, rr, af)]
+        if not all(25 <= elements[i][0][0] <= 135 for i in flex):
+            return None
+    elif abs(rest) > 1:
+        return None
+    # retas: a primeira é a principal (largada)
+    L0 = [rng.uniform(*st["main"])] + [rng.uniform(*st["straight"]) for _ in kinds[1:]]
+    # o laço começa por uma reta: rodar a lista para que a reta principal venha antes do 1º elemento
+    _, end = _turtle(elements, L0)
+    dirs = _straight_dirs(elements)
+    # fechamento: menor ajuste ponderado das retas que zera o erro de posição
+    w = [l for l in L0]
+    a11 = sum(wi * math.cos(d) ** 2 for wi, d in zip(w, dirs))
+    a22 = sum(wi * math.sin(d) ** 2 for wi, d in zip(w, dirs))
+    a12 = sum(wi * math.cos(d) * math.sin(d) for wi, d in zip(w, dirs))
+    det = a11 * a22 - a12 * a12
+    if abs(det) < 1e-6:
+        return None
+    ex, ez = end
+    lx = (a22 * ex - a12 * ez) / det
+    lz = (-a12 * ex + a11 * ez) / det
+    L = [l - wi * (lx * math.cos(d) + lz * math.sin(d)) for l, wi, d in zip(L0, w, dirs)]
+    if min(L) < 25 or L[0] < st["main"][0] * 0.8:
+        return None
+    path, end = _turtle(elements, L)
+    if math.hypot(*end) > 1.0:
+        return None
+    # pontos de controle a cada ~18 m (Catmull-Rom no jogo), com altura suave
+    poly, plen = resample([[p[0], 0.0, p[1]] for p in path], 18.0)
+    phase, phase2 = rng.uniform(0, 6.28), rng.uniform(0, 6.28)
+    rot = rng.uniform(0, 2 * math.pi)
     pts = []
-    phase = rng.uniform(0, 6.28)
-    for i in range(n):
-        a = 2 * math.pi * i / n + rng.uniform(-0.18, 0.18) * (2 * math.pi / n)
-        rr = r0 * (1 + rng.uniform(-st["amp"], st["amp"]))
-        # quadratura: cantos mais retos (circuitos urbanos)
-        c, s = math.cos(a), math.sin(a)
-        if st["sq"]:
-            m = max(abs(c), abs(s))
-            c, s = c * (1 - st["sq"]) + st["sq"] * c / m, s * (1 - st["sq"]) + st["sq"] * s / m
-        x, z = rr * c * stretch, rr * s
-        x, z = x * math.cos(rot) - z * math.sin(rot), x * math.sin(rot) + z * math.cos(rot)
-        h = st["h"] * (math.sin(a * 2 + phase) * 0.6 + math.sin(a * 3 + phase * 1.7) * 0.4)
+    for i, p in enumerate(poly):
+        s = i / len(poly) * 2 * math.pi
+        h = st["h"] * (math.sin(s * 2 + phase) * 0.6 + math.sin(s * 3 + phase2) * 0.4)
+        x, z = p[0] * math.cos(rot) - p[2] * math.sin(rot), p[0] * math.sin(rot) + p[2] * math.cos(rot)
         pts.append([round(x, 1), round(h, 1), round(z, 1)])
-    # converter (x, h, z) -> (x, y, z) já está na ordem Godot
     segs = catmull_bezier(pts)
-    poly, _ = resample(sample(segs), 5.0)
-    poly2, total = resample(poly, 5.0)
+    poly2, total = resample(resample(sample(segs), 5.0)[0], 5.0)
     ks = curvature(poly2)
     kmax = max(abs(k) for k in ks)
     if 1 / max(kmax, 1e-6) < st["rmin"]:
@@ -173,15 +268,10 @@ def generate(cid, style, seed):
         return None
     if not valid(poly2):
         return None
-    # maior reta (janela de 220 m com menor curvatura) -> largada
-    w = 44
-    best, best_i = 1e9, 0
-    for i in range(len(ks)):
-        acc = sum(abs(ks[(i + j) % len(ks)]) for j in range(w))
-        if acc < best:
-            best, best_i = acc, i
-    start = (best_i + w // 2) * 5.0
-    # curvas: trechos contínuos com raio < 220 m
+    # largada: no meio da reta principal (o caminho começa pelo 1º elemento; a reta principal
+    # é a primeira reta, logo após o 1º elemento)
+    first_arc = sum(abs(math.radians(a)) * r + af for a, r, af in elements[0])
+    start = (first_arc + L[0] * 0.45) * total / plen
     corners = 0
     inside = False
     for k in ks:
@@ -198,7 +288,7 @@ def generate(cid, style, seed):
 def main():
     out = []
     for idx, (cid, name, style, light) in enumerate(CIRCUITS):
-        for seed in range(idx * 1000, idx * 1000 + 6000):
+        for seed in range(idx * 10000, idx * 10000 + 40000):
             g = generate(cid, style, seed)
             if g:
                 break

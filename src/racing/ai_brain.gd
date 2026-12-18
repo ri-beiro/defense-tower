@@ -75,6 +75,16 @@ func update(sim: RaceSim, r: Racer, dt: float) -> void:
 			if l2 >= -1 and l2 <= 1:
 				sim.change_lane(r, l2 - r.lane)
 		return
+	# 1b) placa de turbo à frente: os mais habilidosos mudam de faixa para pegá-la
+	var pi := r.pad_idx
+	if pi < sim.pad_dists.size():
+		var pgap: float = sim.pad_dists[pi] - r.dist
+		var pl: int = sim.pad_lanes[pi]
+		if pgap > 20.0 and pgap < 95.0 and pl != r.lane and sim.rng.randf() < skill * 0.45:
+			var ps := signi(pl - r.lane)
+			if sim.lane_free(r, r.lane + ps, margin, margin):
+				sim.change_lane(r, ps)
+				return
 	# 2) curva à frente: procurar a faixa interna (caminho mais curto)
 	var c := sim.track.tightest_ahead(r.dist, 140.0)
 	if c.x < 140.0 and sim.rng.randf() < skill:

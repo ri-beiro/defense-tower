@@ -88,6 +88,7 @@ func build(t: TrackData, parent: Node3D) -> void:
 	_start_finish()
 	_gates()
 	_grid_marks()
+	_boost_pads()
 
 
 # ───────────────────── índice espacial (distância até a pista) ─────────────────────
@@ -466,7 +467,7 @@ func set_start_lights(n: int, green := false) -> void:
 
 ## Portões de habilidade: aro duplo de energia em volta da pista + cortina translúcida.
 func _gates() -> void:
-	for frac in RaceSim.GATE_FRACTIONS:
+	for frac in track.gate_fracs():
 		var d: float = frac * track.length
 		var f := track.transform_at(d, 0.0)
 		var g := Node3D.new()
@@ -517,3 +518,32 @@ func _grid_marks() -> void:
 		for k in [0, 1, 2, 0, 2, 3]:
 			st.add_vertex(w[k])
 	_mesh_node(st, glow_mat(c(2)), "GridMarks")
+
+
+## Placas de turbo: base laranja translúcida + três divisas brilhantes apontando para a frente.
+func _boost_pads() -> void:
+	var base := SurfaceTool.new()
+	base.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var chev := SurfaceTool.new()
+	chev.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for pd in track.boost_pads():
+		var f := track.transform_at(pd.x, pd.y * TrackData.LANE_W, 0.1)
+		_quad(base, f, Vector3(-1.6, 0, -6.4), Vector3(1.6, 0, -6.4), Vector3(1.6, 0, 6.4), Vector3(-1.6, 0, 6.4))
+		var f2 := track.transform_at(pd.x, pd.y * TrackData.LANE_W, 0.16)
+		for j in 4:
+			var z := 4.2 - j * 2.9
+			_quad(chev, f2, Vector3(-1.25, 0, z + 0.9), Vector3(0, 0, z - 1.0), Vector3(0, 0, z - 0.2), Vector3(-1.25, 0, z + 1.7))
+			_quad(chev, f2, Vector3(0, 0, z - 1.0), Vector3(1.25, 0, z + 0.9), Vector3(1.25, 0, z + 1.7), Vector3(0, 0, z - 0.2))
+	var bm := glow_mat(Color(1.0, 0.36, 0.05), 0.9)
+	bm.render_priority = 1
+	_mesh_node(base, bm, "BoostPadBase")
+	var cm2 := glow_mat(Color(1.0, 0.93, 0.45))
+	cm2.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cm2.render_priority = 2
+	_mesh_node(chev, cm2, "BoostPadChevrons")
+
+
+func _quad(st: SurfaceTool, f: Transform3D, a: Vector3, b: Vector3, cc: Vector3, d: Vector3) -> void:
+	st.set_normal(f.basis.y)
+	for p in [a, b, cc, a, cc, d]:
+		st.add_vertex(f * p)

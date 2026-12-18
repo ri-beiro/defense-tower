@@ -233,11 +233,15 @@ func _physics_process(_delta: float) -> void:
 			builder.set_start_lights(lit)
 		else:
 			builder.set_start_lights(0, true)
-	# depois que o jogador termina, deixa os carros cruzarem por alguns segundos e fecha
-	if sim.player.finished and _player_finished_at < 0.0:
-		_player_finished_at = sim.time
-	if _player_finished_at >= 0.0 and sim.time - _player_finished_at > 2.5:
-		_finish()
+	# depois que o jogador termina, deixa as naves cruzarem por alguns segundos e fecha.
+	# Conta tempo real de quadro: o relógio da simulação PARA quando todos terminam
+	# (pelotão junto ou jogador em último) e a tela de resultado nunca abria.
+	if sim.player.finished:
+		if _player_finished_at < 0.0:
+			_player_finished_at = 0.0
+		_player_finished_at += RaceSim.DT
+		if _player_finished_at > 2.5 or (sim.phase == RaceSim.Phase.FINISHED and _player_finished_at > 1.2):
+			_finish()
 
 
 func _finish() -> void:
@@ -349,6 +353,11 @@ func _handle_events() -> void:
 				if me:
 					Audio.play("turbo", -6.0)
 					cam.kick(0.8)
+			"pad":
+				if me:
+					Audio.play("turbo", -4.0, 1.15)
+					cam.kick(1.0)
+					hud.message("TURBO!", Color("ffb43a"), 30)
 
 
 func _process(delta: float) -> void:

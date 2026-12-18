@@ -47,3 +47,32 @@ func test_right_turn_positive() -> void:
 			found = true
 			break
 	check(found, "existe curva à direita")
+
+
+func test_layout_variety() -> void:
+	# traçados variados: todos com várias curvas, a maioria com grampos/chicanes (raio < 45 m)
+	var tight := 0
+	for c in DataDB.circuits():
+		check(int(c.corners) >= 6, "%s tem curvas suficientes (%d)" % [c.id, int(c.corners)])
+		if int(c.min_radius) < 45:
+			tight += 1
+	check(tight >= 18, "maioria dos circuitos com curvas fechadas (%d/24)" % tight)
+
+
+func test_gates_and_pads() -> void:
+	for c in DataDB.circuits():
+		var t := DataDB.track(c.id)
+		var g := t.gate_fracs()
+		check(g.size() == RaceSim.GATE_FRACTIONS.size(), "%s: %d portões por volta" % [c.id, g.size()])
+		for i in g.size():
+			check(absf(g[i] - RaceSim.GATE_FRACTIONS[i]) <= 0.0701, "%s: portão %d perto da posição nominal" % [c.id, i])
+		var pads := t.boost_pads()
+		check(pads.size() >= 3, "%s: placas de turbo (%d)" % [c.id, pads.size()])
+		var ok := true
+		for p in pads:
+			if p.x < 150.0 or p.x > t.length - 120.0 or absf(p.y) > 1.0:
+				ok = false
+			for f in g:
+				if absf(f * t.length - p.x) < 40.0:
+					ok = false
+		check(ok, "%s: placas longe da largada e dos portões, em faixas válidas" % c.id)

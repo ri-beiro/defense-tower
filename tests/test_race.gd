@@ -148,6 +148,40 @@ func test_gates_offer_cards() -> void:
 	check(sim.player.cards_used.size() == gates, "cartas aplicadas")
 
 
+func test_boost_pads() -> void:
+	var sim := _sim(1, 3, 7)
+	check(sim.pad_dists.size() == sim.track.boost_pads().size() * sim.laps, "placas em todas as voltas")
+	# coloca o jogador logo antes da 1ª placa, na faixa dela, e compara com a faixa errada
+	var hit := 0
+	for wrong in [false, true]:
+		var s2 := _sim(1, 3, 7)
+		s2.cards_enabled = false
+		s2.gate_dists.clear()
+		var r := s2.player
+		var lane: int = s2.pad_lanes[0]
+		if wrong:
+			lane = 1 if lane != 1 else -1
+		r.lane = lane
+		r.lane_from = lane
+		r.x = r.lane_x(lane)
+		r.dist = s2.pad_dists[0] - 3.0
+		r.speed = 40.0
+		s2.phase = RaceSim.Phase.RUNNING
+		r.ai = null
+		for i in 30:
+			s2.step()
+		var got := false
+		for e in r.effects:
+			if e.get("id", "") == "turbo_pad":
+				got = true
+		if not wrong:
+			check(got and r.pads_hit == 1, "placa na faixa certa dá turbo")
+		else:
+			check(not got and r.pads_hit == 0, "faixa errada não pega a placa")
+		hit += r.pads_hit
+	check(hit == 1, "só uma placa coletada")
+
+
 func test_no_attacks_mode() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1

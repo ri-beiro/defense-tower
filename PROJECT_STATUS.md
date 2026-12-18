@@ -91,7 +91,24 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - Corrida: naves rivais que passam colado na câmera somem por um instante (não cobrem a tela); mensagens
   viraram "pílulas" discretas (no máximo 2) e a classificação some durante a escolha de cartas.
 
-## Sistemas (resumo de regras)
+## Revisão 5 — chegada, traçados e power-ups (feedback do usuário)
+
+- **Travamento na linha de chegada corrigido**: quando o jogador era o último a cruzar, a simulação entrava em
+  FINISHED, o relógio da corrida parava e a tela de resultado nunca abria. Agora a espera usa um contador de
+  quadros reais (resultado em ≤2,5 s). Verificado com `--qa-jump=200` (leva o pelotão a 200 m da chegada).
+- **Traçados novos e variados** (`tools/tracks/gen_circuits.py`): cada circuito é montado como sequência de
+  elementos — retas, curvas de 90°, curvas longas, grampos de 180°, chicanes, "S" e curvas ao contrário
+  (trechos côncavos) — e fechado ajustando as retas. Cada estilo tem sua receita (velocidade = retas enormes
+  e grampos; técnico = grampos, chicanes e curvas ao contrário; montanha = zigue-zagues com desnível, etc.).
+  Mesmos 24 ids/nomes; 8–22 curvas por volta (antes 3–14), raio mínimo 24–35 m.
+- **Mais pontos de power-up**: 3 portões de cartas por volta (antes 2), posicionados no trecho mais reto perto
+  de 20%, 47% e 74% da volta; e **placas de turbo** na pista (3–8 por volta, na saída das curvas, alternando a
+  faixa): passar por cima dá +7% de máxima e aceleração por 1,6 s. A IA habilidosa também busca as placas.
+  Minimapa mostra as placas (pontos laranja).
+- Grande Final (etapa 30) passou para o Labirinto de Cristal com largada em P4 (balanceamento: ~45% de
+  vitória com o carro recomendado).
+
+
 
 - **Corrida**: simulação fixa a 60 Hz separada da renderização (interpolação). 3 faixas de 3,5 m; troca suave com tempo
   dependente de Controle, recarga curta, limites de pista. Velocidade em curva = √(aderência·raio) com antecipação de frenagem;
@@ -99,7 +116,7 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   reduzem); bloqueio traseiro sem atravessar; anti-travamento.
 - **Largada**: segurar durante 3-2-1 carrega o turbo; janela verde (≈72–90%, ajustada pelo piloto) = largada perfeita;
   passar de 100% superaquece (largada fraca). Sem turbo infinito.
-- **Portões**: 2 por volta (30% e 72%). Tempo congela, 3 cartas por raridade ponderada, 1 escolhida; IA escolhe pela mesma regra.
+- **Portões**: 3 por volta (~20%, 47% e 74%, deslocados para o trecho reto mais próximo). **Placas de turbo**: +7% de máxima por 1,6 s na faixa marcada. Tempo congela, 3 cartas por raridade ponderada, 1 escolhida; IA escolhe pela mesma regra.
   32 cartas (8 velocidade, 6 defesa, 7 estratégia, 6 ataque, 5 especiais), sinergias por categoria e 4 combos nomeados.
   Configuração "sem ataques" remove cartas de ataque para todos.
 - **IA**: agressividade, consistência, estilo, preferência de faixa, leitura de corrida por liga, erros ocasionais.
@@ -116,10 +133,10 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 
 ## Testes
 
-`godot --headless --path . -s res://tests/run_tests.gd` (≈790 asserções): pista/curvatura, troca de faixa, limites, turbo e
+`godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e
 superaquecimento, portões/cartas/ataques/escudos/sinergias, IA, colisões, ultrapassagens, determinismo, corrida completa,
 merge (válido, 12+12=13, nível 13 não funde, categorias diferentes, mesma peça), pilotos/maestria/condição, economia, desbloqueios,
-save/load, save corrompido → backup, migração, GP completo, passe, missões e relógio voltando, conquistas, e simulação de
+save/load, save corrompido → backup, variedade dos traçados, portões e placas de turbo, migração, GP completo, passe, missões e relógio voltando, conquistas, e simulação de
 taxa de vitória por etapa.
 
 QA visual: `-- --qa-shots=<dir> --qa-times=1,4 --qa-quit=6 [--qa-screen=garage]` tira capturas e pilota a nave sozinha (`--qa-circuit=<id>` escolhe o setor).

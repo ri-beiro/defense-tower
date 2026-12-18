@@ -21,6 +21,9 @@ var start_offset: float = 0.0
 var curvature := PackedFloat32Array()
 ## raio mínimo à frente (para a IA e o limite de velocidade), por amostra
 var corners: int = 0
+var _gate_cache: Array[float] = []
+var _pad_cache: Array[Vector2] = []
+var _pads_built := false
 
 
 static func from_dict(d: Dictionary) -> TrackData:
@@ -118,3 +121,68 @@ func frame(curve_d: float) -> Transform3D:
 
 func lane_x(lane: int) -> float:
 	return float(lane) * LANE_W
+
+
+## Posição (fração da volta) de cada portão de habilidade: perto da posição nominal
+## (RaceSim.GATE_FRACTIONS), deslocada para o trecho mais reto em ±7% da volta.
+func gate_fracs() -> Array[float]:
+	if not _gate_cache.is_empty():
+		return _gate_cache
+	for f in RaceSim.GATE_FRACTIONS:
+		var best := f
+		var best_k := INF
+		var o := -0.07
+		while o <= 0.0701:
+			var d := (f + o) * length
+			var acc := 0.0
+			var s := -30.0
+			while s <= 30.0:
+				acc += absf(curvature_at(d + s))
+				s += 6.0
+			acc += absf(o) * 0.02
+			if acc < best_k:
+				best_k = acc
+				best = f + o
+			o += 0.01
+		_gate_cache.append(best)
+	return _gate_cache
+
+
+## Placas de turbo (power-ups na pista): Vector2(distância na volta, faixa -1..1).
+## Ficam na saída das curvas, no início de cada reta com 60 m ou mais, longe da largada e
+## dos portões. Determinístico: depende só do traçado.
+func boost_pads() -> Array[Vector2]:
+	if _pads_built:
+		return _pad_cache
+	_pads_built = true
+	var gates := gate_fracs()
+	var was_corner := false
+	var last_k := 0.0
+	var last_pad := -INF
+	var d := 160.0
+	var i := 0
+	while d < length - 140.0:
+		var k := curvature_at(d)
+		if absf(k) > 0.005:
+			was_corner = true
+			last_k = k
+		elif was_corner and absf(k) < 0.004:
+			var clear := true
+			var s := 0.0
+			while s <= 40.0:
+				if absf(curvature_at(d + s)) > 0.0055:
+					clear = false
+				s += 6.0
+			for g in gates:
+				if absf(g * length - (d + 15.0)) < 45.0:
+					clear = false
+			if clear and d - last_pad > 140.0:
+				# alterna: faixa de fora da curva que terminou, centro, faixa de dentro
+				var out_lane := -1 if last_k > 0.0 else 1
+				var lane: int = [out_lane, 0, -out_lane][(i + id.length()) % 3]
+				_pad_cache.append(Vector2(d + 15.0, lane))
+				last_pad = d
+				i += 1
+			was_corner = false
+		d += 4.0
+	return _pad_cache

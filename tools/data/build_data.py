@@ -144,7 +144,7 @@ def leagues():
     for ti, (tid, tname, count) in enumerate(TIERS):
         for k in range(count):
             n += 1
-            circuit = CIRCUIT_ORDER[(n - 1) % len(CIRCUIT_ORDER)] if n <= 24 else CIRCUIT_ORDER[[16, 19, 9, 13, 7, 23][n - 25]]
+            circuit = CIRCUIT_ORDER[(n - 1) % len(CIRCUIT_ORDER)] if n <= 24 else CIRCUIT_ORDER[[16, 19, 9, 13, 7, 20][n - 25]]
             final = k == count - 1
             objective_pos = 3 if n <= 3 else (2 if final and n < 25 else (1 if final else 3))
             if n >= 24 and not final:
@@ -155,7 +155,7 @@ def leagues():
                 "laps": 2 if n < 20 else 3 if final else 2,
                 "difficulty": min(10, 1 + (n - 1) * 9 // 29),
                 "ai_level": ai_level, "ai_spread": 1.2,
-                "player_grid": 6 if n > 2 else 3,
+                "player_grid": (4 if n == 30 else 6) if n > 2 else 3,  # grande final: largada um pouco mais à frente
                 "objective": {"type": "position", "max": objective_pos},
                 "recommended_power": int(10 + (ai_level - 1) * 7) * 5,
                 "reward": {"credits": int(300 * 1.115 ** (n - 1)), "fragments": 3 + n // 3, "materials": 1 + n // 4, "xp": 70 + n * 12,
