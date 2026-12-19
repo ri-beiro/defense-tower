@@ -284,7 +284,7 @@ func _handle_events() -> void:
 				Audio.play("overheat", -4.0)
 				cam.shake(0.6)
 			"overtake":
-				hud.message("Ultrapassagem!  P%d" % int(e.pos), UI.GREEN, 36)
+				hud.message("Ultrapassagem!  P%d" % int(e.pos), UI.GREEN, 36, "overtake")
 				Audio.play("overtake", -3.0)
 				cam.kick(1.0)
 			"overtaken":
@@ -297,7 +297,7 @@ func _handle_events() -> void:
 					cam.shake(1.0 if e.type == "collision" else 0.5)
 					Audio.play("collision" if e.type == "collision" else "bump", -2.0)
 					if e.type == "collision":
-						hud.message("CONTATO!", Color("ff7a3a"), 34)
+						hud.message("CONTATO!", Color("ff7a3a"), 34, "collision")
 						if bool(GameManager.p().settings.get("vibration", true)):
 							Input.vibrate_handheld(60)
 				var pa := cars[a].global_position.lerp(cars[b].global_position, 0.5)
@@ -322,25 +322,25 @@ func _handle_events() -> void:
 					if int(e.target) < 0:
 						hud.message("Míssil sem alvo no alcance", UI.MUTED, 26)
 				elif int(e.target) == sim.player.idx:
-					hud.message("⚠ MÍSSIL CHEGANDO!", Color("ff4d4d"), 32)
+					hud.message("MÍSSIL CHEGANDO!", Color("ff4d4d"), 32, "warning")
 					Audio.play("error", -6.0)
 			"attack_hit":
 				var t: int = e.racer
 				cfx.missile_impact(t, false)
 				cars[t].flash(Color(1, 0.15, 0.15), 2.0)
 				if me:
-					hud.message("ATINGIDO POR MÍSSIL!", Color("ff4d4d"), 34)
+					hud.message("ATINGIDO POR MÍSSIL!", Color("ff4d4d"), 34, "collision")
 					Audio.play("collision", -2.0)
 					cam.shake(1.2)
 					if bool(GameManager.p().settings.get("vibration", true)):
 						Input.vibrate_handheld(80)
 				elif int(e.by) == sim.player.idx:
-					hud.message("Míssil acertou %s!" % sim.racers[t].name, UI.ORANGE, 30)
+					hud.message("Míssil acertou %s!" % sim.racers[t].name, UI.ORANGE, 30, "rocket")
 					Audio.play("attack", -4.0)
 			"attack_blocked", "attack_immune", "attack_reflect", "shield_save":
 				cfx.missile_impact(int(e.racer), true)
 				if me:
-					hud.message("ESCUDO BLOQUEOU!", UI.CYAN, 32)
+					hud.message("ESCUDO BLOQUEOU!", UI.CYAN, 32, "shield")
 					Audio.play("shield", -3.0)
 				elif int(e.get("by", -1)) == sim.player.idx:
 					hud.message("Míssil bloqueado pelo escudo", UI.MUTED, 26)
@@ -349,7 +349,7 @@ func _handle_events() -> void:
 				if me:
 					cam.shake(1.1)
 					Audio.play("collision", -2.0)
-					hud.message("BATIDA! −%d%%" % int(round(float(e.loss) * 100.0)), Color("ff6a3a"), 34)
+					hud.message("BATIDA! −%d%%" % int(round(float(e.loss) * 100.0)), Color("ff6a3a"), 34, "collision")
 					if bool(e.get("shield", false)):
 						cfx.shield_block(int(e.racer))
 					if bool(GameManager.p().settings.get("vibration", true)):
@@ -365,21 +365,21 @@ func _handle_events() -> void:
 			"pass_boost":
 				cfx.pass_boost(int(e.racer))
 				if me:
-					hud.message("IMPULSO!", Color("c77dff"), 32)
+					hud.message("IMPULSO!", Color("c77dff"), 32, "overtake")
 					Audio.play("turbo", -4.0, 0.9)
 					cam.kick(1.3)
 			"synergy":
 				if me:
-					hud.message("SINERGIA: %s" % String(e.name).to_upper(), UI.GOLD, 36)
+					hud.message("SINERGIA: %s" % String(e.name).to_upper(), UI.GOLD, 36, "sparkles")
 					Audio.play("reward", -3.0)
 			"lap":
 				if int(e.lap) == sim.laps:
-					hud.message("ÚLTIMA VOLTA!", Color.WHITE, 42)
+					hud.message("ÚLTIMA VOLTA!", Color.WHITE, 42, "flag")
 				else:
 					hud.message("VOLTA %d" % int(e.lap), Color.WHITE, 36)
 			"finish":
 				if me:
-					hud.message("BANDEIRADA!  P%d" % int(e.pos), UI.GOLD, 46)
+					hud.message("BANDEIRADA!  P%d" % int(e.pos), UI.GOLD, 46, "flag")
 			"lane_denied":
 				if me and e.reason == "bloqueio":
 					hud.message("Troca bloqueada!", Color("ff6060"), 26)
@@ -392,7 +392,7 @@ func _handle_events() -> void:
 				if me:
 					Audio.play("turbo", -4.0, 1.15)
 					cam.kick(1.0)
-					hud.message("TURBO!", Color("ffb43a"), 30)
+					hud.message("TURBO!", Color("ffb43a"), 30, "bolt")
 
 
 func _process(delta: float) -> void:

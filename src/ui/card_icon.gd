@@ -3,11 +3,28 @@ extends Control
 ## Ícones das cartas (IconArt): reta, curva, chama, míssil, ultrapassagem e escudo — formas
 ## cheias com contorno e brilho, na cor do tipo da carta.
 
+## Arte pronta (Fluent Emoji 3D, MIT — ver ASSET_CREDITS.md). Sem imagem: desenho vetorial.
+const IMG := {"road": "high_voltage", "curve": "cyclone", "flame": "fire", "rocket": "rocket",
+	"overtake": "dashing_away", "shield": "shield", "bolt": "high_voltage", "warning": "warning",
+	"collision": "collision", "sparkles": "sparkles", "stopwatch": "stopwatch", "flag": "chequered_flag"}
+
 var icon := "bolt"
 var color := Color.WHITE
+## false = sempre vetorial (recebe a cor do tipo)
+var use_image := true
 
 
 func _draw() -> void:
+	if use_image and IMG.has(icon):
+		var t := MenuIcon.image(IMG[icon])
+		if t:
+			texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			var s := minf(size.x, size.y)
+			var r := Rect2((size - Vector2(s, s)) * 0.5, Vector2(s, s))
+			# sombra suave + arte
+			draw_texture_rect(t, Rect2(r.position + Vector2(0, s * 0.05), r.size), false, Color(0, 0, 0, 0.35))
+			draw_texture_rect(t, r, false)
+			return
 	var a := IconArt.new(self, size)
 	var m := color
 	match icon:

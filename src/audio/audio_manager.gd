@@ -4,7 +4,9 @@ extends Node
 
 const SFX := ["turbo", "charge", "overheat", "lane", "overtake", "overtaken", "collision", "bump", "count", "go",
 	"gate", "card", "attack", "shield", "merge", "win", "lose", "click", "back", "reward", "error"]
-const LOOPS := ["engine_loop", "engine_idle", "charge", "music_menu", "music_race"]
+const LOOPS := ["engine_loop", "engine_idle", "charge", "music_menu", "music_race", "music_race2"]
+## Faixas alternativas: music("music_race") sorteia entre music_race e music_race2.
+const VARIANTS := {"music_race": ["music_race", "music_race2"]}
 const POOL := 12
 
 var streams: Dictionary = {}
@@ -21,13 +23,18 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
-	for n in SFX + ["engine_loop", "engine_idle", "music_menu", "music_race"]:
-		var s: AudioStream = load("res://assets/audio/%s.wav" % n)
-		if s is AudioStreamWAV and n in LOOPS:
-			var w := s as AudioStreamWAV
-			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			w.loop_begin = 0
-			w.loop_end = int(w.get_length() * w.mix_rate)
+	for n in SFX + ["engine_loop", "engine_idle", "music_menu", "music_race", "music_race2"]:
+		var s := _load(n)
+		if s == null:
+			continue
+		if n in LOOPS:
+			if s is AudioStreamWAV:
+				var w := s as AudioStreamWAV
+				w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				w.loop_begin = 0
+				w.loop_end = int(w.get_length() * w.mix_rate)
+			elif s is AudioStreamOggVorbis:
+				(s as AudioStreamOggVorbis).loop = true
 		streams[n] = s
 	for i in POOL:
 		var p := AudioStreamPlayer.new()
@@ -38,6 +45,15 @@ func _ready() -> void:
 	_music.bus = "Music"
 	add_child(_music)
 	apply_settings()
+
+
+## Sons em .ogg (fontes livres, ver ASSET_CREDITS.md) ou .wav (loops sem emenda).
+func _load(n: String) -> AudioStream:
+	for ext in ["ogg", "wav"]:
+		var path := "res://assets/audio/%s.%s" % [n, ext]
+		if ResourceLoader.exists(path):
+			return load(path) as AudioStream
+	return null
 
 
 func apply_settings() -> void:
@@ -68,15 +84,20 @@ func music(n: String, fade := 0.8) -> void:
 	if n == _music_name:
 		return
 	_music_name = n
+	var pick := n
+	if VARIANTS.has(n):
+		var opts: Array = VARIANTS[n].filter(func(v): return streams.has(v))
+		if not opts.is_empty():
+			pick = opts[randi() % opts.size()]
 	var tw := create_tween()
 	if _music.playing:
 		tw.tween_property(_music, "volume_db", -40.0, fade * 0.5)
 	tw.tween_callback(func():
-		_music.stream = streams.get(n)
+		_music.stream = streams.get(pick)
 		_music.volume_db = -40.0
 		if _music.stream:
 			_music.play())
-	tw.tween_property(_music, "volume_db", -6.0, fade)
+	tw.tween_property(_music, "volume_db", -9.0, fade)
 
 
 func stop_music() -> void:

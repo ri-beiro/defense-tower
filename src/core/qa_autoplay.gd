@@ -76,6 +76,9 @@ func _process(delta: float) -> void:
 					if not parts.is_empty():
 						cur.set("selected", int(parts[0].uid))
 						cur.call("refresh")
+				elif m == "tab1":
+					cur.set("tab", 1)
+					cur.call("refresh")
 				elif cur.has_method(m):
 					cur.call(m)
 	if shot_i < times.size() and t >= times[shot_i]:

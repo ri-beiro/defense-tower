@@ -1,6 +1,6 @@
 # Créditos de assets — COSMO RACERS
 
-Todos os assets são originais deste projeto ou de terceiros com licença livre (OFL, MIT).
+Todos os assets são originais deste projeto ou de terceiros com licença livre (OFL, MIT, CC0, CC BY 4.0).
 Nenhum asset, modelo, nome, logotipo, traçado ou arquivo interno de *AutoRace: Idle Racing*
 ou de qualquer marca/franquia real foi usado. Marcas nos painéis holográficos são fictícias.
 
@@ -13,7 +13,12 @@ ou de qualquer marca/franquia real foi usado. Marcas nos painéis holográficos 
 | Shaders (deque da pista, chama dos propulsores) | Original | Próprio do projeto | Definitivo |
 | Fonte Titillium Web (Regular, SemiBold, Bold, Black) — `assets/fonts/` | Accademia di Belle Arti di Urbino / Google Fonts | SIL Open Font License 1.1 (`OFL-TitilliumWeb.txt`) | Definitivo |
 | Marcas fictícias (NEBULITE, ASTROPOP, ORBIVA, ZIPZAP, LUMIKA, MOONMILK, KOMETA, VOIDEX, STARBUN) | Original | Próprio do projeto | Definitivo |
-| Efeitos sonoros e músicas — `assets/audio/*.wav` | Original, sintetizado (`tools/audio/gen_audio.py`, numpy) | Próprio do projeto | **Provisório** (sons sintetizados; recomendável trocar por gravações licenciadas) |
+| Efeitos sonoros de interface (clique, voltar, erro, recompensa) — `assets/audio/{click,back,error,reward}.ogg` | [Kenney — Interface Sounds](https://kenney.nl/assets/interface-sounds) (via [Calinou/kenney-interface-sounds](https://github.com/Calinou/kenney-interface-sounds)), recortados e normalizados | CC0 1.0 (domínio público) | Definitivo |
+| Efeitos da corrida (turbo, faixa, colisão, míssil, escudo, motor, carga) — `assets/audio/{turbo,lane,collision,attack,shield,engine_idle,engine_loop,charge}.*` | [Kenney — Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds) (via [Boyquotes/kenney-sci-fi-sounds-for-godot](https://github.com/Boyquotes/kenney-sci-fi-sounds-for-godot)), recortados; motores convertidos em loops sem emenda | CC0 1.0 | Definitivo |
+| Batida leve — `assets/audio/bump.ogg` | [Kenney — Impact Sounds](https://kenney.nl/assets/impact-sounds) (via [Boyquotes/kenney-impact-sounds-for-godot](https://github.com/Boyquotes/kenney-impact-sounds-for-godot)) | CC0 1.0 | Definitivo |
+| Bipes e power-ups (contagem, largada, portão, carta, ultrapassagem, superaquecimento, fusão) — `assets/audio/{count,go,gate,card,overtake,overtaken,overheat,merge}.ogg` | [Kenney — Digital Audio](https://kenney.nl/assets/digital-audio) (via [Boyquotes/kenney-digital-audio-for-godot](https://github.com/Boyquotes/kenney-digital-audio-for-godot)) | CC0 1.0 | Definitivo |
+| Vinhetas de vitória e derrota — `assets/audio/{win,lose}.ogg` | [Kenney — Music Jingles](https://kenney.nl/assets/music-jingles) (via [Boyquotes/kenney-music-jingles-for-godot](https://github.com/Boyquotes/kenney-music-jingles-for-godot)) | CC0 1.0 | Definitivo |
+| Músicas — menu "Daybreak" (`music_menu.ogg`), corrida "Syntheticity" (`music_race.ogg`) e "Now or Never" (`music_race2.ogg`) | **Music by Tanner Helland** — [github.com/tannerhelland/free-music](https://github.com/tannerhelland/free-music), convertidas para Ogg Vorbis com volume normalizado | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (atribuição obrigatória; também exibida em Ajustes) | Definitivo |
 | Ilustrações dos cartões de setor — `assets/ui/cards/*.png` (8 temas) | Original, procedural (`tools/textures/gen_cards.py`) | Próprio do projeto | Definitivo (pode ganhar arte pintada) |
 | Ícone do app — `assets/ui/icon*.png` | Original (render da nave + `tools/textures/gen_icon.py`) | Próprio do projeto | Definitivo |
 | Tela de carregamento — `assets/ui/splash.png` | Original (captura do próprio jogo + logotipo em Titillium Web via `tools/textures/gen_splash.py`) | Próprio do projeto (fonte OFL) | Definitivo |

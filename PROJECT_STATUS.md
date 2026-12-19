@@ -185,6 +185,12 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   linhas ligando etiquetas e sem pop-ups ao sortear/fundir/equipar: a peça salta no lugar e um texto curto sobe.
   Moedas agrupadas numa barra única. Ícones de menu/moedas: Fluent Emoji 3D (MIT); peças e cartas: vetoriais
   próprios (IconArt: contorno, gradiente, brilho).
+- **Áudio, ícones da corrida e submenus (revisão 14)**: todos os sons trocados por pacotes livres — Kenney
+  Interface/Sci-Fi/Impact/Digital/Jingles (CC0) e músicas de Tanner Helland (CC BY 4.0: "Daybreak" no menu,
+  "Syntheticity" e "Now or Never" sorteadas na corrida), com crédito em Ajustes. Áudio aceita .ogg e .wav (loops de
+  motor sem emenda). Cartas, efeitos ativos e mensagens da corrida usam ícones Fluent Emoji 3D. Ligas (uma divisão por
+  vez com setas e medalha), Missões (abas Diárias/Conquistas) e Passe (cabeçalho com nível + abas
+  Recompensas/Desafios) foram redesenhados com `ListKit`: menos texto, recompensas em ícones, um botão por linha.
 
 ## Testes
 

@@ -427,15 +427,26 @@ func _update_effects(p: Racer) -> void:
 		var col: Color = CardSystem.type_color(c) if not c.is_empty() else UI.GOLD
 		if e.get("debuff", false):
 			col = Color("ff3b3b")
-		var chip := UI.panel(Color(0, 0, 0, 0.55), 10, col, 2, 8)
+		var chip := PanelContainer.new()
+		var cst := UI.box(Color(0.03, 0.05, 0.13, 0.82), 24, Color(col.r, col.g, col.b, 0.9), 2, 0)
+		cst.content_margin_left = 6
+		cst.content_margin_right = 12
+		cst.content_margin_top = 3
+		cst.content_margin_bottom = 3
+		cst.shadow_color = Color(col.r, col.g, col.b, 0.35)
+		cst.shadow_size = 6
+		chip.add_theme_stylebox_override("panel", cst)
 		var h := UI.hbox(4)
 		var ic := CardIcon.new()
-		ic.icon = c.get("icon", "x")
+		ic.icon = "warning" if e.get("debuff", false) else c.get("icon", "x")
 		ic.color = col
-		ic.custom_minimum_size = Vector2(30, 30)
+		ic.custom_minimum_size = Vector2(40, 40)
 		h.add_child(ic)
 		var t := float(e.t)
-		h.add_child(UI.label("∞" if t > 1.0e8 else "%d" % int(ceil(t)), 22, UI.TEXT, "Bold"))
+		var tl := UI.label("∞" if t > 1.0e8 else "%d" % int(ceil(t)), 24, Color.WHITE, "Black")
+		tl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		tl.add_theme_constant_override("outline_size", 4)
+		h.add_child(tl)
 		chip.add_child(h)
 		effects_box.add_child(chip)
 		shown += 1
@@ -457,11 +468,11 @@ func go(q: float, perfect: bool, overheat: bool) -> void:
 	count_lbl.add_theme_color_override("font_color", col)
 	_punch(count_lbl)
 	if perfect:
-		message("LARGADA PERFEITA!", UI.GREEN, 40)
+		message("LARGADA PERFEITA!", UI.GREEN, 40, "sparkles")
 	elif overheat:
-		message("REATOR AFOGADO", Color("ff4040"), 36)
+		message("REATOR AFOGADO", Color("ff4040"), 36, "warning")
 	else:
-		message("Turbo %d%%" % int(round(q * 100)), UI.GOLD, 32)
+		message("Turbo %d%%" % int(round(q * 100)), UI.GOLD, 32, "bolt")
 	var tw := create_tween()
 	tw.tween_interval(0.8)
 	tw.tween_property(count_lbl, "modulate:a", 0.0, 0.4)
@@ -475,7 +486,7 @@ func _punch(c: Control) -> void:
 	tw.tween_property(c, "scale", Vector2.ONE, 0.35)
 
 
-func message(text: String, col := UI.TEXT, size := 34) -> void:
+func message(text: String, col := UI.TEXT, size := 34, icon := "") -> void:
 	# uma "pílula" por vez (no máximo 2 empilhadas), sem poluir a pista
 	var pill := PanelContainer.new()
 	var st := UI.box(Color(0.03, 0.05, 0.13, 0.78), 22, Color(col.r, col.g, col.b, 0.75), 2, 0)
@@ -486,9 +497,20 @@ func message(text: String, col := UI.TEXT, size := 34) -> void:
 	pill.add_theme_stylebox_override("panel", st)
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := UI.hbox(8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon != "":
+		var ic := CardIcon.new()
+		ic.icon = icon
+		ic.color = col
+		ic.custom_minimum_size = Vector2(38, 38)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(ic)
+		st.content_margin_left = 12
 	var l := UI.label(text, clampi(int(size * 0.72), 20, 30), col, "Black", HORIZONTAL_ALIGNMENT_CENTER)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.add_child(l)
+	row.add_child(l)
+	pill.add_child(row)
 	feed.add_child(pill)
 	while feed.get_child_count() > 2:
 		var old := feed.get_child(0)
@@ -636,7 +658,14 @@ func _card_widget(id: String, i: int, sz: Vector2) -> Control:
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(d)
 	if is_drv:
-		v.add_child(UI.label("★ Carta do piloto +15%", 17, UI.GOLD, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
+		var dh := UI.hbox(4)
+		dh.alignment = BoxContainer.ALIGNMENT_CENTER
+		dh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var di := MenuIcon.new().setup("star")
+		di.custom_minimum_size = Vector2(22, 22)
+		dh.add_child(di)
+		dh.add_child(UI.label("Carta do piloto +15%", 17, UI.GOLD, "Bold"))
+		v.add_child(dh)
 	v.add_child(UI.label(_card_value(c), 21, rcol.lightened(0.25), "Black", HORIZONTAL_ALIGNMENT_CENTER))
 	# estrelas de raridade (1 a 4)
 	var lv: int = CardSystem.RARITY_LEVEL.get(c.rarity, 1)
@@ -676,7 +705,10 @@ func card_banner(c: Dictionary) -> void:
 	var v := UI.vbox(0)
 	v.add_child(UI.label(String(c.name).to_upper(), 26, Color.WHITE, "Black"))
 	var lv: int = CardSystem.RARITY_LEVEL.get(c.rarity, 1)
-	v.add_child(UI.label("%s  %s" % ["★".repeat(lv), CardSystem.RARITY_NAMES[c.rarity]], 18, rcol.lightened(0.25), "Bold"))
+	var rh := UI.hbox(6)
+	rh.add_child(StarRow.new().setup(lv, lv, rcol.lightened(0.2), 20.0))
+	rh.add_child(UI.label(CardSystem.RARITY_NAMES[c.rarity], 18, rcol.lightened(0.25), "Bold"))
+	v.add_child(rh)
 	h.add_child(v)
 	p.add_child(h)
 	add_child(p)
