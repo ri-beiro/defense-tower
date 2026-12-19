@@ -262,6 +262,25 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   40 corridas nas etapas em que é preciso vencer.
 - QA: `--qa-steer=t0,t1,dir` segura a direção na corrida de teste.
 
+### Revisão 23 — Etapa 3: visual das pistas e placas
+- Pesquisa: em WipEout a pista é o foco do jogador; textura com ranhuras e chevrons/placas bem cuidados reforçam
+  a velocidade, e o ambiente é dividido em trechos com ritmo e peças grandes que viram marca da pista.
+- **Deque** (`space_road.gdshader`): todas as linhas com borda suave por `fwidth` (sem serrilhado), emendas
+  chanfradas entre painéis, ranhuras finas no sentido da pista, setas suaves no centro das faixas, divisórias em
+  cápsula (pontas arredondadas) e pulsos de energia correndo nas bordas.
+- **Trilhos arredondados**: perfil com normais suaves no topo (`_loft(..., hard)`) e faixa de luz com pulsos
+  (`rail_glow.gdshader`).
+- **Placas de curva 3D** (`_corner_signs`, `sign_chevron.gdshader`): corpo arredondado com espessura sobre um poste
+  no trilho e face com três chevrons por SDF acendendo em sequência para o lado da curva. Substituem a seta em
+  textura de 128 px. Duas MultiMesh para todas as placas.
+- **Painéis de patrocinadores** (`holo_ad.gdshader`): cantos arredondados, moldura luminosa, brilho que varre o
+  painel e corpo com espessura + braço de suporte (`AdFrames`).
+- **Pilares de luz nas retas** (`_pylons`, `track_pylon.gdshader`): a cada 24 m nos dois trilhos, com uma onda de
+  luz correndo no sentido da corrida (ritmo de velocidade). Uma MultiMesh.
+- **Placas de turbo** (`boost_pad.gdshader`): base arredondada com moldura e quatro chevrons arredondados acendendo
+  para a frente, numa malha só (antes eram duas).
+- Ferramentas: `TrackBuilder.rounded_slab` e `TrackBuilder.cylinder` geram peças arredondadas com normais suaves.
+
 ## Testes
 
 `godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e
