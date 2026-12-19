@@ -26,7 +26,7 @@ func build() -> void:
 	add_child(pnl)
 	var v := UI.vbox(16)
 	pnl.add_child(v)
-	var mode_txt := {"league": "CORRIDA DE LIGA", "free": "CORRIDA LIVRE", "gp": "GRAND PRIX"}
+	var mode_txt := {"league": "CORRIDA DE LIGA", "free": "CORRIDA LIVRE", "gp": "COSMOS PRIX"}
 	v.add_child(UI.label(mode_txt.get(req.mode, "CORRIDA"), 24, UI.ORANGE, "Black"))
 	# carrossel
 	var clip := Control.new()

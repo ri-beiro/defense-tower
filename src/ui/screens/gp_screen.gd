@@ -1,5 +1,5 @@
 extends Screen
-## Grand Prix: 16 competidores, 4 rodadas, sem cartas. Participantes, classificação, rodadas,
+## Cosmos Prix: 16 competidores, 4 rodadas, sem cartas. Participantes, classificação, rodadas,
 ## resultados, próximo adversário e recompensas.
 
 
@@ -11,8 +11,8 @@ func build() -> void:
 		var pnl := UI.panel(UI.PANEL, 18, UI.LINE, 1, 24)
 		var vv := UI.vbox(12)
 		pnl.add_child(vv)
-		vv.add_child(UI.label("GRAND PRIX BLOQUEADO", 32, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
-		var l := UI.label("Conclua %d etapas da liga para disputar o Grand Prix (%d/%d)." % [int(c.unlock_stage), LeagueSystem.cleared_count(pr), int(c.unlock_stage)], 22, UI.METAL, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER)
+		vv.add_child(UI.label("COSMOS PRIX BLOQUEADO", 32, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
+		var l := UI.label("Conclua %d etapas da liga para disputar o Cosmos Prix (%d/%d)." % [int(c.unlock_stage), LeagueSystem.cleared_count(pr), int(c.unlock_stage)], 22, UI.METAL, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vv.add_child(l)
 		vv.add_child(UI.bar(float(LeagueSystem.cleared_count(pr)) / float(c.unlock_stage), UI.ORANGE, 12))
@@ -27,13 +27,13 @@ func build() -> void:
 		var pnl := UI.panel(UI.PANEL, 18, UI.ORANGE.darkened(0.3), 2, 22)
 		var vv := UI.vbox(12)
 		pnl.add_child(vv)
-		vv.add_child(UI.label("NOVO GRAND PRIX", 34, Color.WHITE, "Black"))
+		vv.add_child(UI.label("NOVO COSMOS PRIX", 34, Color.WHITE, "Black"))
 		vv.add_child(UI.label("%d pilotos · %d rodadas · %d voltas · sem cartas" % [int(c.field), int(c.rounds), int(c.laps)], 22, UI.ORANGE, "Bold"))
 		var l := UI.label("Só nave, piloto e pilotagem: largada, trocas de faixa e rastro decidem. A partir da 2ª rodada o grid é invertido pela classificação.", 20, UI.METAL, "SemiBold")
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vv.add_child(l)
 		vv.add_child(UI.label("Títulos: %d  ·  Melhor colocação: %s" % [int(gp.wins), ("%dº" % int(gp.best)) if int(gp.best) > 0 else "—"], 20, UI.GOLD, "Bold"))
-		var b := UI.button("INICIAR GRAND PRIX", "primary", 32)
+		var b := UI.button("INICIAR COSMOS PRIX", "primary", 32)
 		b.pressed.connect(func():
 			GrandPrix.start(pr, GameManager.now())
 			Save.save_now()
@@ -81,9 +81,9 @@ func build() -> void:
 	var go_b := UI.button("CORRER RODADA %d" % (rnd + 1), "primary", 32)
 	go_b.pressed.connect(func(): GameManager.start_gp_round())
 	hv.add_child(go_b)
-	var ab := UI.button("ABANDONAR GRAND PRIX", "ghost", 20, 60)
+	var ab := UI.button("ABANDONAR COSMOS PRIX", "ghost", 20, 60)
 	ab.pressed.connect(func():
-		confirm("Abandonar o Grand Prix? Os pontos desta temporada serão perdidos.", func():
+		confirm("Abandonar o Cosmos Prix? Os pontos desta temporada serão perdidos.", func():
 			pr.gp.active = false
 			Save.save_now()
 			refresh(), "ABANDONAR"))

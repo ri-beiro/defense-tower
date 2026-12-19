@@ -2,7 +2,7 @@ class_name Economy
 extends RefCounted
 ## Moedas offline: Créditos, Fragmentos de peças, Materiais de evolução e Tokens especiais.
 ## Sem compras reais, sem recursos infinitos e sem esperas longas: tudo vem de corridas,
-## missões, passe, conquistas e Grand Prix.
+## missões, passe, conquistas e Cosmos Prix.
 
 const CURRENCIES: Array[String] = ["credits", "fragments", "materials", "tokens"]
 const NAMES := {"credits": "Créditos", "fragments": "Fragmentos", "materials": "Materiais", "tokens": "Tokens"}
@@ -175,15 +175,33 @@ static func buy_crate(p: Dictionary, rng: RandomNumberGenerator = null) -> Dicti
 	return open_crate(p, rng)
 
 
+## Parte do custo de um sorteio paga em créditos por posição (1º = um sorteio inteiro).
+const CREDIT_SHARE: Array[float] = [1.0, 0.75, 0.6, 0.48, 0.38, 0.3, 0.24, 0.18]
+
+
+## Créditos da corrida: o vencedor recebe exatamente o custo de um sorteio de peça no
+## Hangar; cada posição abaixo recebe menos (campos de 16 usam a escala de 8 esticada).
+static func race_credits(draw_price: int, pos: int, field: int) -> int:
+	var i := clampi(pos - 1, 0, CREDIT_SHARE.size() - 1)
+	if field > CREDIT_SHARE.size():
+		i = clampi(int((pos - 1) * float(CREDIT_SHARE.size()) / field), 0, CREDIT_SHARE.size() - 1)
+	if i == 0:
+		return draw_price
+	return maxi(10, int(round(draw_price * CREDIT_SHARE[i] / 10.0)) * 10)
+
+
 ## Recompensa de uma corrida de liga/livre conforme posição.
-static func race_reward(stage: Dictionary, pos: int, field: int, free_race: bool) -> Dictionary:
+static func race_reward(stage: Dictionary, pos: int, field: int, free_race: bool, draw_price := 0) -> Dictionary:
 	var m: float = POS_MULT[clampi(pos - 1, 0, POS_MULT.size() - 1)]
 	if field > 8:
 		m = POS_MULT[clampi(int((pos - 1) * 8.0 / field), 0, 7)]
 	var r: Dictionary = stage.reward
 	var f := 0.6 if free_race else 1.0
+	var cr := int(round(float(r.credits) * m * f / 10.0)) * 10
+	if draw_price > 0:
+		cr = race_credits(draw_price, pos, field)
 	var out := {
-		"credits": int(round(float(r.credits) * m * f / 10.0)) * 10,
+		"credits": cr,
 		"fragments": maxi(1, int(round(float(r.fragments) * m * f))),
 		"xp": int(round(float(r.xp) * (0.5 + 0.5 * m))),
 	}

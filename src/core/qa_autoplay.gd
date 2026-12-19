@@ -76,6 +76,9 @@ func _process(delta: float) -> void:
 					if not parts.is_empty():
 						cur.set("selected", int(parts[0].uid))
 						cur.call("refresh")
+				elif m == "scroll_end":
+					for sc in cur.find_children("*", "ScrollContainer", true, false):
+						(sc as ScrollContainer).scroll_vertical = 100000
 				elif m == "tab1":
 					cur.set("tab", 1)
 					cur.call("refresh")

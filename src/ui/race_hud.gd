@@ -1038,7 +1038,7 @@ func _rewards_page(s: Dictionary) -> void:
 			v.add_child(UI.label("Próxima etapa liberada!", 24, UI.GREEN, "Bold"))
 	if not s.gp.is_empty():
 		var gp: Dictionary = s.gp
-		v.add_child(UI.label(("GRAND PRIX ENCERRADO — %dº no geral" % gp.rank) if gp.finished else ("Classificação geral: %dº" % gp.rank), 28, UI.GOLD, "Black"))
+		v.add_child(UI.label(("COSMOS PRIX ENCERRADO — %dº no geral" % gp.rank) if gp.finished else ("Classificação geral: %dº" % gp.rank), 28, UI.GOLD, "Black"))
 	v.add_child(UI.spacer(10))
 	v.add_child(UI.label("Recompensas", 34, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
 	var grid := GridContainer.new()

@@ -155,7 +155,7 @@ func _detail(v: VBoxContainer, id: String) -> void:
 			_saved("%s entrou para a equipe!" % d.name))
 		vv.add_child(rb)
 		if not ok:
-			vv.add_child(UI.label("Ganhe tokens em etapas finais de liga, Grand Prix, Racing Pass e conquistas.", 18, UI.MUTED, "SemiBold"))
+			vv.add_child(UI.label("Ganhe tokens em etapas finais de liga, Cosmos Prix, Racing Pass e conquistas.", 18, UI.MUTED, "SemiBold"))
 		v.add_child(pnl)
 		return
 	# maestria

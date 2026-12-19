@@ -1,6 +1,6 @@
 extends Screen
 ## Tela inicial: carro no grid de largada (showroom 3D), atalhos laterais redondos
-## (missões, Grand Prix, Racing Pass, circuitos), cartão da liga com progresso, botão
+## (missões, Cosmos Prix, Racing Pass, circuitos), cartão da liga com progresso, botão
 ## INICIAR CORRIDA e atalhos para garagem, pilotos e ligas.
 
 
@@ -17,11 +17,12 @@ func build() -> void:
 	var claim_p := PassSystem.claimable_count(pr)
 	_round(Vector2(0, 0), Vector2(18, 220), "target", "Missões", claim_m, func(): go("missions"))
 	var gp_open := LeagueSystem.gp_unlocked(pr)
-	_round(Vector2(0, 0), Vector2(18, 380), "cup" if gp_open else "lock", "Grand Prix", 0, func(): go("gp"), not gp_open)
+	_round(Vector2(0, 0), Vector2(18, 380), "cup" if gp_open else "lock", "Cosmos Prix", 0, func(): go("gp"), not gp_open)
 	var lv := PassSystem.levels()
 	var pass_ratio := 1.0 if int(pr.pass.level) >= lv.size() else float(pr.pass.xp) / float(lv[int(pr.pass.level)].xp)
 	_round(Vector2(1, 0), Vector2(-138, 220), "ticket", "Passe", claim_p, func(): go("pass"), false, pass_ratio)
 	_round(Vector2(1, 0), Vector2(-138, 380), "map", "Circuitos", 0, func(): go("circuits"))
+	_round(Vector2(0, 0), Vector2(18, 540), "shop", "Loja", ShopSystem.free_count(pr, GameManager.now()), func(): go("shop"))
 	# painel inferior
 	var panel := UI.vbox(14)
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)

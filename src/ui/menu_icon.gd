@@ -18,7 +18,7 @@ const GLASS := Color("7fe3ff")
 ## Peças da nave continuam vetoriais para receber a cor do nível.
 const IMG := {"wrench": "hammer_and_wrench", "helmet": "astronaut", "trophy": "trophy", "cup": "1st_place_medal",
 	"flag": "chequered_flag", "ticket": "ticket", "target": "bullseye", "map": "ringed_planet", "gear": "gear",
-	"lock": "locked", "check": "check_mark_button", "star": "star", "medal": "sports_medal"}
+	"lock": "locked", "check": "check_mark_button", "star": "star", "medal": "sports_medal", "shop": "shopping_bags"}
 static var _tex: Dictionary = {}
 
 var icon := "flag"

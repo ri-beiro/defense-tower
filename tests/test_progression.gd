@@ -89,6 +89,20 @@ func test_economy() -> void:
 	var r1 := Economy.race_reward(st, 1, 8, false)
 	var r8 := Economy.race_reward(st, 8, 8, false)
 	check(r1.credits > r8.credits and r1.has("materials") and not r8.has("materials"), "recompensa cai com a posição")
+	var dc := Economy.draw_cost(p)
+	var w1 := Economy.race_reward(st, 1, 8, false, dc)
+	var w2 := Economy.race_reward(st, 2, 8, false, dc)
+	var w3 := Economy.race_reward(st, 3, 8, false, dc)
+	check(int(w1.credits) == dc, "vencedor ganha exatamente um sorteio de peça")
+	check(int(w1.credits) > int(w2.credits) and int(w2.credits) > int(w3.credits), "2º e 3º ganham menos")
+	var prev := dc + 1
+	var ok := true
+	for pos in range(1, 9):
+		var c := Economy.race_credits(dc, pos, 8)
+		ok = ok and c < prev and c > 0
+		prev = c
+	check(ok, "créditos caem a cada posição")
+	check(Economy.race_credits(dc, 1, 16) == dc and Economy.race_credits(dc, 16, 16) < Economy.race_credits(dc, 8, 16), "Cosmos Prix: mesma escala esticada")
 	var lv0 := int(p.level)
 	Economy.add_xp(p, 5000)
 	check(int(p.level) > lv0, "XP sobe nível do jogador")
@@ -358,3 +372,29 @@ func test_migration_cars_to_ships() -> void:
 		check(part.cat in ShipStats.CATS, "categoria da peça migrada")
 	check(m.merge_history[0].cat == "reactor", "histórico de fusão migrado")
 	check(not m.equipped.has("motor"), "categoria antiga removida")
+
+
+func test_shop() -> void:
+	var p := _p()
+	var now := 1_800_000_000
+	p.missions.max_seen = now
+	p.currencies.credits = 100000
+	var dc := Economy.draw_cost(p)
+	var offers := ShopSystem.daily_offers(p, now)
+	check(offers.size() == 3 and offers[0].cost.is_empty(), "loja: 3 ofertas do dia, presente grátis")
+	var c0 := int(p.currencies.credits)
+	var g := ShopSystem.buy_offer(p, now, "gift")
+	check(not g.is_empty() and int(p.currencies.credits) > c0, "loja: presente diário concede moedas")
+	check(ShopSystem.buy_offer(p, now, "gift").is_empty(), "loja: presente só uma vez por dia")
+	check(ShopSystem.free_count(p, now) == 0, "loja: sem presente pendente depois de resgatar")
+	var n0: int = p.parts.size()
+	var r := ShopSystem.buy_offer(p, now, "part")
+	check(not r.is_empty() and p.parts.size() == n0 + 1, "loja: oferta de peça entrega a peça")
+	check(ShopSystem.pack_cost(p, "frag_s").credits < dc, "loja: menor pacote custa menos que um sorteio")
+	var f0 := int(p.currencies.fragments)
+	var c1 := int(p.currencies.credits)
+	var k := ShopSystem.buy_pack(p, "frag_m")
+	check(int(p.currencies.fragments) == f0 + int(k.fragments) and int(p.currencies.credits) == c1 - ShopSystem.price(p, 1.6), "loja: pacote debita créditos e entrega fragmentos")
+	p.currencies.credits = 0
+	check(ShopSystem.buy_pack(p, "tok_s").is_empty(), "loja: sem créditos, sem compra")
+	check(ShopSystem.free_count(p, now + 86400) == 1 and ShopSystem.buy_offer(p, now + 86400, "gift").size() > 0, "loja: novo dia renova o presente")

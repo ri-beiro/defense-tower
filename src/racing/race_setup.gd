@@ -1,6 +1,6 @@
 class_name RaceSetup
 extends RefCounted
-## Monta a lista de competidores (jogador + IA) para uma etapa de liga, corrida livre ou Grand Prix.
+## Monta a lista de competidores (jogador + IA) para uma etapa de liga, corrida livre ou Cosmos Prix.
 
 const RARITY_IDX := {"comum": 0, "incomum": 1, "raro": 2, "epico": 3, "lendario": 4, "mitico": 5}
 ## Deslocamento do nível dos rivais em relação ao "ai_level" da etapa. O nível recomendado da etapa

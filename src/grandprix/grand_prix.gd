@@ -1,6 +1,6 @@
 class_name GrandPrix
 extends RefCounted
-## Grand Prix: 16 competidores, sem cartas, 4 rodadas em circuitos diferentes, pontuação por
+## Cosmos Prix: 16 competidores, sem cartas, 4 rodadas em circuitos diferentes, pontuação por
 ## posição e classificação acumulada. O grid de rivais é fixo durante todo o evento.
 
 

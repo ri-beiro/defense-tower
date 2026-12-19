@@ -13,9 +13,10 @@ const SCREENS := {
 	"missions": preload("res://src/ui/screens/missions_screen.gd"),
 	"settings": preload("res://src/ui/screens/settings_screen.gd"),
 	"prerace": preload("res://src/ui/screens/prerace_screen.gd"),
+	"shop": preload("res://src/ui/screens/shop_screen.gd"),
 }
-const TITLES := {"garage": "HANGAR", "drivers": "PILOTOS", "leagues": "LIGAS", "circuits": "CIRCUITOS", "gp": "GRAND PRIX",
-	"pass": "RACING PASS", "missions": "MISSÕES", "settings": "CONFIGURAÇÕES"}
+const TITLES := {"garage": "HANGAR", "drivers": "PILOTOS", "leagues": "LIGAS", "circuits": "CIRCUITOS", "gp": "COSMOS PRIX",
+	"pass": "RACING PASS", "missions": "MISSÕES", "settings": "CONFIGURAÇÕES", "shop": "LOJA"}
 
 var car: ShipVisual
 var turntable: Node3D

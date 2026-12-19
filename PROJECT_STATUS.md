@@ -11,7 +11,7 @@ Atualizado: 2026-12-17 · Godot 4.8-stable · GDScript tipado · renderizador Mo
 | 2 | 8 competidores, IA, ultrapassagens, colisões, portões e cartas (revisadas: 6 tipos × 4 raridades) | ✅ concluída |
 | 3 | Garagem 3D, 5 categorias, merge até 13, 5 visuais por categoria | ✅ concluída |
 | 4 | 20 pilotos, maestria, condição, recrutamento | ✅ concluída |
-| 5 | 30 etapas / 7 ligas, 24 circuitos, Grand Prix 16 | ✅ concluída |
+| 5 | 30 etapas / 7 ligas, 24 circuitos, Cosmos Prix 16 | ✅ concluída |
 | 6 | Economia, Racing Pass, missões diárias, conquistas, save versionado | ✅ concluída |
 | 7 | Polimento visual/áudio, qualidade gráfica, vibração | 🟡 base pronta; arte/áudio provisórios listados abaixo |
 | 8 | APK Android + verificação | 🟡 CI configurado (`.github/workflows/android.yml`); validar instalação em aparelho real |
@@ -48,7 +48,7 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   colorida, etiquetas de nome sobre os rivais, câmera mais alta e afastada.
 - Controle: toque em qualquer lugar da metade esquerda/direita (ou deslize) troca de faixa; toques
   durante uma troca ficam guardados por 0,5 s; troca mais rápida (0,24–0,46 s, recarga 0,15 s).
-- Menu: nave parada no grid do setor da próxima etapa; atalhos redondos (Missões, Grand Prix, Passe
+- Menu: nave parada no grid do setor da próxima etapa; atalhos redondos (Missões, Cosmos Prix, Passe
   com anel de progresso, Circuitos); cartão da liga com emblema; botão "Iniciar corrida"; Garagem/Pilotos/Ligas.
 - Preparação da corrida: carrossel de circuitos ilustrados que para no circuito da corrida + lista dos
   competidores com potência.
@@ -197,6 +197,13 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   saídas de curva e impulsos... (revisão 16: removida a pedido) — depois da largada o painel mostra só o
   velocímetro, com rampa maior e escala em km/h; a barra de carga aparece apenas na contagem. "LARGADA!"
   some em menos de 1 s. Tela de abertura/carregamento usa a arte enviada pelo dono do projeto, com a barra mantida.
+
+- **Economia, Cosmos Prix e Loja (revisão 17)**: o vencedor de cada corrida recebe exatamente o custo de um sorteio de
+  peça no Hangar; 2º 75%, 3º 60%, 4º 48%, 5º 38%, 6º 30%, 7º 24%, 8º 18% (no Cosmos Prix, com 16 naves, a mesma escala
+  esticada). O Grand Prix passou a se chamar **Cosmos Prix**. Nova **Loja** (botão na tela inicial), só com moedas do
+  jogo — sem dinheiro real e sem anúncios: presente diário grátis, caixa de peça e peça do dia com 20% de desconto (uma
+  compra por dia), pacotes de Fragmentos, Materiais e Tokens pagos com créditos (preço proporcional ao custo do
+  sorteio) e atalho para recrutar pilotos (`ShopSystem`, `shop_screen.gd`).
 
 ## Testes
 

@@ -87,7 +87,7 @@ func start_gp_round() -> void:
 	var gp_player := player_setup()
 	gp_player.driver = pr.gp.get("driver", pr.active_driver)
 	race_request = {"mode": "gp", "circuit": cid, "laps": int(GrandPrix.cfg().laps), "cards": false, "attacks": false,
-		"label": "Grand Prix · Rodada %d/%d" % [int(pr.gp.round) + 1, int(GrandPrix.cfg().rounds)],
+		"label": "Cosmos Prix · Rodada %d/%d" % [int(pr.gp.round) + 1, int(GrandPrix.cfg().rounds)],
 		"setup": GrandPrix.race_cfg(pr, gp_player)}
 	return_screen = "gp"
 	_go_race()
@@ -161,7 +161,7 @@ func apply_result(sim: RaceSim) -> Dictionary:
 	match req.mode:
 		"league", "free":
 			var stage := DataDB.stage(int(req.stage))
-			reward = Economy.race_reward(stage, pos, field, req.mode == "free")
+			reward = Economy.race_reward(stage, pos, field, req.mode == "free", Economy.draw_cost(pr))
 			var part := Economy.podium_part(pr, pos, rng)
 			if not part.is_empty():
 				reward.part = part
@@ -176,7 +176,7 @@ func apply_result(sim: RaceSim) -> Dictionary:
 				res_list.append({"driver": r.driver_id, "pos": r.position, "player": r.is_player})
 			var g := GrandPrix.record_round(pr, res_list)
 			s.gp = g
-			reward = {"credits": 300 + 60 * maxi(0, 16 - pos) * 10 / 10, "xp": 60 + 8 * (16 - pos)}
+			reward = {"credits": Economy.race_credits(Economy.draw_cost(pr), pos, field), "xp": 60 + 8 * (16 - pos)}
 			if g.finished:
 				for k in g.reward:
 					reward[k] = int(reward.get(k, 0)) + int(g.reward[k])

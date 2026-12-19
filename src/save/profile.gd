@@ -26,7 +26,7 @@ static func create(now: int) -> Dictionary:
 		"stats": {"races": 0, "wins": 0, "podiums": 0, "overtakes": 0, "perfect_starts": 0, "cards_used": 0, "merges": 0,
 			"collisions": 0, "clean_races": 0, "distance_km": 0.0, "gp_wins": 0, "best_lap": {}},
 		"race_history": [],
-		"shop": {"day": "", "offers": []},
+		"shop": {"day": "", "offers": [], "bought": []},
 		"draw": {"level": 1, "count": 0},
 		"inv_slots": 20,
 		"tutorial_done": false,

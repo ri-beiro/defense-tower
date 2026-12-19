@@ -161,7 +161,7 @@ func _ach_desc(a: Dictionary) -> String:
 	if a.has("desc"):
 		return a.desc
 	var names := {"races": "corridas", "wins": "vitórias", "podiums": "pódios", "overtakes": "ultrapassagens", "perfect_starts": "largadas perfeitas",
-		"cards_used": "cartas usadas", "merges": "fusões", "clean_races": "corridas limpas", "gp_wins": "títulos de GP",
+		"cards_used": "cartas usadas", "merges": "fusões", "clean_races": "corridas limpas", "gp_wins": "títulos do Cosmos Prix",
 		"max_part_level": "nível máx. de peça", "drivers_owned": "pilotos", "max_mastery": "maestria máx.", "stage_cleared": "etapas"}
 	return "%d %s" % [int(a.target), String(names.get(a.stat, a.stat))]
 
