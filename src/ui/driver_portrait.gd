@@ -13,7 +13,11 @@ var nation := Color("c8102e")
 var rarity := Color("9aa3ad")
 var initials := ""
 var locked := false
+var alive := false            ## retrato em destaque: "respira" (zoom suave) e brilha
+var shine := false            ## brilho diagonal passando de tempos em tempos
 var art: Texture2D
+var _t := 0.0
+var _zoom := 1.04
 var _art_layer: Control
 var _overlay: Control
 
@@ -26,6 +30,7 @@ func setup(d: Dictionary, is_locked := false) -> DriverPortrait:
 	var parts := String(d.get("name", "?")).split(" ")
 	initials = (parts[0].substr(0, 1) + (parts[1].substr(0, 1) if parts.size() > 1 else "")).to_upper()
 	locked = is_locked
+	shine = not is_locked and String(d.get("rarity", "comum")) in ["epico", "lendario", "mitico"]
 	var path := art_path(String(d.get("id", "")))
 	art = load(path) if path != "" else null
 	_build_layers()
@@ -73,7 +78,29 @@ func _sync_mask() -> void:
 	m.set_shader_parameter("rect_size", _art_layer.size - Vector2(6, 6))
 	m.set_shader_parameter("radius", 13.0)
 	m.set_shader_parameter("dim", 0.75 if locked else 0.0)
+	m.set_shader_parameter("tint", rarity)
+	m.set_shader_parameter("shine", 1.0 if (shine or alive) and not locked else 0.0)
+	m.set_shader_parameter("phase", fposmod(float(hash(initials)) * 0.0001, 1.0))
 	_art_layer.queue_redraw()
+
+
+## Retrato em destaque: zoom lento de "respiração" (o personagem parece vivo) e brilho.
+func set_alive(on: bool) -> DriverPortrait:
+	alive = on
+	set_process(on)
+	_sync_mask()
+	return self
+
+
+func _ready() -> void:
+	set_process(alive)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	_zoom = 1.05 + 0.018 * sin(_t * 1.9)
+	if _art_layer:
+		_art_layer.queue_redraw()
 
 
 func _draw_art() -> void:
@@ -84,9 +111,10 @@ func _draw_art() -> void:
 	if dst.size.x <= 1.0 or dst.size.y <= 1.0:
 		return
 	var ts := art.get_size()
-	var sc := maxf(dst.size.x / ts.x, dst.size.y / ts.y) * 1.04
+	var sc := maxf(dst.size.x / ts.x, dst.size.y / ts.y) * _zoom
 	var src_size := dst.size / sc
-	var src := Rect2(Vector2((ts.x - src_size.x) * 0.5, (ts.y - src_size.y) * 0.35), src_size)
+	var bob := sin(_t * 1.9 - 0.6) * 0.006 * ts.y if alive else 0.0
+	var src := Rect2(Vector2((ts.x - src_size.x) * 0.5, (ts.y - src_size.y) * 0.35 + bob), src_size)
 	_art_layer.draw_texture_rect_region(art, dst, src)
 
 
@@ -127,10 +155,16 @@ func _draw_overlay() -> void:
 		var frame := UI.box(Color(0, 0, 0, 0), 16, rarity, 3, 0)
 		frame.draw_center = false
 		c.draw_style_box(frame, Rect2(Vector2.ZERO, s))
-	var f := UI.font("Black")
-	var fs := int(clampf(minf(s.x, s.y) * 0.14, 14.0, 34.0))
-	c.draw_string_outline(f, Vector2(9, fs + 6), initials, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.6))
-	c.draw_string(f, Vector2(9, fs + 6), initials, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		# brilho interno fino na cor da raridade (moldura com profundidade)
+		var inner := UI.box(Color(0, 0, 0, 0), 13, Color(rarity.lightened(0.35), 0.35), 1, 0)
+		inner.draw_center = false
+		c.draw_style_box(inner, Rect2(Vector2(3, 3), s - Vector2(6, 6)))
+	if art == null:
+		# iniciais só no capacete genérico (a ilustração já identifica o piloto)
+		var f := UI.font("Black")
+		var fs := int(clampf(minf(s.x, s.y) * 0.14, 14.0, 34.0))
+		c.draw_string_outline(f, Vector2(9, fs + 6), initials, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.6))
+		c.draw_string(f, Vector2(9, fs + 6), initials, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 	if locked:
 		if art == null:
 			c.draw_rect(Rect2(3, 3, s.x - 6, s.y - 6), Color(0, 0, 0, 0.45))

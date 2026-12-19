@@ -306,12 +306,10 @@ func _handle_events() -> void:
 			"missile_fire":
 				cfx.fire_missile(int(e.racer), int(e.target), float(e.eta))
 				if me:
-					Audio.play("attack", -4.0, 1.2)
 					if int(e.target) < 0:
 						hud.feed_event("Míssil sem alvo no alcance", UI.MUTED, "rocket")
 				elif int(e.target) == sim.player.idx:
 					hud.feed_event("%s lançou míssil em você!" % hud.racer_name(sim.racers[int(e.racer)]), Color("ff4d4d"), "warning", true)
-					Audio.play("error", -6.0)
 			"attack_hit":
 				var t: int = e.racer
 				cfx.missile_impact(t, false)
@@ -324,7 +322,6 @@ func _handle_events() -> void:
 						Input.vibrate_handheld(80)
 				elif int(e.by) == sim.player.idx:
 					hud.feed_event("Míssil acertou %s" % hud.racer_name(sim.racers[t]), UI.ORANGE, "rocket", true)
-					Audio.play("attack", -4.0)
 			"attack_blocked", "attack_immune", "attack_reflect", "shield_save":
 				cfx.missile_impact(int(e.racer), true)
 				if me:
@@ -348,13 +345,11 @@ func _handle_events() -> void:
 			"exit_boost":
 				cfx.exit_boost(int(e.racer))
 				if me:
-					Audio.play("turbo", -9.0, 1.3)
 					cam.kick(0.6)
 			"pass_boost":
 				cfx.pass_boost(int(e.racer))
 				if me:
 					hud.feed_event("Impulso de ultrapassagem!", Color("c77dff"), "overtake")
-					Audio.play("turbo", -4.0, 0.9)
 					cam.kick(1.3)
 			"synergy":
 				if me:

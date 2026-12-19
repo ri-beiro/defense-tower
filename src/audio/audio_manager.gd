@@ -3,7 +3,8 @@ extends Node
 ## independentes (barramentos Music e SFX) controlados pelas configurações.
 
 const SFX := ["turbo", "charge", "overheat", "lane", "overtake", "overtaken", "collision", "bump", "count", "go",
-	"gate", "card", "attack", "shield", "merge", "win", "lose", "click", "back", "reward", "error"]
+	"gate", "card", "attack", "shield", "merge", "win", "lose", "click", "back", "reward", "error",
+	"missile_launch", "explosion", "shield_up", "shield_break", "boost", "exit_burst", "lock_warn"]
 const LOOPS := ["engine_loop", "engine_idle", "charge", "music_menu", "music_race", "music_race2"]
 ## Faixas alternativas: music("music_race") sorteia entre music_race e music_race2.
 const VARIANTS := {"music_race": ["music_race", "music_race2"]}

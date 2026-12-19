@@ -37,6 +37,8 @@ var trails_enabled := false   ## rastros nas pontas das asas (corrida)
 var trails: Array[RibbonTrail] = []
 var _tips: Array[Node3D] = []
 var boost := 0.0             # 0..1: turbo ativo (chamas maiores e azuladas)
+var power_trail := 0.0       # 0..1: carta de reta ativa (rastros dourados, largos e intensos)
+var _trail_col := Color.WHITE
 var _mats: Dictionary = {}
 var _pmats: Dictionary = {}   # cat → {nome do material → material na cor do nível da peça}
 var _addons: Dictionary = {}  # cat → Node3D com os detalhes extras do nível
@@ -130,6 +132,7 @@ func enable_trails(col: Color) -> void:
 		tr.target = tip
 		tr.color = col
 		tr.width = 0.17
+		_trail_col = col
 		add_child(tr)
 		trails.append(tr)
 
@@ -440,9 +443,11 @@ func animate(speed: float, steer: float, accel: float, dt: float) -> void:
 	var boost_v := maxf(boost, clampf(eb * 1.5, 0.0, 1.0))
 	var pw := 0.35 + sp * 0.75 + boost_v * 0.8
 	if trails_enabled:
-		var ti := clampf((sp - 0.55) * 1.6, 0.0, 1.0) * 0.8 + boost_v * 0.5 + absf(steer) * 0.3
+		var ti := clampf((sp - 0.55) * 1.6, 0.0, 1.0) * 0.8 + boost_v * 0.5 + absf(steer) * 0.3 + power_trail
 		for t in trails:
 			t.intensity = lerpf(t.intensity, clampf(ti, 0.0, 1.0), minf(1.0, dt * 4.0))
+			t.color = _trail_col.lerp(Color(1.0, 0.72, 0.2), power_trail)
+			t.width = 0.17 * (1.0 + power_trail * 1.1)
 	for f in flames:
 		var r: float = f.get_meta("r")
 		var len := (0.5 + sp * 1.6 + boost_v * 1.8) * (0.9 + 0.1 * sin(_t * 47.0 + r * 30.0))

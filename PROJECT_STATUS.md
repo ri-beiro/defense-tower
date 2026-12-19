@@ -281,6 +281,26 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   para a frente, numa malha só (antes eram duas).
 - Ferramentas: `TrackBuilder.rounded_slab` e `TrackBuilder.cylinder` geram peças arredondadas com normais suaves.
 
+### Revisão 24 — Etapa 4: animações dos poderes, sons e pilotos
+- Pesquisa/princípios de efeitos de jogos de ação: camadas (antecipação → ação → impacto → dissipação),
+  clarão curto antes da bola de fogo, brasas com gravidade, cor própria por poder e som próprio por evento.
+- **Míssil**: clarão + anel ao sair, rastro de fita na cauda, mira vermelha (anel + três marcas arredondadas) presa
+  no alvo que gira, fecha e pisca mais rápido conforme o míssil chega; explosão em camadas (`_explosion`: clarão,
+  bola de fogo procedural `fireball.gdshader` que vira fumaça e se desfaz, brasas, onda de choque e faíscas).
+- **Escudo**: surge com mola e onda hexagonal (`shield_up`); ao perder a última carga estilhaça em placas
+  hexagonais que giram e somem (`shield_break`).
+- **Impulso**: imagens fantasmas da própria nave ficam para trás (`_afterimages`, `ghost.gdshader`), túnel de riscos
+  de luz em volta da nave (`speed_tunnel.gdshader`, só nas laterais/topo) e onda de choque.
+- **Reta**: os rastros de fita das asas ficam dourados, largos e intensos (`ShipVisual.power_trail`).
+- **Curva**: anéis com arcos tracejados girando (`gyro_ring.gdshader`). **Saída**: três pulsos de anel em sequência
+  atrás da nave + brasas.
+- **Sons novos** (CC0 Kenney, montados por `tools/audio/build_power_sfx.py`): `missile_launch`, `explosion`,
+  `shield_up`, `shield_break`, `boost`, `exit_burst`, `lock_warn` (alerta quando um míssil mira você). Rivais
+  próximos tocam mais baixo. `CardFX._sfx` usa o autoload em tempo de execução.
+- **Pilotos**: retratos sem as iniciais por cima da arte; degradê na cor da raridade na base; brilho diagonal nos
+  épicos/lendários/míticos; retrato em destaque "respira" (zoom/flutuação lenta); selo de raridade com estrelas;
+  barras de atributos enchem em cascata.
+
 ## Testes
 
 `godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e

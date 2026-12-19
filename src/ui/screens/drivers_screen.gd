@@ -91,7 +91,7 @@ func _detail(v: VBoxContainer, id: String) -> void:
 	var vv := UI.vbox(10)
 	pnl.add_child(vv)
 	var top := UI.hbox(16)
-	var por := DriverPortrait.new().setup(d, not st.owned)
+	var por := DriverPortrait.new().setup(d, not st.owned).set_alive(true)
 	por.custom_minimum_size = Vector2(190, 230)
 	top.add_child(por)
 	var info := UI.vbox(4)
@@ -105,17 +105,30 @@ func _detail(v: VBoxContainer, id: String) -> void:
 	nh.add_child(flag)
 	nh.add_child(UI.label(d.nation_name, 21, UI.METAL, "SemiBold"))
 	info.add_child(nh)
-	info.add_child(UI.label(DriverSystem.RARITY_NAMES[d.rarity].to_upper(), 22, col, "Black"))
+	# selo da raridade: pílula colorida com estrelas
+	var tiers := ["comum", "incomum", "raro", "epico", "lendario", "mitico"]
+	var stars := "★".repeat(tiers.find(String(d.rarity)) + 1)
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", UI.box(col.darkened(0.55), 12, col, 2, 4))
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var pl := UI.label("%s  %s" % [DriverSystem.RARITY_NAMES[d.rarity].to_upper(), stars], 18, col.lightened(0.35), "Black")
+	pl.add_theme_constant_override("outline_size", 0)
+	pill.add_child(pl)
+	info.add_child(pill)
 	var a := DriverSystem.attrs(id, int(st.mastery))
+	var bi := 0
 	for k in DriverSystem.ATTRS:
 		var h := UI.hbox(8)
 		var ln := UI.label(DriverSystem.ATTR_NAMES[k], 18, UI.MUTED, "SemiBold")
 		ln.custom_minimum_size = Vector2(118, 0)
 		h.add_child(ln)
-		var br := UI.bar(float(a[k]) / 99.0, col, 10)
+		var br := UI.bar(0.0, col.lightened(0.1), 10)
 		br.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		br.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(br)
+		# barras enchem em cascata ao abrir o piloto
+		br.create_tween().tween_property(br, "value", float(a[k]) / 99.0, 0.55).set_delay(0.08 * bi).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		bi += 1
 		h.add_child(UI.label(str(a[k]), 18, Color.WHITE, "Bold"))
 		info.add_child(h)
 	top.add_child(info)
