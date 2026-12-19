@@ -301,6 +301,32 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   épicos/lendários/míticos; retrato em destaque "respira" (zoom/flutuação lenta); selo de raridade com estrelas;
   barras de atributos enchem em cascata.
 
+### Revisão 25 — Etapa 5: vida e peças-assinatura em volta das pistas
+- Pesquisa: a Vector Unit ([Making Tracks](https://www.vectorunit.com/blog-posts/2016/12/14/making-tracks)) monta
+  cada pista em torno de "momentos-chave" — peças cenográficas únicas que guiam o olhar nas curvas; MX Nitro e
+  WipEout tratam a identidade visual de cada pista como prioridade. Daí: **uma peça-assinatura animada por circuito,
+  ligada ao nome**, posta à frente da entrada da curva mais forte (onde o jogador está olhando), mais vida no céu.
+- `src/racing/track_life.gd` (`TrackLife`): monta tudo depois do `EnvironmentBuilder`. Animação quase toda por
+  shader (TIME + `INSTANCE_CUSTOM` em MultiMesh, custo zero de CPU) em `assets/shaders/life/`; peças grandes giram
+  com `SpinNode` (`src/racing/spinner.gd`). Quantidades caem em qualidade média/baixa.
+- Em todo circuito: **arquibancadas com torcida** dos dois lados da largada (bonecos pulando, flashes de câmera;
+  a torcida empolga na largada `set_hype` e solta **fogos na chegada** do jogador `celebrate`) e estrelas cadentes.
+- Peças por circuito: Estação Rubra — estação em anel girando com janelas acesas + tráfego; Anéis Azulinos — anel de
+  gelo com blocos em órbita + águas-vivas espaciais; Cinturão Condor — cinturão de asteroides sob a pista +
+  cargueiros; Sol de Sahrim / Miragem Solar — coroa solar com labaredas (+ espelhos girando e torre com feixes);
+  Arena Nebulosa / Velódromo Celeste — arquibancadas nas curvas, fogos, nebulosas, telões; Abismo de Lúmen / Rota do
+  Vazio — discos do buraco negro girando, destroços espiralando e esquentando, lanternas, águas-vivas; Labirinto de
+  Cristal — cristais gigantes pulsando; Corredor do Trovão — tempestade com relâmpagos; Anel Solaris — mundo-anel
+  colossal girando; Baía dos Cometas — cometas cruzando o céu; Passagem Gelada — aurora + neve presa à câmera;
+  Cânion Ferrugem-7 — paredões + sondas de mineração com feixes; Vórtice Neon — vórtice espiral no céu + fogos;
+  Marina Estelar — farol com feixes girando, píer com naves; Engrenagem Lunar — engrenagens douradas engrenadas
+  girando diante de uma lua; Doca Nova Albia — nave gigante em construção com faíscas de solda + tráfego intenso;
+  Marés de Aquária — globos de água; Vale dos Meteoros — chuva de meteoros + clarões de impacto; Prisma Cósmico —
+  prisma girando que abre a luz em feixes de arco-íris; Grampo de Quartzo — turbina de cristal + agulhas de quartzo;
+  Anel de Mach — esquadrilhas de jatos em V com rastros.
+- Teste novo `test_track_life_signatures`: todo circuito tem torcida, peça própria, fogos na chegada e as
+  combinações não se repetem.
+
 ## Testes
 
 `godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e

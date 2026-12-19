@@ -7,6 +7,7 @@ var sim: RaceSim
 var track: TrackData
 var builder: TrackBuilder
 var envb: EnvironmentBuilder
+var life: TrackLife
 var cars: Array[ShipVisual] = []
 var prev_state: Array[Vector2] = []    # (dist, x) antes do último passo
 var cam: ChaseCamera
@@ -46,6 +47,8 @@ func _ready() -> void:
 	builder.build(track, self)
 	envb = EnvironmentBuilder.new()
 	envb.build(track, builder, self, quality)
+	life = TrackLife.new()
+	life.build(track, builder, envb, self, quality)
 	var racers := RaceSetup.build(req.setup)
 	sim = RaceSim.new()
 	sim.setup(track, racers, int(req.laps), int(req.setup.seed), bool(req.cards), bool(req.attacks))
@@ -68,6 +71,7 @@ func _ready() -> void:
 	cam.shake_enabled = bool(GameManager.p().settings.get("shake", true))
 	add_child(cam)
 	cam.make_current()
+	life.attach_camera(cam)
 	vfx = RaceVFX.new()
 	add_child(vfx)
 	vfx.make_speed_lines(cam)
@@ -250,6 +254,7 @@ func _handle_events() -> void:
 				Audio.play("count", -3.0, 1.0, 0.0)
 			"go":
 				Audio.play("go", -2.0, 1.0, 0.0)
+				life.set_hype(0.9)
 				engine.stream = Audio.streams["engine_loop"]
 				engine.play()
 				charge_snd.stop()
@@ -362,6 +367,7 @@ func _handle_events() -> void:
 					hud.feed_event("Volta %d de %d" % [int(e.lap), sim.laps], Color.WHITE, "flag")
 			"finish":
 				if me:
+					life.celebrate()
 					hud.message("BANDEIRADA!  P%d" % int(e.pos), UI.GOLD, 46, "flag")
 			"lane_denied":
 				if me and e.reason == "bloqueio":

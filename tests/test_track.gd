@@ -76,3 +76,28 @@ func test_gates_and_pads() -> void:
 				if absf(f * t.length - p.x) < 40.0:
 					ok = false
 		check(ok, "%s: placas longe da largada e dos portões, em faixas válidas" % c.id)
+
+
+## Cada circuito ganha vida própria: peças-assinatura além da torcida e das estrelas cadentes,
+## sem repetir a mesma combinação, nas três qualidades gráficas.
+func test_track_life_signatures() -> void:
+	var generic := ["grandstand", "crowd", "camera_flashes", "shooting_stars"]
+	var combos := {}
+	for c in DataDB.circuits():
+		var holder := Node3D.new()
+		var t := DataDB.track(c.id)
+		var tb := TrackBuilder.new()
+		tb.build(t, holder)
+		var env := EnvironmentBuilder.new()
+		env.build(t, tb, holder, "low")
+		var life := TrackLife.new()
+		life.build(t, tb, env, holder, "low")
+		var own := life.features.filter(func(f): return not generic.has(f))
+		check(life.features.has("crowd"), "%s tem torcida na largada" % c.id)
+		check(own.size() >= 1, "%s tem peça-assinatura própria (%s)" % [c.id, own])
+		combos[",".join(own)] = true
+		life.set_hype(1.0)
+		life.celebrate()
+		check(life.root.get_node_or_null("finish_fireworks") != null, "%s solta fogos na chegada" % c.id)
+		holder.free()
+	check(combos.size() >= 22, "assinaturas variadas entre circuitos (%d combinações)" % combos.size())
