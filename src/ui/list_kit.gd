@@ -91,7 +91,7 @@ static func reward_chips(r: Dictionary, size := 22, dim := false) -> HBoxContain
 	var h := UI.hbox(10)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col := UI.TEXT if not dim else UI.MUTED
-	for k in ["credits", "fragments", "materials", "tokens"]:
+	for k in ["diamonds", "credits", "fragments", "materials", "tokens"]:
 		if int(r.get(k, 0)) > 0:
 			var c := UI.hbox(4)
 			var ic := CurrencyIcon.new()

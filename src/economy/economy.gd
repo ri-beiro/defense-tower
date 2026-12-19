@@ -1,12 +1,12 @@
 class_name Economy
 extends RefCounted
-## Moedas offline: Créditos, Fragmentos de peças, Materiais de evolução e Tokens especiais.
-## Sem compras reais, sem recursos infinitos e sem esperas longas: tudo vem de corridas,
-## missões, passe, conquistas e Cosmos Prix.
+## Moedas: Créditos, Fragmentos de peças, Materiais de evolução, Tokens especiais e
+## Diamantes (premium). Créditos/Fragmentos/Materiais/Tokens vêm de corridas, missões, passe,
+## conquistas e Cosmos Prix. Diamantes só vêm de compra real ou anúncios (ver ShopSystem).
 
-const CURRENCIES: Array[String] = ["credits", "fragments", "materials", "tokens"]
-const NAMES := {"credits": "Créditos", "fragments": "Fragmentos", "materials": "Materiais", "tokens": "Tokens"}
-const COLORS := {"credits": Color("ffc83d"), "fragments": Color("4fc3f7"), "materials": Color("b388ff"), "tokens": Color("ff6d3a")}
+const CURRENCIES: Array[String] = ["credits", "fragments", "materials", "tokens", "diamonds"]
+const NAMES := {"credits": "Créditos", "fragments": "Fragmentos", "materials": "Materiais", "tokens": "Tokens", "diamonds": "Diamantes"}
+const COLORS := {"credits": Color("ffc83d"), "fragments": Color("4fc3f7"), "materials": Color("b388ff"), "tokens": Color("ff6d3a"), "diamonds": Color("5ee7ff")}
 const POS_MULT: Array[float] = [1.0, 0.8, 0.68, 0.58, 0.5, 0.44, 0.38, 0.33, 0.3, 0.28, 0.26, 0.24, 0.22, 0.21, 0.2, 0.2]
 const CRATE_COST := 25
 const COND_RECOVER_COST := 400

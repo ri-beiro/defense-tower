@@ -1,7 +1,10 @@
 extends Screen
-## Loja: tudo com moedas do jogo (sem dinheiro real e sem anúncios).
-## Ofertas do dia (presente grátis, caixa de peça, peça com desconto), pacotes de
-## Fragmentos/Materiais/Tokens pagos com créditos e atalho para recrutar pilotos.
+## Loja: tudo é pago com Diamantes. Diamantes vêm de pacotes com dinheiro real (Play Store,
+## autoload Billing) ou de anúncios (até ShopSystem.AD_DAILY_CAP por dia).
+## Seções: Diamantes (anúncio + pacotes), ofertas do dia, pacotes de Fragmentos/Materiais/
+## Tokens e atalho para recrutar pilotos.
+
+const AD_SECONDS := 5.0
 
 const SECTIONS := [
 	["fragments", "Fragmentos", "Abrem caixas de peça no Hangar"],
@@ -14,7 +17,13 @@ func build() -> void:
 	var pr := p()
 	var now := GameManager.now()
 	ShopSystem.refresh(pr, now)
+	if not Billing.changed.is_connected(_on_billing):
+		Billing.changed.connect(_on_billing)
+		Billing.purchased.connect(func(_n): refresh())
+		Billing.failed.connect(func(msg): toast(msg, "warn"))
 	var v := scroll_area(200, 20)
+	_diamond_section(v)
+	v.add_child(UI.spacer(4))
 	# ── ofertas do dia ──
 	var head := UI.hbox(10)
 	head.add_child(_title("Ofertas do dia"))
@@ -121,7 +130,7 @@ func _offer_tile(o: Dictionary, now: int) -> Control:
 		rc.alignment = BoxContainer.ALIGNMENT_CENTER
 		vv.add_child(rc)
 	elif o.kind == "part":
-		var off := UI.label("-20%", 18, UI.GREEN, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+		var off := UI.label("peça do dia", 17, UI.GREEN, "Black", HORIZONTAL_ALIGNMENT_CENTER)
 		vv.add_child(off)
 	else:
 		vv.add_child(UI.label("peça aleatória", 17, UI.METAL, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
@@ -228,6 +237,146 @@ func _recruit_card() -> Control:
 	b.pressed.connect(func(): go("drivers"))
 	vv.add_child(b)
 	return pnl
+
+
+func _no_diamonds() -> void:
+	toast("Diamantes insuficientes: veja os pacotes de diamantes no topo da loja.", "bad")
+	Audio.play("error")
+
+
+func _on_billing() -> void:
+	if is_inside_tree():
+		refresh()
+
+
+# ───────────── diamantes ─────────────
+
+func _diamond_section(v: VBoxContainer) -> void:
+	var pr := p()
+	var head := UI.hbox(10)
+	head.add_child(_title("Diamantes"))
+	head.add_child(UI.spacer())
+	head.add_child(UI.currency_chip("diamonds", int(pr.currencies.get("diamonds", 0)), 24))
+	v.add_child(head)
+	v.add_child(UI.label("Todos os itens da loja são comprados com diamantes", 18, UI.MUTED, "SemiBold"))
+	v.add_child(_ad_card())
+	for r in 2:
+		var row := UI.hbox(12)
+		for i in 3:
+			row.add_child(_diamond_tile(ShopSystem.DIAMOND_PACKS[r * 3 + i], r * 3 + i))
+		v.add_child(row)
+	if not Billing.has_plugin():
+		var note := UI.label("Pagamento pela Google Play: ativo na versão baixada da Play Store.", 17, UI.METAL, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(note)
+
+
+## Cartão do anúncio premiado: +2 diamantes por anúncio, até 10 por dia.
+func _ad_card() -> Control:
+	var pr := p()
+	var now := GameManager.now()
+	var left := ShopSystem.ad_left(pr, now)
+	var got := ShopSystem.AD_DAILY_CAP - left
+	var pnl := _tile(left > 0)
+	var h := UI.hbox(14)
+	pnl.add_child(h)
+	var tv := ListKit.img("television", 76, left <= 0)
+	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(tv)
+	var tx := UI.vbox(4)
+	tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tx.add_child(UI.label("Assista e ganhe", 24, Color.WHITE, "Black"))
+	var rw := UI.hbox(6)
+	var ic := CurrencyIcon.new()
+	ic.kind = "diamonds"
+	ic.custom_minimum_size = Vector2(28, 28)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rw.add_child(ic)
+	rw.add_child(UI.label("+%d por anúncio" % ShopSystem.AD_REWARD, 19, UI.TEXT, "Bold"))
+	tx.add_child(rw)
+	tx.add_child(ListKit.progress(got, ShopSystem.AD_DAILY_CAP, Economy.COLORS.diamonds, 12))
+	tx.add_child(UI.label("diamantes ganhos hoje", 16, UI.MUTED, "SemiBold"))
+	h.add_child(tx)
+	var b := UI.button("ASSISTIR" if left > 0 else "AMANHÃ", "green" if left > 0 else "disabled", 22, 64)
+	b.custom_minimum_size.x = 170
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(func():
+		if ShopSystem.ad_left(p(), GameManager.now()) <= 0:
+			toast("Limite de diamantes por anúncio atingido hoje.", "warn")
+			return
+		_play_ad())
+	h.add_child(b)
+	return pnl
+
+
+func _diamond_tile(k: Dictionary, i: int) -> Control:
+	var pnl := _tile(k.has("tag"))
+	var vv := UI.vbox(6)
+	pnl.add_child(vv)
+	var stack := Control.new()
+	stack.custom_minimum_size = Vector2(0, 86)
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var n := clampi(1 + i / 2, 1, 3)
+	var offs: Array = [[Vector2(0, 0)], [Vector2(-16, 6), Vector2(14, -4)], [Vector2(-22, 10), Vector2(20, 8), Vector2(0, -10)]][n - 1]
+	var isz := 58.0 + i * 3.0
+	for o: Vector2 in offs:
+		var ic := CurrencyIcon.new()
+		ic.kind = "diamonds"
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UI.place(ic, Vector2(0.5, 0.5), Vector2(-isz * 0.5, -isz * 0.5) + o, Vector2(isz, isz))
+		stack.add_child(ic)
+	if k.has("tag"):
+		var tag := UI.label(String(k.tag), 16, UI.INK, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+		var tp := PanelContainer.new()
+		tp.add_theme_stylebox_override("panel", UI.card(UI.GREEN, 10, Color(0, 0, 0, 0), 0, 0, 2.0))
+		tp.add_child(tag)
+		tp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UI.place(tp, Vector2(1, 0), Vector2(-62, -4), Vector2(60, 26))
+		stack.add_child(tp)
+	vv.add_child(stack)
+	vv.add_child(UI.label(UI.fmt_int(int(k.diamonds)), 30, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
+	var b := _price_button({}, Billing.price_text(String(k.id)), not Billing.busy())
+	b.pressed.connect(func():
+		if Billing.busy():
+			return
+		Billing.buy(String(k.id)))
+	vv.add_child(b)
+	return pnl
+
+
+## Anúncio premiado. Ainda sem rede de anúncios integrada (AdMob): mostra uma tela de
+## anúncio de teste com contagem e concede a recompensa ao final, respeitando o limite diário.
+func _play_ad() -> void:
+	var ov := ColorRect.new()
+	ov.color = Color(0.01, 0.02, 0.06, 0.96)
+	ov.top_level = true
+	ov.z_index = 100
+	ov.mouse_filter = Control.MOUSE_FILTER_STOP
+	ov.position = Vector2.ZERO
+	ov.size = get_viewport_rect().size
+	add_child(ov)
+	var box := UI.vbox(18)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ov.add_child(box)
+	var tv := ListKit.img("television", 160)
+	tv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(tv)
+	box.add_child(UI.label("ANÚNCIO", 44, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
+	box.add_child(UI.label("versão de teste · sem rede de anúncios", 18, UI.METAL, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
+	var cnt := UI.label("", 64, UI.YELLOW, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+	box.add_child(cnt)
+	var t := AD_SECONDS
+	while t > 0.0 and is_inside_tree() and is_instance_valid(cnt):
+		cnt.text = str(ceili(t))
+		await get_tree().create_timer(0.25).timeout
+		t -= 0.25
+	if not is_inside_tree() or not is_instance_valid(ov):
+		return
+	ov.queue_free()
+	var n := ShopSystem.claim_ad(p(), GameManager.now())
+	if n > 0:
+		_done("+%d diamantes!" % n)
 
 
 func _done(msg: String) -> void:

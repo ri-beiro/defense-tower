@@ -378,23 +378,49 @@ func test_shop() -> void:
 	var p := _p()
 	var now := 1_800_000_000
 	p.missions.max_seen = now
-	p.currencies.credits = 100000
-	var dc := Economy.draw_cost(p)
+	check(int(Profile.create(NOW).currencies.diamonds) == 0, "loja: todo jogador começa com 0 diamantes")
+	var old := Profile.create(NOW)
+	old.currencies.erase("diamonds")
+	old.shop.erase("ads")
+	old = Profile.migrate(old, NOW)
+	check(int(old.currencies.get("diamonds", -1)) == 0 and old.shop.has("granted"), "loja: save antigo ganha 0 diamantes na migração")
+	p.currencies.diamonds = 0
 	var offers := ShopSystem.daily_offers(p, now)
 	check(offers.size() == 3 and offers[0].cost.is_empty(), "loja: 3 ofertas do dia, presente grátis")
+	for o in offers.slice(1):
+		check(o.cost.keys() == ["diamonds"], "loja: oferta %s custa diamantes" % o.id)
+	for k in ShopSystem.PACKS:
+		check(ShopSystem.pack_cost(p, k.id).keys() == ["diamonds"], "loja: pacote %s custa diamantes" % k.id)
 	var c0 := int(p.currencies.credits)
 	var g := ShopSystem.buy_offer(p, now, "gift")
 	check(not g.is_empty() and int(p.currencies.credits) > c0, "loja: presente diário concede moedas")
 	check(ShopSystem.buy_offer(p, now, "gift").is_empty(), "loja: presente só uma vez por dia")
 	check(ShopSystem.free_count(p, now) == 0, "loja: sem presente pendente depois de resgatar")
+	p.currencies.credits = 10_000_000
+	check(ShopSystem.buy_offer(p, now, "part").is_empty() and ShopSystem.buy_pack(p, "frag_s").is_empty(), "loja: créditos não compram nada, só diamantes")
+	p.currencies.diamonds = 500
 	var n0: int = p.parts.size()
 	var r := ShopSystem.buy_offer(p, now, "part")
-	check(not r.is_empty() and p.parts.size() == n0 + 1, "loja: oferta de peça entrega a peça")
-	check(ShopSystem.pack_cost(p, "frag_s").credits < dc, "loja: menor pacote custa menos que um sorteio")
+	check(not r.is_empty() and p.parts.size() == n0 + 1 and int(p.currencies.diamonds) == 500 - ShopSystem.PART_PRICE, "loja: oferta de peça paga com diamantes")
 	var f0 := int(p.currencies.fragments)
-	var c1 := int(p.currencies.credits)
+	var d1 := int(p.currencies.diamonds)
 	var k := ShopSystem.buy_pack(p, "frag_m")
-	check(int(p.currencies.fragments) == f0 + int(k.fragments) and int(p.currencies.credits) == c1 - ShopSystem.price(p, 1.6), "loja: pacote debita créditos e entrega fragmentos")
-	p.currencies.credits = 0
-	check(ShopSystem.buy_pack(p, "tok_s").is_empty(), "loja: sem créditos, sem compra")
+	check(int(p.currencies.fragments) == f0 + int(k.fragments) and int(p.currencies.diamonds) == d1 - int(ShopSystem.pack("frag_m").price), "loja: pacote debita diamantes e entrega fragmentos")
+	p.currencies.diamonds = 0
+	check(ShopSystem.buy_pack(p, "tok_s").is_empty(), "loja: sem diamantes, sem compra")
 	check(ShopSystem.free_count(p, now + 86400) == 1 and ShopSystem.buy_offer(p, now + 86400, "gift").size() > 0, "loja: novo dia renova o presente")
+	# anúncios: no máximo 10 diamantes por dia
+	var q := _p()
+	q.missions.max_seen = now
+	q.currencies.diamonds = 0
+	var ad_total := 0
+	for i in 20:
+		ad_total += ShopSystem.claim_ad(q, now)
+	check(ad_total == ShopSystem.AD_DAILY_CAP and ShopSystem.AD_DAILY_CAP == 10 and int(q.currencies.diamonds) == 10, "loja: anúncios dão no máximo 10 diamantes por dia")
+	check(ShopSystem.ad_left(q, now) == 0 and ShopSystem.claim_ad(q, now) == 0, "loja: limite de anúncio atingido")
+	check(ShopSystem.claim_ad(q, now + 86400) == ShopSystem.AD_REWARD, "loja: limite de anúncio renova no dia seguinte")
+	# compra real: credita uma vez por token
+	q.currencies.diamonds = 0
+	check(ShopSystem.grant_purchase(q, "tok-1", ["diamonds_80"]) == 80 and int(q.currencies.diamonds) == 80, "loja: compra real credita o pacote")
+	check(ShopSystem.grant_purchase(q, "tok-1", ["diamonds_80"]) == 0 and int(q.currencies.diamonds) == 80, "loja: mesma compra não é creditada duas vezes")
+	check(ShopSystem.grant_purchase(q, "tok-2", ["produto_desconhecido"]) == 0, "loja: produto desconhecido não credita")

@@ -142,7 +142,7 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Pilotos**: 26 originais, 6 raridades (com Mítico), 4 atributos, habilidade, 2 cartas favoritas, maestria 1–10 (XP por corrida + materiais),
   condição (−6%/corrida, +15%/hora; penalidade pequena só abaixo de 50%).
 - **Economia**: créditos (sorteio de peças), fragmentos (caixas de peça), materiais (maestria e vagas do inventário), tokens (recrutar).
-  Recompensas por posição; sem compras com dinheiro real nem anúncios.
+  Recompensas por posição. Diamantes (premium, começam em 0): só por compra real na Play Store ou anúncios (máx. 10/dia).
 - **Save**: `user://apexrush_profile.save` + `.bak`; envelope com assinatura e SHA-256; escrita atômica (tmp → verificação → rename);
   carrega principal → backup → perfil novo; migração por versão; autosave 1,5 s após mudanças e ao pausar/fechar o app.
 
@@ -204,6 +204,17 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   jogo — sem dinheiro real e sem anúncios: presente diário grátis, caixa de peça e peça do dia com 20% de desconto (uma
   compra por dia), pacotes de Fragmentos, Materiais e Tokens pagos com créditos (preço proporcional ao custo do
   sorteio) e atalho para recrutar pilotos (`ShopSystem`, `shop_screen.gd`).
+- **Diamantes (revisão 18)**: nova moeda premium. Todos começam com **0** (saves antigos migram com 0). Na Loja tudo é
+  comprado com diamantes (caixa 25, peça do dia 40, pacotes de Fragmentos/Materiais/Tokens 10–130); o presente diário
+  continua grátis. Diamantes só entram por:
+  - **dinheiro real**: 6 pacotes (`diamonds_30` … `diamonds_2600`, R$ 1,99–99,90 de referência) pelo autoload `Billing`,
+    que usa o plugin oficial GodotGooglePlayBilling (credita uma vez por token de compra e consome; recupera compras
+    pendentes ao conectar). Sem o plugin no APK (build de teste atual) a compra mostra que só funciona na Play Store;
+  - **anúncios**: +2 por anúncio, no máximo **10 por dia**. Ainda sem rede de anúncios: a Loja mostra um anúncio de teste
+    de 5 s. Para valer de verdade falta integrar o AdMob.
+  Fragmentos ganharam ícone de peça de quebra-cabeça; o cristal agora é o diamante. Tocar nos diamantes da barra abre a Loja.
+  Para cobrar de verdade: conta de desenvolvedor Google Play, app publicado (teste interno) com nome de pacote próprio,
+  produtos consumíveis com os mesmos ids, keystore de release, build Gradle com o plugin em `addons/GodotGooglePlayBilling`.
 
 ## Testes
 

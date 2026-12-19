@@ -1,0 +1,168 @@
+extends Node
+## Autoload "Billing": compra de diamantes com dinheiro real pelo Google Play Billing.
+##
+## Usa o plugin oficial GodotGooglePlayBilling (singleton Java "GodotGooglePlayBilling").
+## Sem o plugin (editor, PC, APK de teste sem build Gradle) nada é cobrado: available()
+## fica falso e a loja mostra que as compras só funcionam na versão da Play Store.
+##
+## Fluxo: conectar → consultar produtos (preço local formatado) → purchase(id) →
+## on_purchase_updated → creditar diamantes (deduplicado pelo token) → consumir a compra
+## (consumível: pode ser comprada de novo). Compras não consumidas (app fechou no meio)
+## são recuperadas por queryPurchases ao conectar.
+
+signal changed  ## conexão ou preços mudaram (a loja redesenha)
+signal purchased(diamonds: int)
+signal failed(message: String)
+
+const SINGLETON := "GodotGooglePlayBilling"
+const OK := 0
+const USER_CANCELED := 1
+const PURCHASED := 1
+const PENDING := 2
+
+var _bp: Object = null
+var _connected := false
+var _queried := false
+var _prices := {}  ## product_id → preço formatado pela Play Store ("R$ 4,90")
+var _busy := false
+
+
+func _ready() -> void:
+	if not Engine.has_singleton(SINGLETON):
+		return
+	_bp = Engine.get_singleton(SINGLETON)
+	_bp.initPlugin()
+	_bp.connect("connected", _on_connected)
+	_bp.connect("disconnected", _on_disconnected)
+	_bp.connect("connect_error", _on_connect_error)
+	_bp.connect("query_product_details_response", _on_product_details)
+	_bp.connect("query_purchases_response", _on_query_purchases)
+	_bp.connect("on_purchase_updated", _on_purchase_updated)
+	_bp.connect("consume_purchase_response", _on_consumed)
+	_bp.startConnection()
+
+
+## O plugin existe neste APK (build da Play Store).
+func has_plugin() -> bool:
+	return _bp != null
+
+
+## Pronto para comprar: conectado e com os produtos consultados.
+func available() -> bool:
+	return _bp != null and _connected and _queried
+
+
+func busy() -> bool:
+	return _busy
+
+
+## Preço do pacote: o da Play Store quando disponível, senão o de referência.
+func price_text(id: String) -> String:
+	return String(_prices.get(id, ShopSystem.diamond_pack(id).get("brl", "")))
+
+
+func buy(id: String) -> void:
+	if _bp == null:
+		failed.emit("Compras com dinheiro real só funcionam na versão baixada da Play Store.")
+		return
+	if not available():
+		failed.emit("Conectando à Play Store… tente de novo em instantes.")
+		if not _connected:
+			_bp.startConnection()
+		return
+	var r: Dictionary = _bp.purchase(id, "", "", false)
+	var code := int(r.get("response_code", -1))
+	if code != OK:
+		if code == 7:  # compra anterior não consumida: recupera e credita
+			_bp.queryPurchases("inapp", false)
+		failed.emit(_error_text(code))
+		return
+	_busy = true
+	changed.emit()
+
+
+func _on_connected() -> void:
+	_connected = true
+	_bp.queryProductDetails(ShopSystem.diamond_ids(), "inapp")
+	_bp.queryPurchases("inapp", false)
+	changed.emit()
+
+
+func _on_disconnected() -> void:
+	_connected = false
+	_busy = false
+	changed.emit()
+
+
+func _on_connect_error(_code: int, _msg: String) -> void:
+	_connected = false
+	changed.emit()
+
+
+func _on_product_details(r: Dictionary) -> void:
+	if int(r.get("response_code", -1)) != OK:
+		return
+	for d in r.get("product_details", []):
+		if not d is Dictionary:
+			continue
+		var offers = d.get("one_time_purchase_offer_details_list")
+		if offers is Array and not offers.is_empty() and offers[0] is Dictionary:
+			_prices[String(d.get("product_id", ""))] = String(offers[0].get("formatted_price", ""))
+	_queried = true
+	changed.emit()
+
+
+func _on_query_purchases(r: Dictionary) -> void:
+	if int(r.get("response_code", -1)) == OK:
+		_handle_purchases(r.get("purchases", []))
+
+
+func _on_purchase_updated(r: Dictionary) -> void:
+	_busy = false
+	var code := int(r.get("response_code", -1))
+	if code == OK:
+		_handle_purchases(r.get("purchases", []))
+	elif code != USER_CANCELED:
+		failed.emit(_error_text(code))
+	changed.emit()
+
+
+## Credita (uma vez por token) e consome cada compra concluída.
+func _handle_purchases(purchases: Array) -> void:
+	var total := 0
+	for pu in purchases:
+		if not pu is Dictionary:
+			continue
+		var state := int(pu.get("purchase_state", 0))
+		var token := String(pu.get("purchase_token", ""))
+		if state == PENDING:
+			Events.toast.emit("Pagamento pendente: os diamantes chegam quando ele for aprovado.", "info")
+			continue
+		if state != PURCHASED or token == "":
+			continue
+		total += ShopSystem.grant_purchase(Save.profile, token, Array(pu.get("product_ids", [])))
+		_bp.consumePurchase(token)
+	if total > 0:
+		Save.save_now()
+		Events.currencies_changed.emit()
+		Audio.play("reward")
+		Events.toast.emit("+%s diamantes!" % UI.fmt_int(total), "good")
+		purchased.emit(total)
+
+
+func _on_consumed(_r: Dictionary) -> void:
+	pass  # crédito já foi feito antes de consumir; se falhar, queryPurchases tenta de novo
+
+
+func _error_text(code: int) -> String:
+	match code:
+		2, 12, -1, -3:
+			return "Sem conexão com a Play Store. Tente de novo."
+		3:
+			return "Pagamentos indisponíveis nesta conta ou aparelho."
+		4:
+			return "Pacote indisponível no momento."
+		7:
+			return "Compra anterior ainda sendo processada. Tente de novo."
+		_:
+			return "Não foi possível concluir a compra (código %d)." % code

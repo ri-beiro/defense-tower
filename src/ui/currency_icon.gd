@@ -6,7 +6,7 @@ extends Control
 var kind := "credits"
 
 
-const IMG := {"credits": "coin", "fragments": "gem_stone", "materials": "nut_and_bolt", "tokens": "glowing_star"}
+const IMG := {"credits": "coin", "fragments": "puzzle_piece", "materials": "nut_and_bolt", "tokens": "glowing_star", "diamonds": "gem_stone"}
 
 
 func _draw() -> void:
@@ -25,7 +25,7 @@ func _draw() -> void:
 			a.detail(a.circle(0, 1, 33), col, 0.18)
 			a.detail(a.star(0, 2, 22, 9.5), col.lightened(0.55), 0.06)
 			a.flush()
-		"fragments":
+		"fragments", "diamonds":
 			var gem := a.poly([0, -48, 37, -16, 30, 26, 0, 48, -30, 26, -37, -16])
 			a.solid(gem, col, false)
 			a.detail(a.poly([0, -48, 37, -16, 0, -4]), col.lightened(0.45), 0.0)
