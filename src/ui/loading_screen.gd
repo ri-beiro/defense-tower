@@ -60,26 +60,45 @@ func _init() -> void:
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(art)
+	# faixa escura no rodapé para a barra ficar legível sobre a arte
+	var g := Gradient.new()
+	g.set_color(0, Color(0.01, 0.02, 0.08, 0.0))
+	g.set_color(1, Color(0.01, 0.02, 0.08, 0.88))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 4
+	gt.height = 64
+	var shade := TextureRect.new()
+	shade.texture = gt
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	shade.offset_top = -300
+	shade.offset_bottom = 0
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(shade)
 	label = UI.label("CARREGANDO", 24, Color(1, 1, 1, 0.75), "Bold")
 	label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	label.offset_left = 70
 	label.offset_right = -70
-	label.offset_top = -190
-	label.offset_bottom = -150
+	label.offset_top = -132
+	label.offset_bottom = -92
 	_root.add_child(label)
 	pct = UI.label("0%", 24, Color.WHITE, "Bold", HORIZONTAL_ALIGNMENT_RIGHT)
 	pct.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	pct.offset_left = 70
 	pct.offset_right = -70
-	pct.offset_top = -190
-	pct.offset_bottom = -150
+	pct.offset_top = -132
+	pct.offset_bottom = -92
 	_root.add_child(pct)
-	bar = UI.bar(0.1, UI.YELLOW, 16, Color(1, 1, 1, 0.2))
+	bar = UI.bar(0.1, UI.YELLOW, 18, Color(1, 1, 1, 0.22))
 	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bar.offset_left = 70
 	bar.offset_right = -70
-	bar.offset_top = -140
-	bar.offset_bottom = -124
+	bar.offset_top = -84
+	bar.offset_bottom = -66
 	_root.add_child(bar)
 
 

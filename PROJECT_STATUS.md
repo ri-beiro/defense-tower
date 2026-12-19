@@ -191,6 +191,11 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   motor sem emenda). Cartas, efeitos ativos e mensagens da corrida usam ícones Fluent Emoji 3D. Ligas (uma divisão por
   vez com setas e medalha), Missões (abas Diárias/Conquistas) e Passe (cabeçalho com nível + abas
   Recompensas/Desafios) foram redesenhados com `ListKit`: menos texto, recompensas em ícones, um botão por linha.
+- **Painel de bordo e abertura (revisão 15)**: rodapé da corrida virou um painel horizontal (`RaceDash`) com
+  velocidade digital, rampa de 28 segmentos verde→vermelho e barra de TURBO em células. Na contagem a barra mostra a
+  carga da largada (colchetes na faixa verde, ponteiro, "SEGURE"/"SOLTE!"/"QUENTE!"); na corrida enche com placas,
+  saídas de curva e impulsos e esvazia até o fim, com borda laranja pulsante e brilho nas bordas da tela. "LARGADA!"
+  some em menos de 1 s. Tela de abertura/carregamento usa a arte enviada pelo dono do projeto, com a barra mantida.
 
 ## Testes
 

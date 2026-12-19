@@ -24,13 +24,13 @@ var pos_lbl: Label
 var field_lbl: Label
 var lap_lbl: Label
 var time_lbl: Label
-var speed_lbl: Label
-var speed_bar: SpeedBar
+var dash: RaceDash
+var boost_fx: TextureRect   ## brilho laranja nas bordas enquanto o turbo está ativo
 var effects_box: HBoxContainer
 var feed: VBoxContainer
 var count_lbl: Label
 var turbo_root: Control
-var turbo_bar: TurboBar
+var _boost_max := 0.0
 var hint_lbl: Label
 var lane_hint: Label
 var card_layer: Control
@@ -184,23 +184,33 @@ func set_circuit(name: String, col: Color) -> void:
 
 
 func _build_bottom() -> void:
-	speed_lbl = _shadow(UI.label("0", 96, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER), 4)
-	speed_lbl.add_theme_constant_override("outline_size", 8)
-	speed_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.09, 0.18, 0.85))
-	UI.place(speed_lbl, Vector2(0.5, 1), Vector2(-160, -196), Vector2(320, 110))
-	speed_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(speed_lbl)
-	var kmh := _shadow(UI.label("KM/H", 20, Color(0.85, 0.9, 1.0, 0.85), "Bold", HORIZONTAL_ALIGNMENT_CENTER))
-	UI.place(kmh, Vector2(0.5, 1), Vector2(-60, -94), Vector2(120, 26))
-	kmh.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(kmh)
-	speed_bar = SpeedBar.new()
-	UI.place(speed_bar, Vector2(0.5, 1), Vector2(-200, -58), Vector2(400, 14))
-	speed_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(speed_bar)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
+	g.colors = PackedColorArray([Color(1, 0.55, 0.1, 0.0), Color(1, 0.55, 0.1, 0.0), Color(1, 0.45, 0.05, 0.85)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.05, 1.05)
+	gt.width = 128
+	gt.height = 256
+	boost_fx = TextureRect.new()
+	boost_fx.texture = gt
+	boost_fx.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	boost_fx.stretch_mode = TextureRect.STRETCH_SCALE
+	boost_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	boost_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boost_fx.modulate.a = 0.0
+	add_child(boost_fx)
+	move_child(boost_fx, 0)
+	dash = RaceDash.new()
+	dash.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	dash.offset_top = -196
+	dash.offset_bottom = 0
+	add_child(dash)
 	effects_box = UI.hbox(8)
 	effects_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	UI.place(effects_box, Vector2(0.5, 1), Vector2(-320, -272), Vector2(640, 60))
+	UI.place(effects_box, Vector2(0.5, 1), Vector2(-320, -262), Vector2(640, 60))
 	effects_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(effects_box)
 	lane_hint = _shadow(UI.label("TOQUE À ESQUERDA OU À DIREITA\nPARA TROCAR DE FAIXA", 26, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
@@ -217,15 +227,11 @@ func _build_count() -> void:
 	count_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(count_lbl)
 	turbo_root = Control.new()
-	UI.place(turbo_root, Vector2(0.5, 1), Vector2(-280, -420), Vector2(560, 140))
+	UI.place(turbo_root, Vector2(0.5, 1), Vector2(-300, -330), Vector2(600, 120))
 	turbo_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(turbo_root)
-	turbo_bar = TurboBar.new()
-	turbo_bar.size = Vector2(560, 46)
-	turbo_root.add_child(turbo_bar)
 	hint_lbl = _shadow(UI.label("SEGURE A TELA PARA CARREGAR O TURBO\nSOLTE NA LARGADA DENTRO DA FAIXA VERDE", 22, UI.TEXT, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
-	hint_lbl.position = Vector2(0, 58)
-	hint_lbl.custom_minimum_size = Vector2(560, 60)
+	hint_lbl.custom_minimum_size = Vector2(600, 60)
 	turbo_root.add_child(hint_lbl)
 
 
@@ -326,9 +332,12 @@ func update_hud(s: RaceSim) -> void:
 	field_lbl.text = "/%d" % s.racers.size()
 	lap_lbl.text = "%d/%d" % [mini(p.lap, s.laps), s.laps]
 	time_lbl.text = _clock(s.race_time if not p.finished else p.finish_time)
-	speed_lbl.text = str(int(round(p.speed * 3.6)))
-	speed_bar.value = clampf(p.speed / maxf(1.0, p.v_top * 1.1), 0.0, 1.0)
-	speed_bar.queue_redraw()
+	dash.kmh = int(round(p.speed * 3.6))
+	dash.ratio = p.speed / maxf(1.0, p.v_top)
+	dash.countdown = s.phase == RaceSim.Phase.COUNTDOWN
+	_update_boost(p)
+	var want := 0.0 if dash.countdown or p.finished else dash.boost * (0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.012))
+	boost_fx.modulate.a = lerpf(boost_fx.modulate.a, want * 0.55, 0.15)
 	minimap.sim = s
 	minimap.queue_redraw()
 	_rows_t -= get_process_delta_time()
@@ -337,11 +346,41 @@ func update_hud(s: RaceSim) -> void:
 		_update_standings(s)
 	if s.phase == RaceSim.Phase.COUNTDOWN:
 		turbo_root.visible = true
-		turbo_bar.charge = p.charge
-		turbo_bar.window = s.launch_window(p)
-		turbo_bar.overheat = p.overheated
-		turbo_bar.queue_redraw()
+		dash.charge = p.charge
+		dash.window = s.launch_window(p)
+		dash.overheat = p.overheated
 	_update_effects(p)
+
+
+## Turbo ativo para o painel: maior efeito de velocidade máxima com prazo (placa, carta,
+## largada boa). A barra enche quando um turbo começa e esvazia até ele acabar.
+func _update_boost(p: Racer) -> void:
+	var best := 0.0
+	var label := "TURBO"
+	for e in p.effects:
+		var t := float(e.get("t", 0.0))
+		if t > 1.0e8 or float(e.get("top", 0.0)) <= 0.0 and float(e.get("accel", 0.0)) <= 0.0:
+			continue
+		if e.id == "launch":
+			continue   # a largada já tem o aviso próprio; a barra fica só para turbos da corrida
+		if e.get("debuff", false) or e.has("fx") or e.has("cond"):
+			continue
+		if t > best:
+			best = t
+			label = "PLACA" if e.id == "turbo_pad" else "TURBO"
+	if p.exit_t > 0.0 and p.has_exit_card() and p.exit_t > best:
+		best = p.exit_t
+		label = "SAÍDA"
+	if best <= 0.0:
+		_boost_max = 0.0
+		dash.boost = 0.0
+		return
+	if best > _boost_max + 0.05:
+		if _boost_max <= 0.0 or best > _boost_max + 0.3:
+			dash.kick()
+		_boost_max = best
+	dash.boost = clampf(best / maxf(0.01, _boost_max), 0.0, 1.0)
+	dash.boost_label = label
 
 
 static func _clock(t: float) -> String:
@@ -474,8 +513,9 @@ func go(q: float, perfect: bool, overheat: bool) -> void:
 	else:
 		message("Turbo %d%%" % int(round(q * 100)), UI.GOLD, 32, "bolt")
 	var tw := create_tween()
-	tw.tween_interval(0.8)
-	tw.tween_property(count_lbl, "modulate:a", 0.0, 0.4)
+	tw.tween_interval(0.55)
+	tw.tween_property(count_lbl, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(func(): count_lbl.text = "")
 
 
 func _punch(c: Control) -> void:
@@ -1106,36 +1146,3 @@ class Crown extends Control:
 
 # ───────────────────────── widgets desenhados ─────────────────────────
 
-class SpeedBar extends Control:
-	var value := 0.0
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		draw_style_box(UI.box(Color(0.06, 0.09, 0.18, 0.75), int(size.y * 0.5), Color(0, 0, 0, 0), 0, 0), r)
-		var w := size.x * value
-		if w < 2.0:
-			return
-		var n := 24
-		for i in n:
-			var x0 := size.x * float(i) / n
-			if x0 >= w:
-				break
-			var t := float(i) / (n - 1)
-			var c := Color("2ed47a").lerp(Color("ffd23a"), clampf(t * 2.0, 0, 1)) if t < 0.5 else Color("ffd23a").lerp(Color("ff4b2b"), (t - 0.5) * 2.0)
-			draw_rect(Rect2(x0, 2, minf(size.x / n + 0.5, w - x0), size.y - 4), c)
-
-
-class TurboBar extends Control:
-	var charge := 0.0
-	var window := Vector2(0.72, 0.9)
-	var overheat := false
-
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(Vector2(size.x * window.x, 0), Vector2(size.x * (window.y - window.x), size.y)), Color(0.18, 0.83, 0.48, 0.45))
-		draw_rect(Rect2(Vector2(size.x * 0.97, 0), Vector2(size.x * 0.03, size.y)), Color(1, 0.2, 0.2, 0.55))
-		var col := Color("ff3b3b") if overheat else (UI.GREEN if charge >= window.x and charge <= window.y else UI.ORANGE)
-		draw_rect(Rect2(Vector2(4, 6), Vector2(maxf(0.0, (size.x - 8) * charge), size.y - 12)), col)
-		draw_rect(r, Color(1, 1, 1, 0.5), false, 2.0)
-		var lbl := "SUPERAQUECIDO!" if overheat else "TURBO"
-		draw_string(UI.font("Black"), Vector2(14, size.y * 0.72), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
