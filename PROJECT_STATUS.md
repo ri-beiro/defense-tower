@@ -194,7 +194,8 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Painel de bordo e abertura (revisão 15)**: rodapé da corrida virou um painel horizontal (`RaceDash`) com
   velocidade digital, rampa de 28 segmentos verde→vermelho e barra de TURBO em células. Na contagem a barra mostra a
   carga da largada (colchetes na faixa verde, ponteiro, "SEGURE"/"SOLTE!"/"QUENTE!"); na corrida enche com placas,
-  saídas de curva e impulsos e esvazia até o fim, com borda laranja pulsante e brilho nas bordas da tela. "LARGADA!"
+  saídas de curva e impulsos... (revisão 16: removida a pedido) — depois da largada o painel mostra só o
+  velocímetro, com rampa maior e escala em km/h; a barra de carga aparece apenas na contagem. "LARGADA!"
   some em menos de 1 s. Tela de abertura/carregamento usa a arte enviada pelo dono do projeto, com a barra mantida.
 
 ## Testes

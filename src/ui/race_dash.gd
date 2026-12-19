@@ -2,8 +2,8 @@ class_name RaceDash
 extends Control
 ## Painel de bordo horizontal (rodapé da corrida), no espírito dos painéis de corrida
 ## retrô: velocidade digital grande à esquerda, rampa de segmentos de velocidade e a
-## barra de TURBO logo abaixo. Na contagem a barra de turbo mostra a carga da largada
-## (faixa verde = soltar); na corrida mostra o turbo ativo (placas, cartas, largada).
+## barra de carga da largada só durante a contagem (faixa verde = soltar). Depois da
+## largada o painel mostra apenas o velocímetro (rampa maior com escala).
 ## Tudo desenhado em _draw (um nó só, barato no celular).
 
 const SEGS := 28
@@ -12,6 +12,7 @@ const NEON := Color("35e0ff")
 const HOT := Color("ff8a1f")
 
 var kmh := 0
+var max_kmh := 200.0          ## velocidade que acende a rampa inteira (escala)
 var ratio := 0.0              ## velocidade / velocidade máxima (0..1.1)
 var countdown := false
 var charge := 0.0
@@ -77,12 +78,15 @@ func _draw() -> void:
 	var x0 := split + 22.0
 	var x1 := w - 24.0
 	var seg_w := (x1 - x0) / SEGS
-	var bottom := top + 76.0
+	var big_ramp := not countdown
+	var bottom := top + (118.0 if big_ramp else 76.0)
+	var h_min := 18.0 if big_ramp else 12.0
+	var h_max := 72.0 if big_ramp else 40.0
 	var lit := int(round(clampf(_shown_ratio / 1.1, 0.0, 1.0) * SEGS))
 	draw_string(fb, Vector2(x0, top + 26), "VELOCIDADE", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.7, 0.85, 1.0, 0.6))
 	for i in SEGS:
 		var t := float(i) / (SEGS - 1)
-		var sh := lerpf(12.0, 40.0, pow(t, 0.8))
+		var sh := lerpf(h_min, h_max, pow(t, 0.8))
 		var sx := x0 + i * seg_w
 		var skew := 5.0
 		var quad := PackedVector2Array([Vector2(sx + skew, bottom - sh), Vector2(sx + seg_w - 3 + skew, bottom - sh),
@@ -95,10 +99,19 @@ func _draw() -> void:
 			draw_line(quad[0], quad[1], col.lightened(0.5), 2.0, true)
 		else:
 			draw_colored_polygon(quad, Color(col.r, col.g, col.b, 0.13))
-	# marca da velocidade máxima (100%)
-	var mx := x0 + (x1 - x0) / 1.1
-	draw_line(Vector2(mx + 2, bottom + 4), Vector2(mx + 2, bottom - 46), Color(1, 1, 1, 0.35), 2.0)
-	# ── barra de turbo ──
+	if big_ramp:
+		# escala em km/h sob a rampa
+		var step := 50.0
+		var v := 0.0
+		while v <= max_kmh + 0.1:
+			var tx := x0 + (x1 - x0) * v / max_kmh
+			draw_line(Vector2(tx, bottom + 4), Vector2(tx, bottom + 10), Color(1, 1, 1, 0.4), 2.0)
+			var lbl := str(int(v))
+			var lw := fb.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			draw_string(fb, Vector2(clampf(tx - lw * 0.5, x0, x1 - lw), bottom + 28), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.7, 0.85, 1.0, 0.6))
+			v += step
+		return
+	# ── carga da largada (só na contagem) ──
 	var ty := top + 96.0
 	var th := 30.0
 	_draw_turbo(Rect2(x0, ty, x1 - x0, th), f)

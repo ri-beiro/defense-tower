@@ -334,6 +334,7 @@ func update_hud(s: RaceSim) -> void:
 	time_lbl.text = _clock(s.race_time if not p.finished else p.finish_time)
 	dash.kmh = int(round(p.speed * 3.6))
 	dash.ratio = p.speed / maxf(1.0, p.v_top)
+	dash.max_kmh = maxf(100.0, p.v_top * 3.6 * 1.1)
 	dash.countdown = s.phase == RaceSim.Phase.COUNTDOWN
 	_update_boost(p)
 	var want := 0.0 if dash.countdown or p.finished else dash.boost * (0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.012))
