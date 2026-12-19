@@ -23,8 +23,8 @@ static func mastery_xp_needed(m: int) -> int:
 	return 120 + 90 * (m - 1)
 
 
-## Materiais exigidos para concluir a subida de maestria (além do XP).
-static func mastery_materials(m: int) -> int:
+## Diamantes exigidos para concluir a subida de maestria (além do XP).
+static func mastery_cost(m: int) -> int:
 	return 2 + m * 2
 
 
@@ -104,12 +104,12 @@ static func on_race(st: Dictionary, position: int, field: int, now: int, stage_l
 	return {"mastery_xp": xp, "mastery_before": before}
 
 
-static func can_level_mastery(st: Dictionary, materials: int) -> bool:
+static func can_level_mastery(st: Dictionary, diamonds: int) -> bool:
 	var m := int(st.mastery)
-	return m < MAX_MASTERY and int(st.mastery_xp) >= mastery_xp_needed(m) and materials >= mastery_materials(m)
+	return m < MAX_MASTERY and int(st.mastery_xp) >= mastery_xp_needed(m) and diamonds >= mastery_cost(m)
 
 
-## Sobe a maestria (consome materiais). Retorna "" em caso de sucesso ou o motivo da falha.
+## Sobe a maestria (consome diamantes). Retorna "" em caso de sucesso ou o motivo da falha.
 static func level_mastery(p: Dictionary, driver_id: String) -> String:
 	var st: Dictionary = p.drivers.get(driver_id, {})
 	if st.is_empty() or not st.owned:
@@ -119,16 +119,16 @@ static func level_mastery(p: Dictionary, driver_id: String) -> String:
 		return "Maestria máxima."
 	if int(st.mastery_xp) < mastery_xp_needed(m):
 		return "XP de maestria insuficiente (corra com este piloto)."
-	var cost := mastery_materials(m)
-	if int(p.currencies.materials) < cost:
-		return "Materiais insuficientes (%d)." % cost
-	p.currencies.materials = int(p.currencies.materials) - cost
+	var cost := mastery_cost(m)
+	if int(p.currencies.diamonds) < cost:
+		return "Diamantes insuficientes (%d)." % cost
+	p.currencies.diamonds = int(p.currencies.diamonds) - cost
 	st.mastery = m + 1
 	st.mastery_xp = 0
 	return ""
 
 
-## Recruta um piloto pagando tokens especiais.
+## Recruta um piloto juntando Peças de piloto ("tokens" no save).
 static func recruit(p: Dictionary, driver_id: String) -> String:
 	var st: Dictionary = p.drivers.get(driver_id, {})
 	if st.is_empty():
@@ -140,13 +140,13 @@ static func recruit(p: Dictionary, driver_id: String) -> String:
 	if req > 0 and MissionSystem.stat_value(p, "stage_cleared") < req:
 		return "Conclua %d etapas da liga para liberar." % req
 	if int(p.currencies.tokens) < cost:
-		return "Tokens insuficientes (%d)." % cost
+		return "Peças de piloto insuficientes (%d)." % cost
 	p.currencies.tokens = int(p.currencies.tokens) - cost
 	st.owned = true
 	return ""
 
 
-## Recupera a condição física imediatamente pagando créditos.
+## Recupera a condição física imediatamente pagando moedas.
 static func recover(p: Dictionary, driver_id: String, now: int, cost: int) -> String:
 	var st: Dictionary = p.drivers.get(driver_id, {})
 	if st.is_empty() or not st.owned:
@@ -155,7 +155,7 @@ static func recover(p: Dictionary, driver_id: String, now: int, cost: int) -> St
 	if float(st.condition) >= COND_MAX - 0.5:
 		return "Condição já está cheia."
 	if int(p.currencies.credits) < cost:
-		return "Créditos insuficientes."
+		return "Moedas insuficientes."
 	p.currencies.credits = int(p.currencies.credits) - cost
 	st.condition = COND_MAX
 	st.cond_ts = now

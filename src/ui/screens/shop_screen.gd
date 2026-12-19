@@ -1,15 +1,13 @@
 extends Screen
 ## Loja: tudo é pago com Diamantes. Diamantes vêm de pacotes com dinheiro real (Play Store,
 ## autoload Billing) ou de anúncios (até ShopSystem.AD_DAILY_CAP por dia).
-## Seções: Diamantes (anúncio + pacotes), ofertas do dia, pacotes de Fragmentos/Materiais/
-## Tokens e atalho para recrutar pilotos.
+## Seções: Diamantes (anúncio + pacotes), ofertas do dia, pacotes de Peças de piloto e
+## atalho para recrutar pilotos.
 
 const AD_SECONDS := 5.0
 
 const SECTIONS := [
-	["fragments", "Fragmentos", "Abrem caixas de peça no Hangar"],
-	["materials", "Materiais", "Ampliam o inventário e evoluem pilotos"],
-	["tokens", "Tokens", "Recrutam novos pilotos"],
+	["tokens", "Peças de piloto", "Junte peças para recrutar novos pilotos"],
 ]
 
 
@@ -153,7 +151,7 @@ func _offer_tile(o: Dictionary, now: int) -> Control:
 			return
 		var r := ShopSystem.buy_offer(pr, now, o.id)
 		if r.is_empty():
-			toast("Créditos insuficientes.", "bad")
+			toast("Diamantes insuficientes.", "bad")
 			Audio.play("error")
 			return
 		var msg := "Presente resgatado!" if o.kind == "gift" else "Comprado: %s" % o.title
@@ -189,7 +187,7 @@ func _pack_tile(k: Dictionary, cur: String, size_i: int) -> Control:
 	b.pressed.connect(func():
 		var r := ShopSystem.buy_pack(pr, k.id)
 		if r.is_empty():
-			toast("Créditos insuficientes.", "bad")
+			toast("Diamantes insuficientes.", "bad")
 			Audio.play("error")
 			return
 		_done("+%s %s" % [UI.fmt_int(int(k.give[cur])), Economy.NAMES[cur]]))
@@ -210,7 +208,7 @@ func _recruit_card() -> Control:
 	var tv := UI.vbox(2)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_child(UI.label("Recrute novos pilotos", 24, Color.WHITE, "Black"))
-	tv.add_child(UI.label("%d pilotos esperando por você · pagos com tokens" % locked.size(), 18, UI.MUTED, "SemiBold"))
+	tv.add_child(UI.label("%d pilotos esperando por você · pagos com peças de piloto" % locked.size(), 18, UI.MUTED, "SemiBold"))
 	top.add_child(tv)
 	top.add_child(UI.currency_chip("tokens", int(pr.currencies.tokens), 24))
 	vv.add_child(top)

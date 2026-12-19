@@ -254,7 +254,7 @@ static func pop(c: Control, scale_from := 0.85) -> void:
 
 static func reward_text(r: Dictionary) -> String:
 	var parts: Array[String] = []
-	for k in ["credits", "fragments", "materials", "tokens"]:
+	for k in ["credits", "tokens", "diamonds"]:
 		if int(r.get(k, 0)) > 0:
 			parts.append("+%s %s" % [fmt_int(int(r[k])), Economy.NAMES[k]])
 	if int(r.get("xp", 0)) > 0:

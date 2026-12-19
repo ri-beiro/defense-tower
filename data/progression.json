@@ -7,7 +7,7 @@
     "level": 1,
     "xp": 250,
     "reward": {
-     "fragments": 6
+     "credits": 90
     }
    },
    {
@@ -21,8 +21,7 @@
     "level": 3,
     "xp": 250,
     "reward": {
-     "materials": 4,
-     "fragments": 8
+     "credits": 280
     }
    },
    {
@@ -44,15 +43,14 @@
     "level": 6,
     "xp": 250,
     "reward": {
-     "materials": 4,
-     "fragments": 8
+     "credits": 280
     }
    },
    {
     "level": 7,
     "xp": 250,
     "reward": {
-     "fragments": 8
+     "credits": 120
     }
    },
    {
@@ -66,8 +64,7 @@
     "level": 9,
     "xp": 250,
     "reward": {
-     "materials": 4,
-     "fragments": 8
+     "credits": 280
     }
    },
    {
@@ -75,29 +72,28 @@
     "xp": 250,
     "reward": {
      "tokens": 4,
-     "materials": 10
+     "credits": 400
     }
    },
    {
     "level": 11,
     "xp": 250,
     "reward": {
-     "fragments": 9
+     "credits": 140
     }
    },
    {
     "level": 12,
     "xp": 250,
     "reward": {
-     "materials": 4,
-     "fragments": 8
+     "credits": 280
     }
    },
    {
     "level": 13,
     "xp": 250,
     "reward": {
-     "fragments": 10
+     "credits": 150
     }
    },
    {
@@ -126,22 +122,21 @@
     "level": 17,
     "xp": 250,
     "reward": {
-     "fragments": 11
+     "credits": 160
     }
    },
    {
     "level": 18,
     "xp": 250,
     "reward": {
-     "materials": 4,
-     "fragments": 8
+     "credits": 280
     }
    },
    {
     "level": 19,
     "xp": 250,
     "reward": {
-     "fragments": 12
+     "credits": 180
     }
    },
    {
@@ -149,15 +144,14 @@
     "xp": 250,
     "reward": {
      "tokens": 4,
-     "materials": 10
+     "credits": 400
     }
    },
    {
     "level": 21,
     "xp": 250,
     "reward": {
-     "materials": 4,
-     "fragments": 8
+     "credits": 280
     }
    },
    {
@@ -171,15 +165,14 @@
     "level": 23,
     "xp": 250,
     "reward": {
-     "fragments": 13
+     "credits": 200
     }
    },
    {
     "level": 24,
     "xp": 250,
     "reward": {
-     "materials": 4,
-     "fragments": 8
+     "credits": 280
     }
    },
    {
@@ -201,8 +194,7 @@
     "level": 27,
     "xp": 250,
     "reward": {
-     "materials": 4,
-     "fragments": 8
+     "credits": 280
     }
    },
    {
@@ -216,7 +208,7 @@
     "level": 29,
     "xp": 250,
     "reward": {
-     "fragments": 15
+     "credits": 220
     }
    },
    {
@@ -224,7 +216,7 @@
     "xp": 250,
     "reward": {
      "tokens": 4,
-     "materials": 10
+     "credits": 400
     }
    }
   ],
@@ -299,7 +291,7 @@
     ],
     "desc": "Faça {n} ultrapassagens",
     "reward": {
-     "fragments": 6
+     "credits": 90
     }
    },
    {
@@ -312,7 +304,7 @@
     ],
     "desc": "Consiga {n} largada(s) perfeita(s)",
     "reward": {
-     "materials": 3
+     "credits": 120
     }
    },
    {
@@ -338,7 +330,7 @@
     ],
     "desc": "Use {n} cartas nos portões",
     "reward": {
-     "fragments": 5
+     "credits": 80
     }
    },
    {
@@ -351,7 +343,7 @@
     ],
     "desc": "Faça {n} fusão(ões) de peças",
     "reward": {
-     "materials": 2
+     "credits": 80
     }
    },
    {
@@ -441,7 +433,7 @@
    "stat": "overtakes",
    "target": 100,
    "reward": {
-    "fragments": 20
+    "credits": 300
    }
   },
   {
@@ -459,7 +451,7 @@
    "stat": "perfect_starts",
    "target": 10,
    "reward": {
-    "materials": 8
+    "credits": 320
    }
   },
   {
@@ -504,7 +496,7 @@
    "stat": "max_part_level",
    "target": 7,
    "reward": {
-    "materials": 10
+    "credits": 400
    }
   },
   {
@@ -513,7 +505,7 @@
    "stat": "cards_used",
    "target": 100,
    "reward": {
-    "fragments": 25
+    "credits": 380
    }
   },
   {
@@ -585,7 +577,7 @@
    "stat": "clean_races",
    "target": 20,
    "reward": {
-    "materials": 10
+    "credits": 400
    }
   }
  ]

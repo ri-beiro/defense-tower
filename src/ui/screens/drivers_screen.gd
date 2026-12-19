@@ -64,7 +64,7 @@ func _tile(d: Dictionary) -> Control:
 	var n := UI.label(String(d.name).split(" ")[0], 20, Color.WHITE, "Bold", HORIZONTAL_ALIGNMENT_CENTER)
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(n)
-	var sub := "M%d" % int(st.mastery) if st.owned else "%d tokens" % int(d.cost_tokens)
+	var sub := "M%d" % int(st.mastery) if st.owned else ("Grátis" if int(d.cost_tokens) == 0 else "%d peças" % int(d.cost_tokens))
 	var req := int(d.get("unlock_stage", 0))
 	if not st.owned and req > 0 and MissionSystem.stat_value(pr, "stage_cleared") < req:
 		sub = "%d etapas" % req
@@ -140,11 +140,11 @@ func _detail(v: VBoxContainer, id: String) -> void:
 			var lb := UI.button("MÍTICO · CONCLUA %d ETAPAS (%d/%d)" % [req, done, req], "disabled", 22, 84)
 			lb.disabled = true
 			vv.add_child(lb)
-			vv.add_child(UI.label("Depois custa %d tokens. Míticos não aparecem como rivais." % cost, 18, UI.MUTED, "SemiBold"))
+			vv.add_child(UI.label("Depois custa %d peças de piloto. Míticos não aparecem como rivais." % cost, 18, UI.MUTED, "SemiBold"))
 			v.add_child(pnl)
 			return
 		var ok := int(pr.currencies.tokens) >= cost
-		var rb := UI.button("RECRUTAR · %d TOKENS" % cost, "gold" if ok else "disabled", 26, 84)
+		var rb := UI.button("RECRUTAR · GRÁTIS" if cost == 0 else "RECRUTAR · %d PEÇAS" % cost, "gold" if ok else "disabled", 26, 84)
 		rb.pressed.connect(func():
 			var err := DriverSystem.recruit(pr, id)
 			if err != "":
@@ -155,7 +155,7 @@ func _detail(v: VBoxContainer, id: String) -> void:
 			_saved("%s entrou para a equipe!" % d.name))
 		vv.add_child(rb)
 		if not ok:
-			vv.add_child(UI.label("Ganhe tokens em etapas finais de liga, Cosmos Prix, Racing Pass e conquistas.", 18, UI.MUTED, "SemiBold"))
+			vv.add_child(UI.label("Ganhe peças de piloto em etapas finais de liga, Cosmos Prix, Racing Pass e conquistas.", 18, UI.MUTED, "SemiBold"))
 		v.add_child(pnl)
 		return
 	# maestria
@@ -187,8 +187,8 @@ func _detail(v: VBoxContainer, id: String) -> void:
 			_saved("%s é o piloto ativo." % d.name))
 		acts.add_child(ub)
 	if m < DriverSystem.MAX_MASTERY:
-		var can := DriverSystem.can_level_mastery(st, int(pr.currencies.materials))
-		var lb := UI.button("MAESTRIA +1\n%d materiais" % DriverSystem.mastery_materials(m), "gold" if can else "disabled", 20, 76)
+		var can := DriverSystem.can_level_mastery(st, int(pr.currencies.diamonds))
+		var lb := UI.button("MAESTRIA +1\n%d diamantes" % DriverSystem.mastery_cost(m), "gold" if can else "disabled", 20, 76)
 		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lb.pressed.connect(func():
 			var err := DriverSystem.level_mastery(pr, id)
@@ -200,7 +200,7 @@ func _detail(v: VBoxContainer, id: String) -> void:
 			_saved("Maestria %d alcançada!" % int(st.mastery)))
 		acts.add_child(lb)
 	if cond < 99.5:
-		var rc := UI.button("RECUPERAR\n%s cr" % UI.fmt_int(Economy.COND_RECOVER_COST), "secondary", 20, 76)
+		var rc := UI.button("RECUPERAR\n%s moedas" % UI.fmt_int(Economy.COND_RECOVER_COST), "secondary", 20, 76)
 		rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rc.pressed.connect(func():
 			var err := DriverSystem.recover(pr, id, GameManager.now(), Economy.COND_RECOVER_COST)

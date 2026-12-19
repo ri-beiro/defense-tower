@@ -454,23 +454,23 @@ func _build_topbar() -> void:
 	pill.custom_minimum_size = Vector2(0, 62)
 	var ph := UI.hbox(0)
 	pill.add_child(ph)
-	var keys := ["diamonds", "credits", "fragments", "materials", "tokens"]
+	var keys := ["credits", "tokens", "diamonds"]
 	for i in keys.size():
 		var k: String = keys[i]
 		if i > 0:
 			var gap := Control.new()
-			gap.custom_minimum_size = Vector2(12, 0)
+			gap.custom_minimum_size = Vector2(18, 0)
 			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var dv := ColorRect.new()
 			dv.color = Color(1, 1, 1, 0.13)
-			dv.position = Vector2(5, 14)
+			dv.position = Vector2(8, 14)
 			dv.size = Vector2(2, 26)
 			gap.add_child(dv)
 			ph.add_child(gap)
-		var e := UI.hbox(4)
+		var e := UI.hbox(6)
 		var ic := CurrencyIcon.new()
 		ic.kind = k
-		ic.custom_minimum_size = Vector2(32, 32)
+		ic.custom_minimum_size = Vector2(40, 40)
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		e.add_child(ic)
 		UI.shine(ic, 6.0, float(i) * 0.9, 0.45)
@@ -485,7 +485,7 @@ func _build_topbar() -> void:
 				tw.tween_property(ic, "scale", Vector2.ONE, 0.25)
 				if k == "diamonds" and current_name != "shop":
 					_on_screen("shop", {}))
-		var amt := UI.label(UI.fmt_int(int(pr.currencies.get(k, 0))), 20, Color.WHITE, "Black")
+		var amt := UI.label(UI.fmt_int(int(pr.currencies.get(k, 0))), 24, Color.WHITE, "Black")
 		amt.name = "Amount"
 		amt.add_theme_constant_override("outline_size", 5)
 		amt.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08))

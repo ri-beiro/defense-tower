@@ -5,21 +5,15 @@ extends RefCounted
 ## - Diamantes só entram por compra com dinheiro real (Google Play Billing, ver Billing)
 ##   ou assistindo anúncios: no máximo AD_DAILY_CAP diamantes por dia.
 ## - Presente diário grátis (não é compra) e 2 ofertas do dia (renovam pela data).
-## - Pacotes de Fragmentos, Materiais e Tokens com preço fixo em diamantes.
+## - Pacotes de Peças de piloto com preço fixo em diamantes.
 
 ## Pacotes fixos: moeda entregue e preço em diamantes.
 const PACKS := [
-	{"id": "frag_s", "give": {"fragments": 10}, "price": 10},
-	{"id": "frag_m", "give": {"fragments": 30}, "price": 25},
-	{"id": "frag_l", "give": {"fragments": 80}, "price": 60},
-	{"id": "mat_s", "give": {"materials": 4}, "price": 12},
-	{"id": "mat_m", "give": {"materials": 12}, "price": 30},
-	{"id": "mat_l", "give": {"materials": 30}, "price": 70},
 	{"id": "tok_s", "give": {"tokens": 1}, "price": 15},
 	{"id": "tok_m", "give": {"tokens": 5}, "price": 60},
 	{"id": "tok_l", "give": {"tokens": 12}, "price": 130},
 ]
-const CRATE_PRICE := 25
+const CRATE_PRICE := Economy.CRATE_COST
 const PART_PRICE := 40
 
 ## Pacotes de diamantes vendidos por dinheiro real. Os ids precisam existir como
@@ -91,7 +85,7 @@ static func daily_offers(p: Dictionary, now: int) -> Array:
 	var lv := Economy.draw_base(p)
 	var dc := Economy.draw_cost(p)
 	return [
-		{"id": "gift", "kind": "gift", "title": "Presente diário", "give": {"credits": maxi(50, int(round(dc * 0.25 / 10.0)) * 10), "fragments": 5}, "cost": {}},
+		{"id": "gift", "kind": "gift", "title": "Presente diário", "give": {"credits": maxi(100, int(round(dc * 0.5 / 10.0)) * 10)}, "cost": {}},
 		{"id": "crate", "kind": "crate", "title": "Caixa de peça", "give": {"part_crate": 1}, "cost": {"diamonds": CRATE_PRICE}},
 		{"id": "part", "kind": "part", "title": "%s nível %d" % [ShipStats.CAT_NAMES[cat], lv], "cat": cat, "level": lv,
 			"give": {"part": {"cat": cat, "level": lv}}, "cost": {"diamonds": PART_PRICE}},

@@ -261,18 +261,18 @@ func _inv_header(v: VBoxContainer) -> void:
 		eh.alignment = BoxContainer.ALIGNMENT_CENTER
 		eh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		eh.add_child(UI.label("+5 vagas", 20, Color.WHITE, "Bold"))
-		var chip := UI.currency_chip("materials", Economy.INV_EXPAND_COST, 18)
+		var chip := UI.currency_chip("diamonds", Economy.INV_EXPAND_COST, 18)
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for ch in chip.get_children():
 			ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		eh.add_child(chip)
 		eb.add_child(eh)
 		eb.pressed.connect(func():
-			confirm("Aumentar o inventário em 5 vagas por %d materiais?" % Economy.INV_EXPAND_COST, func():
+			confirm("Aumentar o inventário em 5 vagas por %d diamantes?" % Economy.INV_EXPAND_COST, func():
 				if Economy.expand_inventory(p()):
 					_changed("Inventário ampliado!")
 				else:
-					toast("Materiais insuficientes.", "bad")
+					toast("Diamantes insuficientes.", "bad")
 					Audio.play("error"), "AMPLIAR"))
 		h.add_child(eb)
 	v.add_child(h)
@@ -482,7 +482,7 @@ func _draw_bar() -> void:
 	db.add_child(dv)
 	db.pressed.connect(_do_draw)
 	h.add_child(db)
-	var crate_ok := int(pr.currencies.fragments) >= Economy.CRATE_COST and not Economy.inv_full(pr)
+	var crate_ok := int(pr.currencies.diamonds) >= Economy.CRATE_COST and not Economy.inv_full(pr)
 	var cb := UI.button("", "secondary" if crate_ok else "disabled", 22, 98)
 	cb.custom_minimum_size.x = 190
 	var cv := UI.vbox(2)
@@ -492,7 +492,7 @@ func _draw_bar() -> void:
 	var ct := UI.label("Caixa", 24, Color.WHITE if crate_ok else Color("8a93ad"), "Black", HORIZONTAL_ALIGNMENT_CENTER)
 	ct.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cv.add_child(ct)
-	var cc := UI.currency_chip("fragments", Economy.CRATE_COST, 20)
+	var cc := UI.currency_chip("diamonds", Economy.CRATE_COST, 20)
 	cc.alignment = BoxContainer.ALIGNMENT_CENTER
 	for c in cc.get_children():
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -595,7 +595,7 @@ func _part_actions() -> void:
 	var sb := UI.button("Vender %s" % UI.fmt_int(val), "ghost", 22, 66)
 	sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sb.pressed.connect(func():
-		confirm("Vender %s nível %d por %s créditos?" % [ShipStats.CAT_NAMES[cat], lv, UI.fmt_int(val)], func():
+		confirm("Vender %s nível %d por %s moedas?" % [ShipStats.CAT_NAMES[cat], lv, UI.fmt_int(val)], func():
 			PartInventory.sell(p(), sid)
 			selected = -1
 			Audio.play("reward", -6.0, 1.3)
@@ -627,7 +627,7 @@ func _do_draw() -> void:
 		return
 	var got := Economy.draw_part(pr)
 	if got.is_empty():
-		toast("Créditos insuficientes.", "bad")
+		toast("Moedas insuficientes.", "bad")
 		Audio.play("error")
 		return
 	Save.save_now()
@@ -642,7 +642,7 @@ func _do_crate() -> void:
 		return
 	var got := Economy.buy_crate(pr)
 	if got.is_empty():
-		toast("Fragmentos insuficientes.", "bad")
+		toast("Diamantes insuficientes.", "bad")
 		Audio.play("error")
 		return
 	Save.save_now()

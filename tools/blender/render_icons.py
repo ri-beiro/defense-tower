@@ -303,7 +303,7 @@ def diamond_icon(out):
     render(out)
 
 
-def puzzle_icon(out):
+def puzzle_icon(out, color="2ed66c", helmet=False):
     reset(512)
     bpy.ops.mesh.primitive_cube_add(size=1.2)
     b = bpy.context.active_object
@@ -327,75 +327,28 @@ def puzzle_icon(out):
     for poly in b.data.polygons:
         poly.use_smooth = True
     b.data.materials.clear()
-    b.data.materials.append(mat("pz", srgb("2ed66c"), metal=0.0, rough=0.2, coat=1.0))
+    b.data.materials.append(mat("pz", srgb(color), metal=0.0, rough=0.2, coat=1.0))
     for poly in b.data.polygons:
         poly.material_index = 0
-    b.rotation_euler = (math.radians(-30), math.radians(16), math.radians(-8))
-    b.location = (-0.08, -0.05, 0)
-    b.scale = (1.05, 1.05, 1.05)
+    if helmet:
+        # capacete de piloto em relevo prateado na face de cima (peça de piloto)
+        g = glyph("delapouite/astronaut-helmet", depth=0.09, bevel=0.02, size=0.8, material=mat("helm", srgb("ffffff"), rough=0.35))
+        g.location = (0.0, 0.0, 0.135)
+        g.parent = b
+    if helmet:
+        # peça de piloto: maior no quadro e mais de frente para ler bem em 40 px
+        b.rotation_euler = (math.radians(-20), math.radians(10), math.radians(-6))
+        b.location = (-0.16, -0.17, 0)
+        b.scale = (1.24, 1.24, 1.24)
+    else:
+        b.rotation_euler = (math.radians(-30), math.radians(16), math.radians(-8))
+        b.location = (-0.08, -0.05, 0)
+        b.scale = (1.05, 1.05, 1.05)
     render(out)
 
 
-def ingots_icon(out):
-    reset(512)
-    import bmesh
-    steel = mat("alloy", srgb("5b8cff"), metal=1.0, rough=0.28)
-    copper = mat("copper", srgb("ff9a5a"), metal=1.0, rough=0.25)
-
-    def ingot(loc, matl, rz=0.0):
-        me = bpy.data.meshes.new("ing")
-        bm = bmesh.new()
-        L, W, H, t = 0.62, 0.3, 0.3, 0.72
-        vs = [(-L, -W, 0), (L, -W, 0), (L, W, 0), (-L, W, 0),
-              (-L * t, -W * t, H), (L * t, -W * t, H), (L * t, W * t, H), (-L * t, W * t, H)]
-        v = [bm.verts.new(p) for p in vs]
-        for f in [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]:
-            bm.faces.new([v[i] for i in f])
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.to_mesh(me)
-        o = bpy.data.objects.new("ing", me)
-        bpy.context.scene.collection.objects.link(o)
-        mod = o.modifiers.new("b", 'BEVEL'); mod.width = 0.04; mod.segments = 4
-        o.data.materials.append(matl)
-        o.location = loc
-        o.rotation_euler.z = rz
-        for poly in o.data.polygons:
-            poly.use_smooth = True
-        return o
-    a = ingot((0.0, -0.31, 0), steel)
-    b = ingot((0.0, 0.31, 0), steel)
-    c = ingot((0.0, 0.0, 0.3), copper)
-    grp = bpy.data.objects.new("grp", None)
-    bpy.context.scene.collection.objects.link(grp)
-    for o in (a, b, c):
-        o.parent = grp
-    grp.rotation_euler = (math.radians(-48), 0, math.radians(-20))
-    grp.location = (0, 0.05, 0)
-    grp.scale = (1.25, 1.25, 1.25)
-    render(out)
 
 
-def token_icon(out):
-    reset(512)
-    rimm = SILVER()
-    face = badge_mat("tokface", "ff5a7a", "7a0a3a")
-    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=1.0, depth=0.24)
-    h = bpy.context.active_object
-    m = h.modifiers.new("b", 'BEVEL'); m.width = 0.09; m.segments = 6; m.limit_method = 'ANGLE'
-    bpy.ops.object.shade_smooth()
-    h.data.materials.append(rimm)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.84, depth=0.26)
-    f = bpy.context.active_object
-    m = f.modifiers.new("b", 'BEVEL'); m.width = 0.05; m.segments = 5; m.limit_method = 'ANGLE'
-    bpy.ops.object.shade_smooth()
-    f.data.materials.append(face)
-    f.location.z = 0.02
-    g = glyph("delapouite/astronaut-helmet", depth=0.08, bevel=0.018, size=0.95, material=SILVER())
-    g.location.z = 0.16
-    for o in (h, f, g):
-        o.rotation_euler = (math.radians(-22), math.radians(12), math.radians(0))
-    h.rotation_euler.z = f.rotation_euler.z = math.radians(30)
-    render(out)
 
 
 # ───────────── peças da nave: modelos 3D próprios, arredondados (recebem a cor do nível) ─────────────
@@ -566,8 +519,12 @@ PARTS_3D = {"part_thruster": part_thruster, "part_hull": part_hull, "part_wings"
             "part_shield": part_shield, "part_reactor": part_reactor}
 
 
-CURRENCY = {"cur_credits": coin_icon, "cur_diamonds": diamond_icon, "cur_fragments": puzzle_icon,
-            "cur_materials": ingots_icon, "cur_tokens": token_icon}
+def pilot_piece_icon(out):
+    puzzle_icon(out, color="ff4f1a", helmet=True)
+
+
+# Só três moedas no jogo: Moedas, Peças de piloto (chave "tokens") e Diamantes.
+CURRENCY = {"cur_credits": coin_icon, "cur_diamonds": diamond_icon, "cur_tokens": pilot_piece_icon}
 
 if __name__ == "__main__":
     import sys

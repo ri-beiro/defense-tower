@@ -141,7 +141,8 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Peças**: 5 categorias × níveis 1–13; merge só de mesma categoria e nível; visual muda nos níveis 3, 6, 9 e 12.
 - **Pilotos**: 26 originais, 6 raridades (com Mítico), 4 atributos, habilidade, 2 cartas favoritas, maestria 1–10 (XP por corrida + materiais),
   condição (−6%/corrida, +15%/hora; penalidade pequena só abaixo de 50%).
-- **Economia**: créditos (sorteio de peças), fragmentos (caixas de peça), materiais (maestria e vagas do inventário), tokens (recrutar).
+- **Economia** (desde a revisão 21): só três moedas — Moedas (`credits`: sorteio/compra de peças, recuperar condição), Peças de
+  piloto (`tokens`: recrutar) e Diamantes (premium: caixa de peça, +5 vagas, maestria e Loja). Fragmentos/Materiais foram extintos.
   Recompensas por posição. Diamantes (premium, começam em 0): só por compra real na Play Store ou anúncios (máx. 10/dia).
 - **Save**: `user://apexrush_profile.save` + `.bak`; envelope com assinatura e SHA-256; escrita atômica (tmp → verificação → rename);
   carrega principal → backup → perfil novo; migração por versão; autosave 1,5 s após mudanças e ao pausar/fechar o app.
@@ -230,6 +231,18 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   `icon_shine.gdshader`), botões redondos com mola ao toque e toque na moeda da barra explica para que ela serve.
   Próximas etapas: 2) corrida — feed de eventos ao lado, pista mais larga e direção contínua; 3) pistas e placas;
   4) pilotos, animações dos poderes e sons.
+### Revisão 21 — só três moedas
+- Pedido: as únicas moedas são a Moeda e o Diamante, mais as peças para ganhar pilotos; o que era pago com as outras passa a
+  custar diamantes.
+- `Economy.CURRENCIES` = credits ("Moedas"), tokens ("Peças de piloto", chave antiga mantida no save) e diamonds.
+- Caixa de peça no Hangar: 25 diamantes (antes 25 fragmentos). +5 vagas: 10 diamantes (antes 20 materiais). Maestria:
+  `DriverSystem.mastery_cost(m)` = 2 + 2m diamantes (antes materiais). Recuperar condição continua em Moedas.
+- Corridas pagam só Moedas e XP. Recompensas de passe/missões/conquistas que davam Fragmentos/Materiais viraram Moedas
+  (`Economy.LEGACY`: fragmento = 15, material = 40); `Economy.grant` converte qualquer recompensa antiga do mesmo jeito.
+- Save v4: Fragmentos e Materiais guardados viram Moedas na migração.
+- Loja: saíram os pacotes de Fragmentos e Materiais; ficam os de Peças de piloto (diamantes). Presente diário só em Moedas.
+- Ícone novo da Peça de piloto: quebra-cabeça laranja com capacete em relevo (render 3D). Barra do topo com ícones maiores.
+
 ## Testes
 
 `godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e

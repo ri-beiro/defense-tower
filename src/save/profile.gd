@@ -2,7 +2,7 @@ class_name Profile
 extends RefCounted
 ## Estrutura do perfil salvo, valores padrão, validação e migração entre versões.
 
-const VERSION := 3
+const VERSION := 4
 
 
 static func create(now: int) -> Dictionary:
@@ -10,7 +10,7 @@ static func create(now: int) -> Dictionary:
 		"version": VERSION,
 		"created": now,
 		"updated": now,
-		"currencies": {"credits": 1500, "fragments": 10, "materials": 4, "tokens": 2, "diamonds": 0},
+		"currencies": {"credits": 1500, "tokens": 2, "diamonds": 0},
 		"xp": 0, "level": 1,
 		"parts": [], "next_uid": 1,
 		"equipped": {},
@@ -55,6 +55,13 @@ static func migrate(p: Dictionary, now: int) -> Dictionary:
 	if v < 3:
 		# v2 -> v3: carros viraram naves — categorias de peças renomeadas (níveis preservados)
 		_migrate_cats(p)
+	if p.has("currencies"):
+		# v3 -> v4: só restam Moedas, Peças de piloto e Diamantes; Fragmentos e Materiais
+		# guardados viram Moedas (mesma taxa das recompensas antigas).
+		for k in Economy.LEGACY:
+			if p.currencies.has(k):
+				p.currencies.credits = int(p.currencies.get("credits", 0)) + int(p.currencies[k]) * int(Economy.LEGACY[k])
+				p.currencies.erase(k)
 	var def := create(now)
 	_fill(p, def)
 	# pilotos novos adicionados em atualizações

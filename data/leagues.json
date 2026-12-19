@@ -56,8 +56,6 @@
    "recommended_power": 50,
    "reward": {
     "credits": 300,
-    "fragments": 3,
-    "materials": 1,
     "xp": 82,
     "tokens": 0
    },
@@ -81,8 +79,6 @@
    "recommended_power": 60,
    "reward": {
     "credits": 334,
-    "fragments": 3,
-    "materials": 1,
     "xp": 94,
     "tokens": 0
    },
@@ -106,8 +102,6 @@
    "recommended_power": 75,
    "reward": {
     "credits": 372,
-    "fragments": 4,
-    "materials": 1,
     "xp": 106,
     "tokens": 0
    },
@@ -131,8 +125,6 @@
    "recommended_power": 90,
    "reward": {
     "credits": 415,
-    "fragments": 4,
-    "materials": 2,
     "xp": 118,
     "tokens": 0
    },
@@ -156,8 +148,6 @@
    "recommended_power": 105,
    "reward": {
     "credits": 463,
-    "fragments": 4,
-    "materials": 2,
     "xp": 130,
     "tokens": 3
    },
@@ -181,8 +171,6 @@
    "recommended_power": 120,
    "reward": {
     "credits": 517,
-    "fragments": 5,
-    "materials": 2,
     "xp": 142,
     "tokens": 0
    },
@@ -206,8 +194,6 @@
    "recommended_power": 130,
    "reward": {
     "credits": 576,
-    "fragments": 5,
-    "materials": 2,
     "xp": 154,
     "tokens": 0
    },
@@ -231,8 +217,6 @@
    "recommended_power": 145,
    "reward": {
     "credits": 642,
-    "fragments": 5,
-    "materials": 3,
     "xp": 166,
     "tokens": 0
    },
@@ -256,8 +240,6 @@
    "recommended_power": 160,
    "reward": {
     "credits": 716,
-    "fragments": 6,
-    "materials": 3,
     "xp": 178,
     "tokens": 0
    },
@@ -281,8 +263,6 @@
    "recommended_power": 175,
    "reward": {
     "credits": 799,
-    "fragments": 6,
-    "materials": 3,
     "xp": 190,
     "tokens": 5
    },
@@ -306,8 +286,6 @@
    "recommended_power": 190,
    "reward": {
     "credits": 890,
-    "fragments": 6,
-    "materials": 3,
     "xp": 202,
     "tokens": 0
    },
@@ -331,8 +309,6 @@
    "recommended_power": 200,
    "reward": {
     "credits": 993,
-    "fragments": 7,
-    "materials": 4,
     "xp": 214,
     "tokens": 0
    },
@@ -356,8 +332,6 @@
    "recommended_power": 215,
    "reward": {
     "credits": 1107,
-    "fragments": 7,
-    "materials": 4,
     "xp": 226,
     "tokens": 0
    },
@@ -381,8 +355,6 @@
    "recommended_power": 230,
    "reward": {
     "credits": 1235,
-    "fragments": 7,
-    "materials": 4,
     "xp": 238,
     "tokens": 7
    },
@@ -406,8 +378,6 @@
    "recommended_power": 245,
    "reward": {
     "credits": 1377,
-    "fragments": 8,
-    "materials": 4,
     "xp": 250,
     "tokens": 0
    },
@@ -431,8 +401,6 @@
    "recommended_power": 260,
    "reward": {
     "credits": 1535,
-    "fragments": 8,
-    "materials": 5,
     "xp": 262,
     "tokens": 0
    },
@@ -456,8 +424,6 @@
    "recommended_power": 270,
    "reward": {
     "credits": 1712,
-    "fragments": 8,
-    "materials": 5,
     "xp": 274,
     "tokens": 0
    },
@@ -481,8 +447,6 @@
    "recommended_power": 285,
    "reward": {
     "credits": 1908,
-    "fragments": 9,
-    "materials": 5,
     "xp": 286,
     "tokens": 9
    },
@@ -506,8 +470,6 @@
    "recommended_power": 300,
    "reward": {
     "credits": 2128,
-    "fragments": 9,
-    "materials": 5,
     "xp": 298,
     "tokens": 0
    },
@@ -531,8 +493,6 @@
    "recommended_power": 315,
    "reward": {
     "credits": 2373,
-    "fragments": 9,
-    "materials": 6,
     "xp": 310,
     "tokens": 0
    },
@@ -556,8 +516,6 @@
    "recommended_power": 330,
    "reward": {
     "credits": 2646,
-    "fragments": 10,
-    "materials": 6,
     "xp": 322,
     "tokens": 0
    },
@@ -581,8 +539,6 @@
    "recommended_power": 340,
    "reward": {
     "credits": 2950,
-    "fragments": 10,
-    "materials": 6,
     "xp": 334,
     "tokens": 11
    },
@@ -606,8 +562,6 @@
    "recommended_power": 355,
    "reward": {
     "credits": 3289,
-    "fragments": 10,
-    "materials": 6,
     "xp": 346,
     "tokens": 0
    },
@@ -631,8 +585,6 @@
    "recommended_power": 370,
    "reward": {
     "credits": 3668,
-    "fragments": 11,
-    "materials": 7,
     "xp": 358,
     "tokens": 0
    },
@@ -656,8 +608,6 @@
    "recommended_power": 385,
    "reward": {
     "credits": 4089,
-    "fragments": 11,
-    "materials": 7,
     "xp": 370,
     "tokens": 0
    },
@@ -681,8 +631,6 @@
    "recommended_power": 400,
    "reward": {
     "credits": 4560,
-    "fragments": 11,
-    "materials": 7,
     "xp": 382,
     "tokens": 13
    },
@@ -706,8 +654,6 @@
    "recommended_power": 410,
    "reward": {
     "credits": 5084,
-    "fragments": 12,
-    "materials": 7,
     "xp": 394,
     "tokens": 0
    },
@@ -731,8 +677,6 @@
    "recommended_power": 425,
    "reward": {
     "credits": 5669,
-    "fragments": 12,
-    "materials": 8,
     "xp": 406,
     "tokens": 0
    },
@@ -756,8 +700,6 @@
    "recommended_power": 440,
    "reward": {
     "credits": 6321,
-    "fragments": 12,
-    "materials": 8,
     "xp": 418,
     "tokens": 0
    },
@@ -781,8 +723,6 @@
    "recommended_power": 450,
    "reward": {
     "credits": 7048,
-    "fragments": 13,
-    "materials": 8,
     "xp": 430,
     "tokens": 15
    },
@@ -810,31 +750,26 @@
    {
     "credits": 6000,
     "tokens": 8,
-    "materials": 12,
     "xp": 600
    },
    {
     "credits": 4200,
     "tokens": 5,
-    "materials": 8,
     "xp": 450
    },
    {
     "credits": 3000,
     "tokens": 3,
-    "materials": 6,
     "xp": 350
    },
    {
     "credits": 1800,
     "tokens": 1,
-    "materials": 4,
     "xp": 250
    },
    {
     "credits": 1000,
     "tokens": 0,
-    "materials": 2,
     "xp": 160
    }
   ]

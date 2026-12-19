@@ -1,23 +1,26 @@
 class_name Economy
 extends RefCounted
-## Moedas: Créditos, Fragmentos de peças, Materiais de evolução, Tokens especiais e
-## Diamantes (premium). Créditos/Fragmentos/Materiais/Tokens vêm de corridas, missões, passe,
-## conquistas e Cosmos Prix. Diamantes só vêm de compra real ou anúncios (ver ShopSystem).
+## Só existem três moedas:
+## - Moedas ("credits"): vêm das corridas, missões, passe e conquistas; sorteiam e compram peças.
+## - Peças de piloto ("tokens", chave antiga mantida para o save): juntam-se para recrutar pilotos.
+## - Diamantes: premium, só por compra real ou anúncios (ver ShopSystem). Tudo o que antes era
+##   pago com Fragmentos ou Materiais (caixa de peça, vagas no inventário, maestria) custa diamantes.
 
-const CURRENCIES: Array[String] = ["credits", "fragments", "materials", "tokens", "diamonds"]
-const NAMES := {"credits": "Créditos", "fragments": "Fragmentos", "materials": "Materiais", "tokens": "Tokens", "diamonds": "Diamantes"}
+const CURRENCIES: Array[String] = ["credits", "tokens", "diamonds"]
+## Moedas antigas que deixaram de existir: recompensas e saves antigos viram Moedas por esta taxa.
+const LEGACY := {"fragments": 15, "materials": 40}
+const NAMES := {"credits": "Moedas", "tokens": "Peças de piloto", "diamonds": "Diamantes"}
 ## Para que serve cada moeda (aparece ao tocar na moeda da barra superior).
-const USES := {"credits": "Créditos: sorteiam peças no Hangar.", "fragments": "Fragmentos: abrem caixas de peça.",
-	"materials": "Materiais: evoluem pilotos e ampliam o inventário.", "tokens": "Tokens: recrutam novos pilotos.",
-	"diamonds": "Diamantes: moeda premium da Loja."}
-const COLORS := {"credits": Color("ffc83d"), "fragments": Color("4fc3f7"), "materials": Color("b388ff"), "tokens": Color("ff6d3a"), "diamonds": Color("5ee7ff")}
+const USES := {"credits": "Moedas: sorteiam e compram peças da nave.", "tokens": "Peças de piloto: junte para recrutar novos pilotos.",
+	"diamonds": "Diamantes: caixas, vagas, maestria e tudo da Loja."}
+const COLORS := {"credits": Color("ffc83d"), "tokens": Color("ff6a2a"), "diamonds": Color("5ee7ff")}
 const POS_MULT: Array[float] = [1.0, 0.8, 0.68, 0.58, 0.5, 0.44, 0.38, 0.33, 0.3, 0.28, 0.26, 0.24, 0.22, 0.21, 0.2, 0.2]
-const CRATE_COST := 25
+const CRATE_COST := 25  ## diamantes
 const COND_RECOVER_COST := 400
 const DRAW_MAX_LEVEL := 10
 const INV_BASE_SLOTS := 20
 const INV_MAX_SLOTS := 40
-const INV_EXPAND_COST := 20  ## materiais por +5 vagas
+const INV_EXPAND_COST := 10  ## diamantes por +5 vagas
 
 
 static func can_afford(p: Dictionary, cost: Dictionary) -> bool:
@@ -41,7 +44,11 @@ static func grant(p: Dictionary, reward: Dictionary, rng: RandomNumberGenerator 
 	for k in reward:
 		if k in CURRENCIES:
 			p.currencies[k] = int(p.currencies.get(k, 0)) + int(reward[k])
-			out[k] = int(reward[k])
+			out[k] = int(out.get(k, 0)) + int(reward[k])
+		elif k in LEGACY:
+			var cr := int(reward[k]) * int(LEGACY[k])
+			p.currencies.credits = int(p.currencies.credits) + cr
+			out.credits = int(out.get("credits", 0)) + cr
 		elif k == "xp":
 			out.level_ups = add_xp(p, int(reward.xp))
 			out.xp = int(reward.xp)
@@ -126,7 +133,7 @@ static func inv_full(p: Dictionary) -> bool:
 
 
 static func expand_inventory(p: Dictionary) -> bool:
-	if inv_slots(p) >= INV_MAX_SLOTS or not spend(p, {"materials": INV_EXPAND_COST}):
+	if inv_slots(p) >= INV_MAX_SLOTS or not spend(p, {"diamonds": INV_EXPAND_COST}):
 		return false
 	p.inv_slots = inv_slots(p) + 5
 	return true
@@ -174,7 +181,7 @@ static func open_crate(p: Dictionary, rng: RandomNumberGenerator = null) -> Dict
 
 
 static func buy_crate(p: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
-	if not spend(p, {"fragments": CRATE_COST}):
+	if not spend(p, {"diamonds": CRATE_COST}):
 		return {}
 	return open_crate(p, rng)
 
@@ -204,14 +211,7 @@ static func race_reward(stage: Dictionary, pos: int, field: int, free_race: bool
 	var cr := int(round(float(r.credits) * m * f / 10.0)) * 10
 	if draw_price > 0:
 		cr = race_credits(draw_price, pos, field)
-	var out := {
-		"credits": cr,
-		"fragments": maxi(1, int(round(float(r.fragments) * m * f))),
-		"xp": int(round(float(r.xp) * (0.5 + 0.5 * m))),
-	}
-	if pos <= 3:
-		out.materials = maxi(1, int(round(float(r.materials) * m * f)))
-	return out
+	return {"credits": cr, "xp": int(round(float(r.xp) * (0.5 + 0.5 * m)))}
 
 
 ## Peça bônus para pódio (nível da Oficina − 1, mínimo 1).

@@ -1046,7 +1046,7 @@ func _rewards_page(s: Dictionary) -> void:
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
 	var cards: Array[Control] = []
-	for k in ["credits", "fragments", "materials", "tokens"]:
+	for k in ["credits", "tokens", "diamonds"]:
 		if int(s.granted.get(k, 0)) > 0:
 			var ic := CurrencyIcon.new()
 			ic.kind = k

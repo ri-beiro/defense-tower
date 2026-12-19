@@ -81,14 +81,17 @@ func test_economy() -> void:
 	var uid := Economy.buy_part(p, "thruster", 1)
 	check(uid > 0 and int(p.currencies.credits) == c0 - price, "compra debita o preço")
 	check(Economy.buy_part(p, "thruster", 9) == -1, "não compra acima do nível da oficina")
-	p.currencies.fragments = Economy.CRATE_COST
+	p.currencies.diamonds = Economy.CRATE_COST
+	var cr0 := int(p.currencies.credits)
 	var crate := Economy.buy_crate(p)
-	check(not crate.is_empty() and int(p.currencies.fragments) == 0, "caixa consome fragmentos")
-	check(Economy.buy_crate(p).is_empty(), "sem fragmentos, sem caixa")
+	check(not crate.is_empty() and int(p.currencies.diamonds) == 0 and int(p.currencies.credits) == cr0, "caixa custa só diamantes")
+	check(Economy.buy_crate(p).is_empty(), "sem diamantes, sem caixa")
 	var st := DataDB.stage(5)
 	var r1 := Economy.race_reward(st, 1, 8, false)
 	var r8 := Economy.race_reward(st, 8, 8, false)
-	check(r1.credits > r8.credits and r1.has("materials") and not r8.has("materials"), "recompensa cai com a posição")
+	check(r1.credits > r8.credits, "recompensa cai com a posição")
+	for k in r1:
+		check(k in ["credits", "xp"], "corrida só paga moedas e XP (%s)" % k)
 	var dc := Economy.draw_cost(p)
 	var w1 := Economy.race_reward(st, 1, 8, false, dc)
 	var w2 := Economy.race_reward(st, 2, 8, false, dc)
@@ -142,9 +145,9 @@ func test_draw_parts() -> void:
 		PartInventory.add_part(p, "hull", 1)
 	var c1 := int(p.currencies.credits)
 	check(Economy.draw_part(p, rng).is_empty() and int(p.currencies.credits) == c1, "inventário cheio: sem sorteio e sem cobrança")
-	p.currencies.materials = Economy.INV_EXPAND_COST
-	check(Economy.expand_inventory(p) and Economy.inv_slots(p) == Economy.INV_BASE_SLOTS + 5, "+5 vagas com materiais")
-	check(not Economy.expand_inventory(p), "sem materiais, sem vagas")
+	p.currencies.diamonds = Economy.INV_EXPAND_COST
+	check(Economy.expand_inventory(p) and Economy.inv_slots(p) == Economy.INV_BASE_SLOTS + 5, "+5 vagas com diamantes")
+	check(not Economy.expand_inventory(p), "sem diamantes, sem vagas")
 	# sem créditos
 	p.currencies.credits = 0
 	check(Economy.draw_part(p, rng).is_empty(), "sem créditos, sem sorteio")
@@ -214,8 +217,10 @@ func test_drivers() -> void:
 	near(float(st.condition), 50.0, 0.001, "relógio voltando não regenera")
 	check(DriverSystem.condition_penalty(20.0) <= 0.025, "penalidade baixa mesmo exausto")
 	st.mastery_xp = DriverSystem.mastery_xp_needed(1)
-	check(DriverSystem.can_level_mastery(st, 99), "maestria pronta com XP + materiais")
-	check(not DriverSystem.can_level_mastery(st, 0), "maestria exige materiais")
+	check(DriverSystem.can_level_mastery(st, 99), "maestria pronta com XP + diamantes")
+	check(not DriverSystem.can_level_mastery(st, 0), "maestria exige diamantes")
+	p.currencies.diamonds = DriverSystem.mastery_cost(1)
+	check(DriverSystem.level_mastery(p, "rafa") == "" and int(p.currencies.diamonds) == 0 and int(st.mastery) == 2, "maestria consome diamantes")
 	var a1 := DriverSystem.attrs("rafa", 1)
 	var a10 := DriverSystem.attrs("rafa", 10)
 	check(a10.ritmo > a1.ritmo, "maestria melhora atributos")
@@ -374,6 +379,34 @@ func test_migration_cars_to_ships() -> void:
 	check(not m.equipped.has("motor"), "categoria antiga removida")
 
 
+func test_three_currencies() -> void:
+	# só existem Moedas, Peças de piloto e Diamantes
+	check(Economy.CURRENCIES == ["credits", "tokens", "diamonds"], "moedas: só três")
+	var fresh := Profile.create(NOW)
+	check(fresh.currencies.keys().size() == 3 and int(fresh.currencies.diamonds) == 0, "moedas: perfil novo só tem as três")
+	for k in ShopSystem.PACKS:
+		for g in k.give:
+			check(g in Economy.CURRENCIES, "loja: pacote %s entrega moeda válida" % k.id)
+	# save antigo: Fragmentos e Materiais viram Moedas
+	var old := Profile.create(NOW)
+	old.version = 3
+	old.currencies.fragments = 10
+	old.currencies.materials = 2
+	var c0 := int(old.currencies.credits)
+	old = Profile.migrate(old, NOW)
+	check(not old.currencies.has("fragments") and not old.currencies.has("materials"), "migração: moedas antigas removidas")
+	check(int(old.currencies.credits) == c0 + 10 * 15 + 2 * 40, "migração: moedas antigas viram Moedas")
+	# recompensa antiga (dados de terceiros/saves) também vira Moedas
+	var q := Profile.create(NOW)
+	var c1 := int(q.currencies.credits)
+	var out := Economy.grant(q, {"fragments": 2, "credits": 10})
+	check(int(q.currencies.credits) == c1 + 40 and int(out.credits) == 40 and not q.currencies.has("fragments"), "recompensa antiga vira Moedas")
+	# nenhum dado do jogo paga Fragmentos ou Materiais
+	for lv in PassSystem.levels():
+		for g in lv.reward:
+			check(g not in Economy.LEGACY, "passe sem moeda antiga")
+
+
 func test_shop() -> void:
 	var p := _p()
 	var now := 1_800_000_000
@@ -397,15 +430,15 @@ func test_shop() -> void:
 	check(ShopSystem.buy_offer(p, now, "gift").is_empty(), "loja: presente só uma vez por dia")
 	check(ShopSystem.free_count(p, now) == 0, "loja: sem presente pendente depois de resgatar")
 	p.currencies.credits = 10_000_000
-	check(ShopSystem.buy_offer(p, now, "part").is_empty() and ShopSystem.buy_pack(p, "frag_s").is_empty(), "loja: créditos não compram nada, só diamantes")
+	check(ShopSystem.buy_offer(p, now, "part").is_empty() and ShopSystem.buy_pack(p, "tok_s").is_empty(), "loja: moedas não compram nada, só diamantes")
 	p.currencies.diamonds = 500
 	var n0: int = p.parts.size()
 	var r := ShopSystem.buy_offer(p, now, "part")
 	check(not r.is_empty() and p.parts.size() == n0 + 1 and int(p.currencies.diamonds) == 500 - ShopSystem.PART_PRICE, "loja: oferta de peça paga com diamantes")
-	var f0 := int(p.currencies.fragments)
+	var f0 := int(p.currencies.tokens)
 	var d1 := int(p.currencies.diamonds)
-	var k := ShopSystem.buy_pack(p, "frag_m")
-	check(int(p.currencies.fragments) == f0 + int(k.fragments) and int(p.currencies.diamonds) == d1 - int(ShopSystem.pack("frag_m").price), "loja: pacote debita diamantes e entrega fragmentos")
+	var k := ShopSystem.buy_pack(p, "tok_m")
+	check(int(p.currencies.tokens) == f0 + int(k.tokens) and int(p.currencies.diamonds) == d1 - int(ShopSystem.pack("tok_m").price), "loja: pacote debita diamantes e entrega peças de piloto")
 	p.currencies.diamonds = 0
 	check(ShopSystem.buy_pack(p, "tok_s").is_empty(), "loja: sem diamantes, sem compra")
 	check(ShopSystem.free_count(p, now + 86400) == 1 and ShopSystem.buy_offer(p, now + 86400, "gift").size() > 0, "loja: novo dia renova o presente")
