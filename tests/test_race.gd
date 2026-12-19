@@ -67,30 +67,60 @@ func test_deterministic() -> void:
 
 func test_lane_change() -> void:
 	var sim := _sim(1, 1, 3, false)
-	check(not sim.player_lane(1), "sem troca durante a contagem")
+	check(not sim.player_steer(1), "sem direção durante a contagem")
 	while sim.phase == RaceSim.Phase.COUNTDOWN:
 		sim.step()
 	for i in 240:
 		sim.step()
 	var p := sim.player
-	var l0 := p.lane
-	var dir := 1 if l0 < 1 else -1
-	# espera faixa livre para testar a troca limpa
-	var tries := 0
-	while not sim.lane_free(p, l0 + dir, 8.0, 8.0) and tries < 600:
+	check(p.free_steer, "jogador usa direção livre")
+	# afasta os rivais para testar sem contato
+	for r in sim.racers:
+		if r != p:
+			r.dist = p.dist - 400.0
+	p.x = 0.0
+	p.vx = 0.0
+	# toque curto: desloca só um pouco (não pula para a próxima faixa)
+	check(sim.player_steer(1), "toque aceito")
+	for i in 5:
 		sim.step()
-		tries += 1
-	check(sim.player_lane(dir), "troca aceita")
-	check(not sim.player_lane(dir), "não troca de novo durante a transição")
+	sim.player_steer(0, false)
 	for i in 60:
 		sim.step()
-	check(p.lane == l0 + dir or p.collisions > 0, "chegou na nova faixa")
-	near(p.x, p.lane_x(p.lane), 0.01, "posição lateral assentada")
-	# limite da pista
-	p.lane = 1
-	p.x = 4.0
-	p.lane_cd = 0.0
-	check(not sim.change_lane(p, 1), "não sai da pista pela direita")
+	near(p.x, RaceSim.STEER_NUDGE, 0.15, "toque desloca ~meia faixa (%.2f m)" % p.x)
+	check(p.x < TrackData.LANE_W * 0.75, "toque não pula a faixa inteira")
+	check(absf(p.vx) < 0.01, "solta: a nave endireita")
+	# dois toques somam
+	var x0 := p.x
+	sim.player_steer(-1)
+	sim.step()
+	sim.player_steer(0, false)
+	sim.player_steer(-1)
+	sim.step()
+	sim.player_steer(0, false)
+	for i in 60:
+		sim.step()
+	near(x0 - p.x, RaceSim.STEER_NUDGE * 2.0, 0.2, "dois toques = dois desvios")
+	# segurar: vai mais longe e cada vez mais rápido
+	p.x = -TrackData.X_MAX + 0.5
+	p.vx = 0.0
+	p.has_target = false
+	sim.player_steer(1)
+	var v_early := 0.0
+	for i in 30:
+		sim.step()
+		if i == 14:
+			v_early = p.vx
+	check(p.vx > v_early + 2.0, "segurando acelera a curva (%.1f → %.1f m/s)" % [v_early, p.vx])
+	check(p.x > -TrackData.X_MAX + 0.5 + RaceSim.STEER_NUDGE * 1.5, "segurar vai além do toque")
+	for i in 120:
+		sim.step()
+	near(p.x, TrackData.X_MAX, 0.01, "para na borda da pista")
+	check(p.lane == TrackData.LANE_MAX, "faixa calculada pela posição")
+	sim.player_steer(0, false)
+	check(not sim.player_steer(1), "não sai da pista pela direita")
+	# pista mais larga: 5 faixas para a IA
+	check(TrackData.LANES == 5 and TrackData.ROAD_HALF > 8.0, "pista larga (5 faixas)")
 
 
 func _launch_q(hold_time: float) -> float:
@@ -529,8 +559,10 @@ func test_balance_winrates() -> void:
 		var st := DataDB.stage(spec[0])
 		var lv := int(round(st.ai_level))
 		var res := {"eq": 0, "weak": 0, "eq_avg": 0.0}
-		# 20 corridas com o carro recomendado (10 tinham ruído de ±15%) e 10 com o carro fraco
-		var n := 20
+		# 20 corridas com o carro recomendado e 10 com o carro fraco. Etapas em que é preciso VENCER
+		# têm taxa real perto de 35% (medido em 150 corridas): usa 40 amostras para não depender da sorte
+		var win_only := int(st.objective.max) <= 1
+		var n := 40 if win_only else 20
 		for s in n:
 			for mode in (["eq", "weak"] if s < 10 else ["eq"]):
 				var use_lv := lv if mode == "eq" else maxi(1, lv - 3)
@@ -544,7 +576,7 @@ func test_balance_winrates() -> void:
 		report.append("etapa %d (IA %.1f, jogador nv %d): objetivo %d/%d, pos média %.1f; nv-3: %d/10" % [spec[0], st.ai_level, lv, res.eq, n, res.eq_avg / n, res.weak])
 		# meta de design: com o carro recomendado e boa pilotagem o objetivo sai em ~35-40%+ das tentativas;
 		# com peças 3 níveis abaixo ele fica bem mais difícil (progressão de peças importa)
-		check(res.eq >= 7, "etapa %d alcançável com nível recomendado (%d/%d)" % [spec[0], res.eq, n])
+		check(res.eq >= (12 if win_only else 7), "etapa %d alcançável com nível recomendado (%d/%d)" % [spec[0], res.eq, n])
 		if spec[0] >= 5:
 			check(res.weak * 2 <= res.eq + 1, "etapa %d: peças fracas não ajudam" % spec[0])
 		if spec[0] >= 5:

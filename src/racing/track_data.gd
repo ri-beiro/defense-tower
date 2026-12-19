@@ -4,9 +4,11 @@ extends RefCounted
 ## conversões distância de corrida <-> posição 3D. Usada tanto pela simulação (headless)
 ## quanto pelo construtor visual, garantindo que ambos vejam exatamente a mesma pista.
 
-const LANE_W := 3.5          ## largura de cada faixa (m)
-const LANES := 3
-const ROAD_HALF := LANE_W * 1.5   ## meia largura do asfalto (6 m)
+const LANE_W := 3.4          ## largura de cada faixa (m)
+const LANES := 5             ## faixas da IA: -2..2 (o jogador dirige livre entre as bordas)
+const LANE_MAX := 2          ## faixa mais externa de cada lado
+const ROAD_HALF := LANE_W * LANES * 0.5   ## meia largura do asfalto (8,5 m)
+const X_MAX := ROAD_HALF - 1.15          ## até onde o centro da nave chega (meia nave + folga)
 const SAMPLE_STEP := 2.0     ## resolução das tabelas de curvatura (m)
 
 var id: String
@@ -158,7 +160,7 @@ func gate_fracs() -> Array[float]:
 	return _gate_cache
 
 
-## Placas de turbo (power-ups na pista): Vector2(distância na volta, faixa -1..1).
+## Placas de turbo (power-ups na pista): Vector2(distância na volta, faixa -2..2).
 ## Ficam na saída das curvas, no início de cada reta com 60 m ou mais, longe da largada e
 ## dos portões. Determinístico: depende só do traçado.
 func boost_pads() -> Array[Vector2]:
@@ -187,9 +189,9 @@ func boost_pads() -> Array[Vector2]:
 				if absf(g * length - (d + 15.0)) < 45.0:
 					clear = false
 			if clear and d - last_pad > 140.0:
-				# alterna: faixa de fora da curva que terminou, centro, faixa de dentro
+				# alterna entre a faixa de fora da curva que terminou, o meio e a de dentro
 				var out_lane := -1 if last_k > 0.0 else 1
-				var lane: int = [out_lane, 0, -out_lane][(i + id.length()) % 3]
+				var lane: int = [out_lane * 2, 0, -out_lane, out_lane, -out_lane * 2][(i + id.length()) % 5]
 				_pad_cache.append(Vector2(d + 15.0, lane))
 				last_pad = d
 				i += 1

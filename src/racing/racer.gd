@@ -35,6 +35,13 @@ var lane_from := 0
 var lane_t := 1.0
 var x := 0.0
 var lane_cd := 0.0
+# direção livre (jogador): toque = desvio curto, segurar = curva contínua e mais rápida
+var free_steer := false
+var steer_dir := 0              # -1 esquerda, 0 solto, 1 direita
+var steer_hold := 0.0           # há quanto tempo o dedo está segurando (s)
+var vx := 0.0                   # velocidade lateral (m/s)
+var has_target := false         # desvio curto em andamento
+var x_target := 0.0
 var contact_cd := 0.0
 var finished := false
 var finish_time := 0.0
@@ -69,6 +76,8 @@ func lane_x(l: int) -> float:
 
 
 func is_changing() -> bool:
+	if free_steer:
+		return absf(vx) > 0.6
 	return lane_t < 1.0
 
 

@@ -9,6 +9,7 @@ extends RefCounted
 const STEP := 3.0
 const EDGE := TrackData.ROAD_HALF + 0.6     ## deque inclui a faixa além da linha
 const RAIL_OUT := EDGE + 0.8                ## borda externa do trilho
+const ARCH := RAIL_OUT / 6.65               ## escala de arcos/portões (feitos para a pista de 3 faixas)
 const CELL := 40.0
 
 ## Cores por tema: deque A/B, linhas, borda luminosa, trilho/casco, destaque
@@ -202,6 +203,7 @@ func _road() -> void:
 	sm.set_shader_parameter("edge_col", c(3))
 	sm.set_shader_parameter("road_width", EDGE * 2.0)
 	sm.set_shader_parameter("lane_w", TrackData.LANE_W)
+	sm.set_shader_parameter("lanes", float(TrackData.LANES))
 	_mesh_node(st, sm, "Road")
 
 
@@ -411,7 +413,7 @@ func _start_finish() -> void:
 	# arco de largada: anel gigante em volta da pista flutuante
 	var g := Node3D.new()
 	g.name = "StartArch"
-	g.transform = f
+	g.transform = f.scaled_local(Vector3.ONE * ARCH)
 	root.add_child(g)
 	var ring_xf := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.6, 0))
 	_torus(9.4, 10.6, solid(c(4), 0.1, 0.4), ring_xf, g, 64)
@@ -472,7 +474,7 @@ func _gates() -> void:
 		var f := track.transform_at(d, 0.0)
 		var g := Node3D.new()
 		g.name = "Gate"
-		g.transform = f
+		g.transform = f.scaled_local(Vector3.ONE * ARCH)
 		root.add_child(g)
 		var ring_xf := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.6, 0))
 		_torus(9.2, 10.0, solid(Color("1a2250"), 0.3, 0.35), ring_xf, g, 56)

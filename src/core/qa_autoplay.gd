@@ -126,6 +126,12 @@ func _autoplay() -> void:
 				sim.events.append_array(CardSystem.apply(sim, sim.player, id))
 	if sim.phase == RaceSim.Phase.COUNTDOWN:
 		sim.set_hold(sim.player.charge < 0.8)
+	elif sim.phase == RaceSim.Phase.RUNNING and args().has("steer"):
+		# --qa-steer=<t0>,<t1>,<dir>: segura a direção entre t0 e t1 (s de simulação)
+		var sv := String(args().steer).split(",")
+		var want := int(sv[2]) if sim.time >= float(sv[0]) and sim.time < float(sv[1]) else 0
+		if want != sim.player.steer_dir:
+			sim.player_steer(want, true)
 	elif sim.phase == RaceSim.Phase.RUNNING and args().has("jump") and not has_meta("jumped") and sim.time > 2.0:
 		# --qa-jump=<m>: leva o pelotão para <m> metros da linha de chegada (testa a chegada)
 		set_meta("jumped", true)

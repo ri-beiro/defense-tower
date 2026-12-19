@@ -6,7 +6,8 @@ extends Control
 ## Controle: toque em qualquer ponto da metade esquerda/direita da tela (ou deslize) troca de faixa;
 ## durante a contagem, segurar a tela carrega o turbo.
 
-signal lane(dir: int)
+## Direção: dir -1/0/1; fresh = dedo novo (dá o desvio curto do toque).
+signal steer(dir: int, fresh: bool)
 signal hold(on: bool)
 signal card_picked(i: int)
 signal pause_toggled(paused: bool)
@@ -17,7 +18,6 @@ signal continue_requested
 const NAVY := Color(0.075, 0.11, 0.2, 0.9)
 const NAVY_LINE := Color(0.26, 0.35, 0.55, 0.9)
 const STANDING_ROWS := 8
-const SWIPE_MIN := 60.0
 
 var sim: RaceSim
 var pos_lbl: Label
@@ -28,6 +28,9 @@ var dash: RaceDash
 var boost_fx: TextureRect   ## brilho laranja nas bordas enquanto o turbo está ativo
 var effects_box: HBoxContainer
 var feed: VBoxContainer
+var event_feed: VBoxContainer   ## feed lateral (abaixo do nome do circuito): ultrapassagens, cartas, batidas
+const FEED_ROWS := 4
+const FEED_LIFE := 4.2
 var count_lbl: Label
 var turbo_root: Control
 var _boost_max := 0.0
@@ -44,8 +47,10 @@ var circuit_color := Color("4fc3f7")
 var _rows: Array = []          ## [{bg, bar, pos, name, gap}]
 var _rows_t := 0.0
 var _holding := false
-var _touch_start := {}         ## índice → posição inicial
-var _touch_swiped := {}
+var _steer_touch := {}         ## índice do dedo → lado (-1/1)
+var _touch_order: Array = []   ## dedos na ordem em que tocaram (vale o último)
+var _hold_touch := {}          ## dedos segurando na contagem (turbo)
+var _keys_down: Array = []
 var _effect_cache := ""
 var _lane_hint_shown := false
 
@@ -148,6 +153,12 @@ func _build_top() -> void:
 	cp.name = "CircuitChip"
 	UI.place(cp, Vector2(1, 0), Vector2(-292, 300), Vector2(274, 48))
 	add_child(cp)
+	# feed de eventos da corrida (como um "kill feed"): itens curtos que entram pela direita
+	# e somem sozinhos, sem cobrir a pista
+	event_feed = UI.vbox(5)
+	event_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.place(event_feed, Vector2(1, 0), Vector2(-292, 356), Vector2(274, 0))
+	add_child(event_feed)
 	# pausa
 	var pb := Button.new()
 	pb.text = "II"
@@ -213,7 +224,7 @@ func _build_bottom() -> void:
 	UI.place(effects_box, Vector2(0.5, 1), Vector2(-320, -262), Vector2(640, 60))
 	effects_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(effects_box)
-	lane_hint = _shadow(UI.label("TOQUE À ESQUERDA OU À DIREITA\nPARA TROCAR DE FAIXA", 26, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
+	lane_hint = _shadow(UI.label("TOQUE PARA DESVIAR UM POUCO\nSEGURE PARA VIRAR MAIS RÁPIDO", 26, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
 	UI.place(lane_hint, Vector2(0.5, 1), Vector2(-320, -420), Vector2(640, 90))
 	lane_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lane_hint.visible = false
@@ -248,43 +259,35 @@ func show_lane_hint() -> void:
 
 
 # ───────────────────────── entrada ─────────────────────────
-# Toque na metade esquerda/direita = troca de faixa no momento do toque (resposta imediata).
-# Deslizar para o lado também troca (vale o primeiro deslize do dedo). Durante a contagem,
-# qualquer dedo na tela carrega o turbo.
+# Direção livre: tocar na metade esquerda/direita desvia um pouco para aquele lado; segurar vira
+# continuamente e cada vez mais rápido; soltar endireita a nave. Arrastar o dedo para a outra
+# metade troca o lado. Vários dedos: vale o último que tocou. Na contagem, qualquer dedo na tela
+# carrega o turbo.
 
 func _gui_input(ev: InputEvent) -> void:
 	if card_layer or pause_layer or result_layer:
 		return
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
-			_touch_start[ev.index] = ev.position
-			_touch_swiped.erase(ev.index)
-			_press(ev.position)
+			_press(ev.position, ev.index)
 		else:
-			_touch_start.erase(ev.index)
-			_touch_swiped.erase(ev.index)
-			if _touch_start.is_empty() and _holding:
-				_holding = false
-				hold.emit(false)
+			_release(ev.index)
 		accept_event()
 	elif ev is InputEventScreenDrag:
-		# deslize forte para o lado contrário ao do toque inicial também troca
-		var st: Vector2 = _touch_start.get(ev.index, ev.position)
-		var dx: float = ev.position.x - st.x
-		if not _touch_swiped.has(ev.index) and absf(dx) > SWIPE_MIN and absf(dx) > absf(ev.position.y - st.y):
-			_touch_swiped[ev.index] = true
-			var tap_dir := -1 if st.x < size.x * 0.5 else 1
-			var swipe_dir := -1 if dx < 0.0 else 1
-			if swipe_dir != tap_dir and _is_running():
-				lane.emit(swipe_dir)
+		if _steer_touch.has(ev.index):
+			var d := _side(ev.position)
+			if d != int(_steer_touch[ev.index]):
+				_steer_touch[ev.index] = d
+				_touch_order.erase(ev.index)
+				_touch_order.append(ev.index)
+				steer.emit(d, false)
 		accept_event()
 	elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and not _emulated_mouse(ev):
 		# desktop/editor sem tela de toque
 		if ev.pressed:
-			_press(ev.position)
-		elif _holding:
-			_holding = false
-			hold.emit(false)
+			_press(ev.position, -1)
+		else:
+			_release(-1)
 		accept_event()
 
 
@@ -296,12 +299,47 @@ func _is_running() -> bool:
 	return sim != null and sim.phase == RaceSim.Phase.RUNNING
 
 
-func _press(p: Vector2) -> void:
+func _side(p: Vector2) -> int:
+	return -1 if p.x < size.x * 0.5 else 1
+
+
+func _press(p: Vector2, idx: int) -> void:
 	if sim and sim.phase == RaceSim.Phase.COUNTDOWN:
 		_holding = true
+		_hold_touch[idx] = true
 		hold.emit(true)
 		return
-	lane.emit(-1 if p.x < size.x * 0.5 else 1)
+	if not _is_running():
+		return
+	var d := _side(p)
+	_steer_touch[idx] = d
+	_touch_order.erase(idx)
+	_touch_order.append(idx)
+	steer.emit(d, true)
+
+
+func _release(idx: int) -> void:
+	_hold_touch.erase(idx)
+	if _hold_touch.is_empty() and _holding:
+		_holding = false
+		hold.emit(false)
+	if not _steer_touch.has(idx):
+		return
+	_steer_touch.erase(idx)
+	_touch_order.erase(idx)
+	if _touch_order.is_empty():
+		steer.emit(0, false)
+	else:
+		# outro dedo continua na tela: volta a virar para o lado dele
+		steer.emit(int(_steer_touch[_touch_order.back()]), false)
+
+
+## Solta todos os dedos de direção (ao abrir cartas/pausa).
+func clear_steer() -> void:
+	_steer_touch.clear()
+	_touch_order.clear()
+	_keys_down.clear()
+	steer.emit(0, false)
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -313,10 +351,15 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if k == KEY_SPACE:
 			if sim and sim.phase == RaceSim.Phase.COUNTDOWN:
 				hold.emit(ev.pressed)
-		elif ev.pressed and (k == KEY_LEFT or k == KEY_A):
-			lane.emit(-1)
-		elif ev.pressed and (k == KEY_RIGHT or k == KEY_D):
-			lane.emit(1)
+		elif k in [KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D]:
+			var d := -1 if k in [KEY_LEFT, KEY_A] else 1
+			if ev.pressed:
+				_keys_down.erase(d)
+				_keys_down.append(d)
+				steer.emit(d, true)
+			else:
+				_keys_down.erase(d)
+				steer.emit(0 if _keys_down.is_empty() else int(_keys_down.back()), false)
 		elif ev.pressed and k == KEY_ESCAPE:
 			show_pause(pause_layer == null)
 
@@ -565,9 +608,76 @@ func message(text: String, col := UI.TEXT, size := 34, icon := "") -> void:
 	tw.tween_callback(pill.queue_free)
 
 
+## Item do feed lateral: barra na cor do evento, ícone e texto curto. O mais novo entra no topo.
+func feed_event(text: String, col: Color, icon := "", strong := false) -> void:
+	if event_feed == null:
+		return
+	var row := PanelContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bgc := Color(0.04, 0.06, 0.14, 0.86).lerp(col, 0.16 if strong else 0.07)
+	var st := UI.box(bgc, 12, Color(col.r, col.g, col.b, 0.55 if strong else 0.3), 2, 0)
+	st.content_margin_left = 6
+	st.content_margin_right = 10
+	st.content_margin_top = 4
+	st.content_margin_bottom = 4
+	st.shadow_color = Color(0, 0, 0, 0.35)
+	st.shadow_size = 4
+	st.shadow_offset = Vector2(0, 2)
+	row.add_theme_stylebox_override("panel", st)
+	var h := UI.hbox(7)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bar := ColorRect.new()
+	bar.color = col
+	bar.custom_minimum_size = Vector2(4, 28)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(bar)
+	if icon != "":
+		var ic := CardIcon.new()
+		ic.icon = icon
+		ic.color = col
+		ic.custom_minimum_size = Vector2(30, 30)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(ic)
+	var l := UI.label(text, 18, Color.WHITE if strong else Color(0.9, 0.93, 1.0), "Bold")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.max_lines_visible = 2
+	l.custom_minimum_size = Vector2(194.0 if icon != "" else 230.0, 0)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_constant_override("line_spacing", -3)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(l)
+	row.add_child(h)
+	event_feed.add_child(row)
+	event_feed.move_child(row, 0)
+	while event_feed.get_child_count() > FEED_ROWS:
+		var old := event_feed.get_child(event_feed.get_child_count() - 1)
+		event_feed.remove_child(old)
+		old.queue_free()
+	# entra deslizando da direita, fica, e some
+	row.modulate.a = 0.0
+	row.position.x = 60.0
+	var tw := row.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(row, "modulate:a", 1.0, 0.18)
+	tw.tween_method(func(v: float): row.get_child(0).position.x = v, 40.0, 0.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_interval(FEED_LIFE)
+	tw.chain().tween_property(row, "modulate:a", 0.0, 0.45)
+	tw.chain().tween_callback(row.queue_free)
+
+
+## Nome curto de um competidor para o feed ("Você" para o jogador).
+func racer_name(r: Racer) -> String:
+	return "Você" if r.is_player else _short(r.name)
+
+
 # ───────────────────────── cartas ─────────────────────────
 
 func show_cards(ids: Array, gate_idx: int, total: int) -> void:
+	clear_steer()
 	if card_layer:
 		card_layer.queue_free()
 	card_layer = Control.new()
@@ -787,6 +897,7 @@ func _pick(i: int) -> void:
 func show_pause(on: bool) -> void:
 	if result_layer:
 		return
+	clear_steer()
 	if not on:
 		if pause_layer:
 			pause_layer.queue_free()

@@ -23,6 +23,15 @@ const SLIP_RANGE := 32.0
 const REAR_MIN := 3.0         ## diferença de velocidade (m/s) que conta como batida traseira
 const REAR_LOSS := 0.10       ## perda mínima de velocidade de quem bate por trás
 const SLIP_GAIN := 0.05
+# direção livre do jogador (valores para asas de nível médio; peças melhores viram mais rápido)
+const STEER_NUDGE := 1.7        ## cada toque desloca a nave ~meia faixa (m)
+const STEER_HOLD_DELAY := 0.16  ## a partir daqui o toque vira "segurar" (s)
+const STEER_V_NUDGE := 8.5      ## velocidade lateral do desvio curto (m/s)
+const STEER_V_HOLD0 := 6.0      ## velocidade lateral ao começar a segurar (m/s)
+const STEER_V_HOLD1 := 14.0     ## velocidade lateral segurando por STEER_RAMP (m/s)
+const STEER_RAMP := 0.55
+const STEER_ACC := 70.0         ## m/s² para ganhar velocidade lateral
+const STEER_DAMP := 80.0        ## m/s² para parar ao soltar (pouca deriva)
 
 var track: TrackData
 var racers: Array[Racer] = []
@@ -71,6 +80,7 @@ func setup(t: TrackData, racer_list: Array[Racer], n_laps: int, seed: int, cards
 	for r in racers:
 		if r.is_player:
 			player = r
+			r.free_steer = true
 		r.first_attack_free = r.ability == "sangue_frio"
 		r.x = r.lane_x(r.lane)
 		r.lane_from = r.lane
@@ -109,11 +119,42 @@ func player_lane(dir: int) -> bool:
 	return change_lane(player, dir)
 
 
+## Direção do jogador: dir = -1/1 ao tocar (fresh = dedo novo → desvio curto), 0 ao soltar.
+## Com fresh = false só retoma a direção (outro dedo continua segurando).
+func player_steer(dir: int, fresh := true) -> bool:
+	if player == null:
+		return false
+	var p := player
+	if dir == 0 or phase != Phase.RUNNING or p.finished:
+		p.steer_dir = 0
+		return false
+	if p.mods(true, false).lock:
+		p.steer_dir = 0
+		push_event({"type": "lane_denied", "racer": p.idx, "reason": "bloqueio"})
+		return false
+	p.steer_dir = dir
+	if not fresh:
+		p.steer_hold = STEER_HOLD_DELAY
+		return true
+	p.steer_hold = 0.0
+	var base := p.x_target if p.has_target and signf(p.x_target - p.x) == float(dir) else p.x
+	p.x_target = clampf(base + dir * STEER_NUDGE, -TrackData.X_MAX, TrackData.X_MAX)
+	p.has_target = true
+	if absf(p.x_target - p.x) < 0.05:
+		p.has_target = false
+		push_event({"type": "lane_denied", "racer": p.idx, "reason": "limite"})
+		return false
+	push_event({"type": "lane", "racer": p.idx, "dir": dir})
+	return true
+
+
 func pick_card(i: int) -> void:
 	if phase != Phase.GATE or i < 0 or i >= offered.size():
 		return
 	var id := offered[i]
 	offered = []
+	if player != null:
+		player.steer_dir = 0
 	events.append_array(CardSystem.apply(self, player, id))
 	phase = Phase.RUNNING
 	push_event({"type": "gate_closed", "card": id})
@@ -125,7 +166,17 @@ func change_lane(r: Racer, dir: int) -> bool:
 	if dir == 0 or r.finished:
 		return false
 	var nl := r.lane + dir
-	if nl < -1 or nl > 1:
+	if r.free_steer:
+		# direção livre: "trocar de faixa" = desviar até o centro da faixa vizinha (piloto automático/testes)
+		if absi(nl) > TrackData.LANE_MAX or r.is_changing() or r.has_target:
+			return false
+		if r.mods(true, false).lock:
+			return false
+		r.x_target = r.lane_x(nl)
+		r.has_target = true
+		push_event({"type": "lane", "racer": r.idx, "dir": dir})
+		return true
+	if absi(nl) > TrackData.LANE_MAX:
 		if r.is_player:
 			push_event({"type": "lane_denied", "racer": r.idx, "reason": "limite"})
 		return false
@@ -179,7 +230,7 @@ func nearest_in_lane(r: Racer, l: int, max_d: float) -> Racer:
 
 ## Faixa livre ao redor de r: ninguém entre -behind e +ahead metros (considera troca em andamento).
 func lane_free(r: Racer, l: int, behind: float, ahead: float) -> bool:
-	if l < -1 or l > 1:
+	if absi(l) > TrackData.LANE_MAX:
 		return false
 	var lx := float(l) * TrackData.LANE_W
 	for o in racers:
@@ -362,8 +413,10 @@ func _move(r: Racer, dt: float) -> void:
 		r.speed = minf(target, r.speed + acc * maxf(0.08, 1.0 - ratio * ratio) * dt)
 	else:
 		r.speed = maxf(target, r.speed - BRAKE * dt)
-	# troca de faixa
-	if r.lane_t < 1.0:
+	# troca de faixa (IA) ou direção livre (jogador)
+	if r.free_steer:
+		_steer_move(r, m, dt)
+	elif r.lane_t < 1.0:
 		var lt: float = r.lane_time * (1.0 - m.lane)
 		r.lane_t = minf(1.0, r.lane_t + dt / maxf(0.15, lt))
 		var s := r.lane_t * r.lane_t * (3.0 - 2.0 * r.lane_t)
@@ -375,6 +428,45 @@ func _move(r: Racer, dt: float) -> void:
 	var pf := clampf(1.0 / (1.0 - k_here * r.x), 0.9, 1.1)
 	r.dist += r.speed * dt * pf
 	r.max_speed_seen = maxf(r.max_speed_seen, r.speed)
+
+
+## Direção livre: toque curto desloca ~STEER_NUDGE; segurando, a velocidade lateral cresce até
+## STEER_V_HOLD1 (curva mais rápida). Ao soltar a nave para em poucos décimos (pouca deriva).
+## Asas melhores (lane_time menor) e cartas de "troca" (m.lane) viram mais rápido.
+func _steer_move(r: Racer, m: Dictionary, dt: float) -> void:
+	var mul: float = (1.0 + float(m.lane)) * clampf(0.5 / maxf(0.2, r.lane_time), 0.75, 1.4)
+	var v_des := 0.0
+	var holding := false
+	if m.lock or r.finished:
+		r.steer_dir = 0
+		r.has_target = false
+	elif r.steer_dir != 0:
+		r.steer_hold += dt
+		if r.steer_hold >= STEER_HOLD_DELAY:
+			holding = true
+			r.has_target = false
+			var ramp := clampf((r.steer_hold - STEER_HOLD_DELAY) / STEER_RAMP, 0.0, 1.0)
+			ramp = ramp * ramp * (3.0 - 2.0 * ramp)
+			v_des = r.steer_dir * lerpf(STEER_V_HOLD0, STEER_V_HOLD1, ramp) * mul
+	if not holding and r.has_target:
+		var err := r.x_target - r.x
+		if absf(err) < 0.04:
+			r.has_target = false
+		else:
+			v_des = clampf(err * 9.0, -STEER_V_NUDGE * mul, STEER_V_NUDGE * mul)
+	var speeding_up := absf(v_des) > absf(r.vx) and (v_des == 0.0 or signf(v_des) == signf(r.vx) or absf(r.vx) < 0.01)
+	r.vx = move_toward(r.vx, v_des, (STEER_ACC if speeding_up else STEER_DAMP) * mul * dt)
+	r.x += r.vx * dt
+	if absf(r.x) > TrackData.X_MAX:
+		r.x = clampf(r.x, -TrackData.X_MAX, TrackData.X_MAX)
+		if absf(r.vx) > 3.0 and r.lane_cd <= 0.0:
+			push_event({"type": "edge", "racer": r.idx})
+			r.lane_cd = 0.5
+		r.vx = 0.0
+		r.has_target = false
+	r.lane = clampi(roundi(r.x / TrackData.LANE_W), -TrackData.LANE_MAX, TrackData.LANE_MAX)
+	r.lane_from = r.lane
+	r.lane_t = 1.0
 
 
 func _allowed_speed(r: Racer, grip: float) -> float:
@@ -404,6 +496,15 @@ func _contacts() -> void:
 				continue
 			var front := b if dd >= 0.0 else a
 			var back := a if dd >= 0.0 else b
+			# direção livre: lado a lado = empurrão lateral; atrás = mesma regra de bloqueio
+			if (a.free_steer or b.free_steer) and absf(dd) < CAR_GAP * 0.75:
+				var f := a if a.free_steer else b
+				var o := b if f == a else a
+				if o.ai != null and o.is_changing() and not _steering_into(f, o):
+					_side_contact(o, f)
+				else:
+					_steer_contact(f, o)
+				continue
 			var changer: Racer = null
 			if a.is_changing() and not b.is_changing():
 				changer = a
@@ -457,6 +558,38 @@ func _side_contact(changer: Racer, other: Racer) -> void:
 		r.contact_cd = 0.8
 		r.collisions += 1
 	push_event({"type": "collision", "racer": changer.idx, "other": other.idx})
+
+
+## Contato lateral da nave com direção livre: as naves se afastam de lado (sem atravessar)
+## e quem estava se movendo perde mais velocidade.
+func _steer_contact(f: Racer, o: Racer) -> void:
+	var s := signf(f.x - o.x)
+	if s == 0.0:
+		s = -signf(f.vx) if f.vx != 0.0 else 1.0
+	var moving := _steering_into(f, o)
+	f.x = clampf(o.x + s * SIDE_OVERLAP, -TrackData.X_MAX, TrackData.X_MAX)
+	if absf(f.x - o.x) < SIDE_OVERLAP - 0.01:
+		# encostado na borda: o rival é que é empurrado
+		o.x = clampf(f.x - s * SIDE_OVERLAP, -TrackData.X_MAX, TrackData.X_MAX)
+	f.vx = s * 3.0
+	f.has_target = false
+	if not moving or (f.contact_cd > 0.0 and o.contact_cd > 0.0):
+		return
+	for r in [f, o]:
+		var m: Dictionary = r.mods(true, false)
+		if r.consume_shield():
+			push_event({"type": "shield_save", "racer": r.idx})
+			continue
+		var loss: float = r.col_loss * (1.0 - float(m.armor)) * (1.0 if r == f else 0.6)
+		r.speed *= 1.0 - loss
+		r.contact_cd = 0.8
+		r.collisions += 1
+	push_event({"type": "collision", "racer": f.idx, "other": o.idx})
+
+
+## A nave de direção livre está indo na direção do rival (quem fecha o outro paga o contato).
+func _steering_into(f: Racer, o: Racer) -> bool:
+	return f.vx * signf(o.x - f.x) > 0.6
 
 
 func _update_positions(detect: bool) -> void:

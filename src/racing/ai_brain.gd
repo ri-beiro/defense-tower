@@ -39,6 +39,12 @@ func update(sim: RaceSim, r: Racer, dt: float) -> void:
 		sim.push_event({"type": "ai_error", "racer": r.idx})
 	if r.is_changing() or r.lane_cd > 0.0:
 		return
+	# nave com direção livre guiada pelo cérebro (piloto automático): depois de um empurrão
+	# lateral, volta ao centro da faixa para não ficar ocupando duas
+	if r.free_steer and not r.has_target and absf(r.x - r.lane_x(r.lane)) > 0.3:
+		r.x_target = r.lane_x(r.lane)
+		r.has_target = true
+		return
 	if r.mods(true, false).lock:
 		return
 	var ahead := sim.nearest_in_lane(r, r.lane, 45.0)
@@ -55,7 +61,7 @@ func update(sim: RaceSim, r: Racer, dt: float) -> void:
 		var best := -99
 		var best_space := -1.0
 		for l in [r.lane - 1, r.lane + 1]:
-			if l < -1 or l > 1:
+			if absi(l) > TrackData.LANE_MAX:
 				continue
 			if not sim.lane_free(r, l, margin * 0.8, margin):
 				continue
@@ -72,7 +78,7 @@ func update(sim: RaceSim, r: Racer, dt: float) -> void:
 		# agressivos às vezes forçam a troca sem espaço (podem colidir)
 		if sim.rng.randf() < (1.0 - consistency) * aggression * 0.06:
 			var l2 := r.lane + (1 if sim.rng.randf() < 0.5 else -1)
-			if l2 >= -1 and l2 <= 1:
+			if absi(l2) <= TrackData.LANE_MAX:
 				sim.change_lane(r, l2 - r.lane)
 		return
 	# 1b) placa de turbo à frente: os mais habilidosos mudam de faixa para pegá-la

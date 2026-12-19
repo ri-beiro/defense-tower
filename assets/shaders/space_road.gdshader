@@ -8,14 +8,15 @@ uniform vec3 road_b : source_color = vec3(0.2, 0.26, 0.5);
 uniform vec3 line_col : source_color = vec3(0.85, 0.96, 1.0);
 uniform vec3 edge_col : source_color = vec3(0.3, 0.9, 1.0);
 uniform float road_width = 11.7;
-uniform float lane_w = 3.5;
+uniform float lane_w = 3.4;
+uniform float lanes = 5.0;
 uniform float glow = 1.0;
 
 void fragment() {
 	float lat = (UV.x - 0.5) * road_width;
 	float along = UV.y;
 	float alat = abs(lat);
-	float half_road = lane_w * 1.5;
+	float half_road = lane_w * lanes * 0.5;
 	// painéis em xadrez suave (6 m x 1 faixa) com juntas escuras
 	float px = floor((lat + half_road) / lane_w);
 	float pz = floor(along / 6.0);
@@ -32,8 +33,9 @@ void fragment() {
 		ch = max(ch, (1.0 - smoothstep(0.28, 0.42, abs(yy + abs(lane_c) * 0.85))) * step(abs(yy), 2.2));
 	}
 	col = mix(col, line_col, ch * inl * 0.28);
-	// divisórias tracejadas e bordas contínuas
-	float dash = (1.0 - smoothstep(0.08, 0.14, abs(alat - lane_w * 0.5))) * step(fract(along / 8.0), 0.5);
+	// divisórias tracejadas entre as faixas (só dentro do asfalto) e bordas contínuas
+	float div_d = abs(fract(lat / lane_w + 0.5 * (1.0 - mod(lanes, 2.0))) - 0.5) * lane_w;
+	float dash = (1.0 - smoothstep(0.08, 0.14, div_d)) * step(fract(along / 8.0), 0.5) * step(alat, half_road - 1.0);
 	float edge = smoothstep(half_road - 0.2, half_road - 0.1, alat);
 	float edge_line = (1.0 - smoothstep(0.06, 0.12, abs(alat - (half_road - 0.4))));
 	col = mix(col, line_col, max(dash, edge_line * 0.9));

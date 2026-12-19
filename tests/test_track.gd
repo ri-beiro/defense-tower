@@ -70,7 +70,7 @@ func test_gates_and_pads() -> void:
 		check(pads.size() >= 3, "%s: placas de turbo (%d)" % [c.id, pads.size()])
 		var ok := true
 		for p in pads:
-			if p.x < 150.0 or p.x > t.length - 120.0 or absf(p.y) > 1.0:
+			if p.x < 150.0 or p.x > t.length - 120.0 or absf(p.y) > TrackData.LANE_MAX:
 				ok = false
 			for f in g:
 				if absf(f * t.length - p.x) < 40.0:

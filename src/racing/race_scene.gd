@@ -25,8 +25,6 @@ var _steer: Array[float] = []
 var _last_speed := 0.0
 var cam_xf := Transform3D()
 var tags: Array = []                   # etiqueta de nome sobre cada carro rival (ou null)
-var _pending_lane := 0                 # toque recebido durante uma troca: executa assim que possível
-var _pending_t := 0.0
 
 const STYLE_COLORS := {"urbano": Color("4fc3ff"), "costeiro": Color("3bd1c3"), "montanha": Color("c08bff"), "deserto": Color("ff7a4a"),
 	"moderno": Color("ff6ad5"), "noturno": Color("8a5cff"), "tecnico": Color("7dffcf"), "velocidade": Color("ffd23a")}
@@ -85,7 +83,7 @@ func _ready() -> void:
 	if QAAutoplay.args().has("hero"):
 		var hv := String(QAAutoplay.args().hero).split(",")
 		_hero_shot = Vector3(float(hv[0]), float(hv[1]), float(hv[2]))
-	hud.lane.connect(_on_lane)
+	hud.steer.connect(_on_steer)
 	hud.hold.connect(func(on: bool): sim.set_hold(on))
 	hud.card_picked.connect(_on_card)
 	hud.pause_toggled.connect(_on_pause)
@@ -135,16 +133,9 @@ func _quit() -> void:
 	GameManager.back_to_menu()
 
 
-func _on_lane(dir: int) -> void:
-	if sim.phase != RaceSim.Phase.RUNNING:
-		return
-	if sim.change_lane(sim.player, dir):
-		Audio.play("lane", -6.0)
-		_pending_lane = 0
-	elif sim.player.is_changing() or sim.player.lane_cd > 0.0:
-		# ainda trocando: guarda o toque por um instante para não "perder" o comando
-		_pending_lane = dir
-		_pending_t = 0.5
+func _on_steer(dir: int, fresh: bool) -> void:
+	if sim.player_steer(dir, fresh) and fresh:
+		Audio.play("lane", -9.0, randf_range(0.95, 1.08))
 
 
 ## Etiqueta flutuante com o nome do rival (pílula escura + bolinha da cor da equipe).
@@ -220,14 +211,6 @@ func _physics_process(_delta: float) -> void:
 		return
 	for i in sim.racers.size():
 		prev_state[i] = Vector2(sim.racers[i].dist, sim.racers[i].x)
-	if _pending_lane != 0:
-		_pending_t -= RaceSim.DT
-		if _pending_t <= 0.0 or sim.phase != RaceSim.Phase.RUNNING:
-			_pending_lane = 0
-		elif not sim.player.is_changing() and sim.player.lane_cd <= 0.0:
-			var d := _pending_lane
-			_pending_lane = 0
-			_on_lane(d)
 	var was := sim.phase
 	sim.step(RaceSim.DT)
 	_handle_events()
@@ -284,11 +267,11 @@ func _handle_events() -> void:
 				Audio.play("overheat", -4.0)
 				cam.shake(0.6)
 			"overtake":
-				hud.message("Ultrapassagem!  P%d" % int(e.pos), UI.GREEN, 36, "overtake")
+				hud.feed_event("Passou %s · P%d" % [hud.racer_name(sim.racers[int(e.other)]), int(e.pos)], UI.GREEN, "overtake", true)
 				Audio.play("overtake", -3.0)
 				cam.kick(1.0)
 			"overtaken":
-				hud.message("Ultrapassado — P%d" % int(e.pos), Color("ff8a8a"), 28)
+				hud.feed_event("%s passou você · P%d" % [hud.racer_name(sim.racers[int(e.other)]), int(e.pos)], Color("ff7a7a"))
 				Audio.play("overtaken", -8.0)
 			"collision", "bump":
 				var a: int = e.racer
@@ -297,7 +280,8 @@ func _handle_events() -> void:
 					cam.shake(1.0 if e.type == "collision" else 0.5)
 					Audio.play("collision" if e.type == "collision" else "bump", -2.0)
 					if e.type == "collision":
-						hud.message("CONTATO!", Color("ff7a3a"), 34, "collision")
+						var other_i := b if a == sim.player.idx else a
+						hud.feed_event("Contato com %s" % hud.racer_name(sim.racers[other_i]), Color("ff8a3a"), "collision")
 						if bool(GameManager.p().settings.get("vibration", true)):
 							Input.vibrate_handheld(60)
 				var pa := cars[a].global_position.lerp(cars[b].global_position, 0.5)
@@ -310,6 +294,10 @@ func _handle_events() -> void:
 				var c := DataDB.card(e.card)
 				var col: Color = CardSystem.type_color(c)
 				cars[int(e.racer)].flash(col, 1.4)
+				if not me:
+					# o que os rivais pegam nos portões aparece no feed lateral
+					var rc: Color = CardSystem.RARITY_COLORS.get(c.rarity, Color.WHITE)
+					hud.feed_event("%s pegou %s" % [hud.racer_name(sim.racers[int(e.racer)]), c.name], col.lerp(rc, 0.35), c.icon)
 				if me:
 					vfx.ring(cars[int(e.racer)].global_position, col, 11.0)
 					hud.card_banner(c)
@@ -320,36 +308,36 @@ func _handle_events() -> void:
 				if me:
 					Audio.play("attack", -4.0, 1.2)
 					if int(e.target) < 0:
-						hud.message("Míssil sem alvo no alcance", UI.MUTED, 26)
+						hud.feed_event("Míssil sem alvo no alcance", UI.MUTED, "rocket")
 				elif int(e.target) == sim.player.idx:
-					hud.message("MÍSSIL CHEGANDO!", Color("ff4d4d"), 32, "warning")
+					hud.feed_event("%s lançou míssil em você!" % hud.racer_name(sim.racers[int(e.racer)]), Color("ff4d4d"), "warning", true)
 					Audio.play("error", -6.0)
 			"attack_hit":
 				var t: int = e.racer
 				cfx.missile_impact(t, false)
 				cars[t].flash(Color(1, 0.15, 0.15), 2.0)
 				if me:
-					hud.message("ATINGIDO POR MÍSSIL!", Color("ff4d4d"), 34, "collision")
+					hud.feed_event("Míssil de %s te acertou" % hud.racer_name(sim.racers[int(e.by)]), Color("ff4d4d"), "collision", true)
 					Audio.play("collision", -2.0)
 					cam.shake(1.2)
 					if bool(GameManager.p().settings.get("vibration", true)):
 						Input.vibrate_handheld(80)
 				elif int(e.by) == sim.player.idx:
-					hud.message("Míssil acertou %s!" % sim.racers[t].name, UI.ORANGE, 30, "rocket")
+					hud.feed_event("Míssil acertou %s" % hud.racer_name(sim.racers[t]), UI.ORANGE, "rocket", true)
 					Audio.play("attack", -4.0)
 			"attack_blocked", "attack_immune", "attack_reflect", "shield_save":
 				cfx.missile_impact(int(e.racer), true)
 				if me:
-					hud.message("ESCUDO BLOQUEOU!", UI.CYAN, 32, "shield")
+					hud.feed_event("Escudo bloqueou!", UI.CYAN, "shield", true)
 					Audio.play("shield", -3.0)
 				elif int(e.get("by", -1)) == sim.player.idx:
-					hud.message("Míssil bloqueado pelo escudo", UI.MUTED, 26)
+					hud.feed_event("%s bloqueou seu míssil" % hud.racer_name(sim.racers[int(e.racer)]), UI.MUTED, "shield")
 			"rear_hit":
 				cfx.rear_hit(int(e.racer), int(e.other))
 				if me:
 					cam.shake(1.1)
 					Audio.play("collision", -2.0)
-					hud.message("BATIDA! −%d%%" % int(round(float(e.loss) * 100.0)), Color("ff6a3a"), 34, "collision")
+					hud.feed_event("Bateu em %s · −%d%%" % [hud.racer_name(sim.racers[int(e.other)]), int(round(float(e.loss) * 100.0))], Color("ff6a3a"), "collision", true)
 					if bool(e.get("shield", false)):
 						cfx.shield_block(int(e.racer))
 					if bool(GameManager.p().settings.get("vibration", true)):
@@ -365,25 +353,29 @@ func _handle_events() -> void:
 			"pass_boost":
 				cfx.pass_boost(int(e.racer))
 				if me:
-					hud.message("IMPULSO!", Color("c77dff"), 32, "overtake")
+					hud.feed_event("Impulso de ultrapassagem!", Color("c77dff"), "overtake")
 					Audio.play("turbo", -4.0, 0.9)
 					cam.kick(1.3)
 			"synergy":
 				if me:
-					hud.message("SINERGIA: %s" % String(e.name).to_upper(), UI.GOLD, 36, "sparkles")
+					hud.feed_event("Sinergia: %s" % String(e.name), UI.GOLD, "sparkles", true)
 					Audio.play("reward", -3.0)
 			"lap":
 				if int(e.lap) == sim.laps:
 					hud.message("ÚLTIMA VOLTA!", Color.WHITE, 42, "flag")
 				else:
-					hud.message("VOLTA %d" % int(e.lap), Color.WHITE, 36)
+					hud.feed_event("Volta %d de %d" % [int(e.lap), sim.laps], Color.WHITE, "flag")
 			"finish":
 				if me:
 					hud.message("BANDEIRADA!  P%d" % int(e.pos), UI.GOLD, 46, "flag")
 			"lane_denied":
 				if me and e.reason == "bloqueio":
-					hud.message("Troca bloqueada!", Color("ff6060"), 26)
+					hud.feed_event("Direção travada!", Color("ff6060"), "warning")
 					Audio.play("error", -8.0)
+			"edge":
+				if me:
+					cam.shake(0.35)
+					Audio.play("bump", -10.0, 1.2)
 			"burst":
 				if me:
 					Audio.play("turbo", -6.0)
@@ -392,7 +384,7 @@ func _handle_events() -> void:
 				if me:
 					Audio.play("turbo", -4.0, 1.15)
 					cam.kick(1.0)
-					hud.message("TURBO!", Color("ffb43a"), 30, "bolt")
+					hud.feed_event("Placa de turbo!", Color("ffb43a"), "bolt")
 
 
 func _process(delta: float) -> void:
@@ -471,8 +463,9 @@ func _place_all(f: float, delta := 0.016) -> void:
 		var vx := (x - _prev_x[i]) / maxf(delta, 0.001)
 		_prev_x[i] = x
 		var yaw := clampf(-atan2(vx, maxf(8.0, r.speed)), -0.3, 0.3)
-		_steer[i] = lerpf(_steer[i], clampf(-yaw * 3.0, -1.0, 1.0), minf(1.0, delta * 10.0))
-		xf.basis = xf.basis * Basis(Vector3.UP, -_steer[i] * 0.1)
+		_steer[i] = lerpf(_steer[i], clampf(-yaw * 3.2, -1.0, 1.0), minf(1.0, delta * 10.0))
+		# o nariz aponta para onde a nave vai (curva de verdade, não só deslizar de lado)
+		xf.basis = xf.basis * Basis(Vector3.UP, -_steer[i] * (0.17 if r.is_player else 0.1))
 		var car := cars[i]
 		car.global_transform = xf
 		var acc := 0.0

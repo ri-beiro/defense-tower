@@ -243,6 +243,25 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - Loja: saíram os pacotes de Fragmentos e Materiais; ficam os de Peças de piloto (diamantes). Presente diário só em Moedas.
 - Ícone novo da Peça de piloto: quebra-cabeça laranja com capacete em relevo (render 3D). Barra do topo com ícones maiores.
 
+### Revisão 22 — Etapa 2: corrida (feed lateral, direção livre, pista larga)
+- Pesquisa: jogos de corrida mobile usam metades da tela para virar (Asphalt "tap steer": segurar vira);
+  "kill feed" de jogos competitivos = fila curta, limitada, perto das informações relacionadas.
+- **Pista mais larga**: 5 faixas de 3,4 m (`TrackData.LANES`/`LANE_MAX`/`ROAD_HALF` = 8,5 m, `X_MAX`); shader do
+  deque com divisórias para N faixas; arco de largada e portões escalados (`TrackBuilder.ARCH`); placas de turbo em
+  −2..2. A IA continua em faixas (agora −2..2), com a mesma busca de faixa interna ±1 nas curvas.
+- **Direção livre do jogador** (`Racer.free_steer`, `RaceSim.player_steer(dir, fresh)`, `_steer_move`): toque curto
+  desloca ~1,7 m (meia faixa); segurar vira continuamente, de 6 a 14 m/s em 0,55 s; ao soltar a nave endireita
+  rápido. Asas melhores e cartas de troca viram mais rápido. Bordas seguram a nave (evento `edge`). Contato lateral
+  empurra de lado (`_steer_contact`) e só pune quem estava fechando o outro (`_steering_into`).
+- HUD: sinal `steer(dir, fresh)` com vários dedos (vale o último; arrastar para a outra metade troca o lado), teclas
+  ←/→ seguradas; dica "toque para desviar um pouco / segure para virar mais rápido". Nave inclina e aponta o nariz.
+- **Feed lateral** (`RaceHUD.feed_event`): abaixo do nome do circuito, até 4 itens de 4 s que entram deslizando —
+  ultrapassagens (feitas e sofridas), cartas que cada rival pega, mísseis, escudos, batidas, sinergias, placas e
+  voltas. No centro da tela ficam só largada, última volta e bandeirada.
+- Equilíbrio conferido com 150 corridas da etapa 30: 55/150 vitórias (antes 54/150). O teste de equilíbrio usa
+  40 corridas nas etapas em que é preciso vencer.
+- QA: `--qa-steer=t0,t1,dir` segura a direção na corrida de teste.
+
 ## Testes
 
 `godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e
