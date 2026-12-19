@@ -130,10 +130,13 @@ func _draw(ci: RID, rect: Rect2) -> void:
 	var inner := fr.grow(-inset)
 	if inner.size.y < 6.0:
 		return
-	if shade.bg_color.a > 0.0:
-		var sh_h := inner.size.y * 0.42
-		shade.draw(ci, Rect2(inner.position + Vector2(0, inner.size.y - sh_h), Vector2(inner.size.x, sh_h)))
-	if gloss.bg_color.a > 0.0:
+	# luz de cima para baixo: véu claro no topo → leve escurecimento na base (sem faixas/costuras)
+	var rad := maxf(radius - inset, 2.0)
+	if face.bg_color.a > 0.3 and inner.size.x > 12.0 and inner.size.y * 0.5 > rad + 2.0:
+		var top_a := clampf(gloss.bg_color.a * 1.6, 0.05, 0.16)
+		_band(ci, inner, rad, true, inner.position.y + inner.size.y * 0.5, Color(1, 1, 1, top_a), Color(1, 1, 1, 0.0))
+		_band(ci, inner, rad, false, inner.position.y + inner.size.y * 0.5, Color(0, 0.01, 0.05, 0.0), Color(0, 0.01, 0.05, 0.18))
+	elif gloss.bg_color.a > 0.0:
 		gloss.draw(ci, Rect2(inner.position, Vector2(inner.size.x, inner.size.y * gloss_frac)))
 	rim.draw(ci, inner)
 
@@ -163,6 +166,38 @@ func _draw_bevel(ci: RID, rect: Rect2) -> void:
 	rim.draw(ci, fr.grow(-1.0))
 	if ink_ring.border_width_top > 0:
 		ink_ring.draw(ci, fr)
+
+
+## Metade de cima (top=true) ou de baixo de um retângulo arredondado, cortada em y_cut, com
+## degradê vertical c0 (topo da faixa) → c1 (base da faixa).
+static func _band(ci: RID, r: Rect2, rad: float, top: bool, y_cut: float, c0: Color, c1: Color, seg := 7) -> void:
+	rad = minf(rad, minf(r.size.x, r.size.y) * 0.5)
+	var pts := PackedVector2Array()
+	var cs := [Vector2(r.end.x - rad, r.position.y + rad), Vector2(r.end.x - rad, r.end.y - rad),
+		Vector2(r.position.x + rad, r.end.y - rad), Vector2(r.position.x + rad, r.position.y + rad)]
+	if top:
+		_arc(pts, cs[0], rad, 0, seg)
+		pts.append(Vector2(r.end.x, y_cut))
+		pts.append(Vector2(r.position.x, y_cut))
+		_arc(pts, cs[3], rad, 3, seg)
+	else:
+		pts.append(Vector2(r.end.x, y_cut))
+		_arc(pts, cs[1], rad, 1, seg)
+		_arc(pts, cs[2], rad, 2, seg)
+		pts.append(Vector2(r.position.x, y_cut))
+	var y0 := r.position.y if top else y_cut
+	var y1 := y_cut if top else r.end.y
+	var cols := PackedColorArray()
+	for p in pts:
+		cols.append(c0.lerp(c1, clampf((p.y - y0) / maxf(y1 - y0, 1.0), 0.0, 1.0)))
+	RenderingServer.canvas_item_add_polygon(ci, pts, cols)
+
+
+static func _arc(pts: PackedVector2Array, c: Vector2, rad: float, i: int, seg: int) -> void:
+	var a0 := -PI * 0.5 + PI * 0.5 * i
+	for k in seg + 1:
+		var a := a0 + PI * 0.5 * float(k) / float(seg)
+		pts.append(c + Vector2(cos(a), sin(a)) * rad)
 
 
 static func _rrect(r: Rect2, rad: float, seg := 7) -> PackedVector2Array:

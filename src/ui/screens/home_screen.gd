@@ -151,7 +151,8 @@ func _tile(icon: String, text: String, screen: String) -> Control:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ic := MenuIcon.new().setup(icon)
-	ic.custom_minimum_size = Vector2(0, 74)
+	ic.custom_minimum_size = Vector2(0, 80)
+	UI.shine(ic, 6.0, randf() * 6.0, 0.4)
 	v.add_child(ic)
 	var l := UI.label(text, 25, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0.02, 0.08, 0.7))
@@ -183,31 +184,31 @@ func _round(anchor: Vector2, pos: Vector2, icon: String, text: String, badge: in
 	b.size = Vector2(96, 96)
 	for st in ["normal", "hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	var disc := Disc.new()
-	disc.rim = UI.YELLOW if ring >= 0.0 else Color("8fb2ff")
-	disc.locked = locked
-	disc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(disc)
-	b.button_down.connect(func(): disc.pressed = true; disc.queue_redraw())
-	b.button_up.connect(func(): disc.pressed = false; disc.queue_redraw())
+
 	b.pressed.connect(func():
 		Audio.play("click", -4.0)
 		on_press.call())
 	UI.press_fx(b)
+	b.button_down.connect(func():
+		holder.pivot_offset = Vector2(60, 48)
+		holder.create_tween().tween_property(holder, "scale", Vector2(0.92, 0.92), 0.07))
+	b.button_up.connect(func():
+		holder.create_tween().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).tween_property(holder, "scale", Vector2.ONE, 0.5))
 	holder.add_child(b)
 	root = holder
 	if ring >= 0.0:
 		var rg := Ring.new()
 		rg.value = ring
 		rg.position = Vector2(4, -8) + Vector2(8, 8)
-		rg.size = Vector2(96, 96)
-		rg.position = Vector2(12, 0)
+		rg.size = Vector2(112, 112)
+		rg.position = Vector2(4, -8)
 		rg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(rg)
 	var ic := MenuIcon.new().setup(icon, Color(1, 1, 1, 0.55) if locked else Color.WHITE)
-	ic.position = Vector2(26, 12)
-	ic.size = Vector2(68, 68)
+	ic.position = Vector2(10, -2)
+	ic.size = Vector2(100, 100)
+	if not locked:
+		UI.shine(ic, 5.0, randf() * 5.0, 0.5)
 	root.add_child(ic)
 	var l := _outlined(UI.label(text, 21, Color.WHITE, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
 	l.position = Vector2(-10, 98)
@@ -243,47 +244,3 @@ class Ring extends Control:
 		draw_arc(c, r, -PI / 2.0, -PI / 2.0 + TAU, 48, Color(1, 1, 1, 0.12), 6.0, true)
 		if value > 0.0:
 			draw_arc(c, r, -PI / 2.0, -PI / 2.0 + TAU * clampf(value, 0.0, 1.0), 48, Color("ffd23a"), 6.0, true)
-
-
-## Disco do botão redondo: sombra curta embaixo, contorno escuro, aro colorido, face em
-## degradê azul-marinho e brilho de vidro no topo. Nítido (vetorial) em qualquer tela.
-class Disc extends Control:
-	var rim := Color("8fb2ff")
-	var locked := false
-	var pressed := false
-
-	func _draw() -> void:
-		var c := size * 0.5 + Vector2(0, 2.0 if pressed else 0.0)
-		var r := minf(size.x, size.y) * 0.5 - 3.0
-		# sombra: 3 círculos suaves deslocados para baixo
-		if not pressed:
-			for i in 3:
-				draw_circle(c + Vector2(0, 4.0 + i), r + 1.0 - i * 0.5, Color(0, 0.01, 0.05, 0.16))
-		draw_circle(c, r + 2.5, Color("0a0f24"))
-		var rc := rim if not locked else Color("6b7590")
-		_grad_circle(c, r, rc.lightened(0.35), rc.darkened(0.3))
-		var face_top := Color("2d4280") if not locked else Color("343a52")
-		var face_bot := Color("101a3c") if not locked else Color("1b1f30")
-		if pressed:
-			face_top = face_top.lightened(0.12)
-		_grad_circle(c, r - 4.5, face_top, face_bot)
-		# brilho de vidro na metade de cima
-		var pts := PackedVector2Array()
-		var cols := PackedColorArray()
-		var rr := r - 8.0
-		for k in 25:
-			var a := PI + PI * float(k) / 24.0
-			var p := c + Vector2(cos(a) * rr, sin(a) * rr * 0.78) + Vector2(0, -rr * 0.12)
-			pts.append(p)
-			cols.append(Color(1, 1, 1, 0.2 * clampf(1.0 - (p.y - (c.y - rr)) / rr, 0.0, 1.0)))
-		draw_polygon(pts, cols)
-
-	func _grad_circle(c: Vector2, r: float, top: Color, bot: Color) -> void:
-		var pts := PackedVector2Array()
-		var cols := PackedColorArray()
-		for k in 48:
-			var a := TAU * float(k) / 48.0
-			var p := c + Vector2(cos(a), sin(a)) * r
-			pts.append(p)
-			cols.append(top.lerp(bot, (p.y - (c.y - r)) / (2.0 * r)))
-		draw_polygon(pts, cols)

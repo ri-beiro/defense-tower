@@ -6,6 +6,10 @@ extends RefCounted
 
 const CURRENCIES: Array[String] = ["credits", "fragments", "materials", "tokens", "diamonds"]
 const NAMES := {"credits": "Créditos", "fragments": "Fragmentos", "materials": "Materiais", "tokens": "Tokens", "diamonds": "Diamantes"}
+## Para que serve cada moeda (aparece ao tocar na moeda da barra superior).
+const USES := {"credits": "Créditos: sorteiam peças no Hangar.", "fragments": "Fragmentos: abrem caixas de peça.",
+	"materials": "Materiais: evoluem pilotos e ampliam o inventário.", "tokens": "Tokens: recrutam novos pilotos.",
+	"diamonds": "Diamantes: moeda premium da Loja."}
 const COLORS := {"credits": Color("ffc83d"), "fragments": Color("4fc3f7"), "materials": Color("b388ff"), "tokens": Color("ff6d3a"), "diamonds": Color("5ee7ff")}
 const POS_MULT: Array[float] = [1.0, 0.8, 0.68, 0.58, 0.5, 0.44, 0.38, 0.33, 0.3, 0.28, 0.26, 0.24, 0.22, 0.21, 0.2, 0.2]
 const CRATE_COST := 25

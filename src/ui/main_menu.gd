@@ -473,11 +473,17 @@ func _build_topbar() -> void:
 		ic.custom_minimum_size = Vector2(32, 32)
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		e.add_child(ic)
-		if k == "diamonds":
-			# diamantes: toque abre a loja
-			e.mouse_filter = Control.MOUSE_FILTER_STOP
-			e.gui_input.connect(func(ev):
-				if ev is InputEventMouseButton and ev.pressed and current_name != "shop":
+		UI.shine(ic, 6.0, float(i) * 0.9, 0.45)
+		# toque numa moeda: diz para que serve (diamantes também abrem a loja)
+		e.mouse_filter = Control.MOUSE_FILTER_STOP
+		e.gui_input.connect(func(ev):
+			if ev is InputEventMouseButton and ev.pressed:
+				Events.toast.emit(Economy.USES.get(k, ""), "info")
+				ic.pivot_offset = ic.size * 0.5
+				var tw := ic.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				tw.tween_property(ic, "scale", Vector2(1.3, 1.3), 0.1)
+				tw.tween_property(ic, "scale", Vector2.ONE, 0.25)
+				if k == "diamonds" and current_name != "shop":
 					_on_screen("shop", {}))
 		var amt := UI.label(UI.fmt_int(int(pr.currencies.get(k, 0))), 20, Color.WHITE, "Black")
 		amt.name = "Amount"

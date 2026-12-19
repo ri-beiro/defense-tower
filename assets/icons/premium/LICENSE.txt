@@ -1,0 +1,13 @@
+Ícones premium do COSMO RACERS — renderizados em 3D (Blender/Cycles) por tools/blender/render_icons.py.
+
+Modelos próprios do projeto (sem terceiros): moeda, diamante, peça de quebra-cabeça, lingotes, medalhão,
+peças da nave (propulsor, casco, asas, escudo, reator), medalhões de fundo.
+
+Silhuetas extrudadas em 3D a partir de game-icons.net — Creative Commons Attribution 3.0 (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+- Lorc: auto-repair (hangar), ringed-planet (circuits), cog (settings),
+  padlock (lock), rocket (relevo da moeda de créditos)
+- Skoll: bullseye (missions)
+- Delapouite: astronaut-helmet (pilots e relevo do token), trophy-cup (leagues), laurels-trophy (cosmos_prix),
+  ticket (pass), shopping-bag (shop), checkered-flag (flag)
+Modificações: convertidas em volume 3D com chanfro, materiais, iluminação e sombra.

@@ -19,15 +19,15 @@ const GLASS := Color("7fe3ff")
 const IMG := {"wrench": "hammer_and_wrench", "helmet": "astronaut", "trophy": "trophy", "cup": "1st_place_medal",
 	"flag": "chequered_flag", "ticket": "ticket", "target": "bullseye", "map": "ringed_planet", "gear": "gear",
 	"lock": "locked", "check": "check_mark_button", "star": "star", "medal": "sports_medal", "shop": "shopping_bags"}
-## Ícones de jogo (game-icons.net, CC BY 3.0, estilizados com degradê/contorno — ver
-## assets/icons/game/LICENSE.txt). Têm prioridade sobre os Fluent. As peças vêm em tons claros
-## para receber a cor do nível por modulação (o contorno escuro continua escuro).
+## Ícones premium renderizados em 3D (Blender/Cycles, tools/blender/render_icons.py — ver
+## assets/icons/premium/LICENSE.txt): medalhões com luz, reflexo e sombra. Têm prioridade sobre
+## os Fluent. As peças vêm em cinza neutro para receber a cor do nível por modulação.
 const GAME := {"wrench": "hangar", "helmet": "pilots", "trophy": "leagues", "cup": "cosmos_prix",
 	"flag": "flag", "ticket": "pass", "target": "missions", "map": "circuits", "gear": "settings",
 	"lock": "lock", "shop": "shop", "thruster": "part_thruster", "hull": "part_hull",
 	"wings": "part_wings", "shield": "part_shield", "reactor": "part_reactor"}
-const PART_OWN := {"thruster": Color("ffa54a"), "hull": Color("cfe0ff"), "wings": Color("7fdcff"),
-	"shield": Color("6ef0a8"), "reactor": Color("ffd84a")}
+const PART_OWN := {"thruster": Color("ffc07a"), "hull": Color("e6eeff"), "wings": Color("a6e8ff"),
+	"shield": Color("9cf5c4"), "reactor": Color("ffe27a")}
 static var _tex: Dictionary = {}
 
 var icon := "flag"
@@ -63,7 +63,7 @@ func _col(own: Color) -> Color:
 static func game_image(name: String) -> Texture2D:
 	var key := "game/" + name
 	if not _tex.has(key):
-		var p := "res://assets/icons/game/%s.png" % name
+		var p := "res://assets/icons/premium/%s.png" % name
 		_tex[key] = load(p) if ResourceLoader.exists(p) else null
 	return _tex[key]
 
@@ -73,7 +73,7 @@ func _draw() -> void:
 		var gt := game_image(GAME[icon])
 		if gt:
 			texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			var s := minf(size.x, size.y) * 1.12
+			var s := minf(size.x, size.y) * 1.06
 			var own := color.r >= 0.99 and color.g >= 0.99 and color.b >= 0.99
 			var mod := color
 			if own and color.a < 0.99:

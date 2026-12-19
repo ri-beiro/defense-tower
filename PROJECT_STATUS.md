@@ -217,11 +217,19 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   produtos consumíveis com os mesmos ids, keystore de release, build Gradle com o plugin em `addons/GodotGooglePlayBilling`.
 - **Ícones e botões (revisão 19)**: ícones de menu e das peças trocados por ícones do game-icons.net (CC BY 3.0,
   Lorc/Delapouite/Sbed) estilizados num único padrão de jogo — degradê, relevo, contorno escuro e sombra
-  (`assets/icons/game/`, gerados por `tools/icons/gen_game_icons.py`; peças em tons claros para receber a cor do nível).
+  (substituídos na revisão 20 pelos ícones 3D renderizados).
   Botões refeitos (`SkinBox`/`UI.button`): contorno na cor do botão (não preto), espessura 3D mais fina, face em degradê
   limpo sem faixa escura, brilho que some suave, sombra curta embaixo (sem auréola), texto escuro no amarelo e branco com
   contorno fino nos coloridos. Botões redondos da tela inicial viraram discos com aro, degradê e brilho de vidro.
 
+- **Etapa 1 — interface premium (revisão 20)**: ícones renderizados em 3D no Blender/Cycles (luz de estúdio, metal,
+  verniz, reflexos e sombra de contato): medalhões de menu com aro dourado, moedas sob medida (moeda de ouro com foguete,
+  diamante lapidado, quebra-cabeça para Fragmentos, lingotes para Materiais, medalhão com capacete para Tokens) e peças
+  da nave modeladas arredondadas (tingidas pela cor do nível). Fontes trocadas por Lilita One (títulos/botões/números) e
+  Nunito (textos). Painéis com luz de cima para baixo sem faixas. Brilho passando pelos ícones (shader
+  `icon_shine.gdshader`), botões redondos com mola ao toque e toque na moeda da barra explica para que ela serve.
+  Próximas etapas: 2) corrida — feed de eventos ao lado, pista mais larga e direção contínua; 3) pistas e placas;
+  4) pilotos, animações dos poderes e sons.
 ## Testes
 
 `godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e

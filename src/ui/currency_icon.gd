@@ -1,7 +1,8 @@
 class_name CurrencyIcon
 extends Control
-## Ícones das moedas (IconArt): moeda de ouro com estrela, cristal facetado, porca hexagonal e
-## estrela-token. Nítidos em qualquer resolução.
+## Ícones das moedas: renders 3D premium (assets/icons/premium/cur_*.png) — moeda de ouro com
+## foguete, diamante lapidado, peça de quebra-cabeça (fragmentos), lingotes (materiais) e
+## medalhão com capacete (tokens). Fluent/IconArt ficam como reserva.
 
 var kind := "credits"
 
@@ -10,6 +11,13 @@ const IMG := {"credits": "coin", "fragments": "puzzle_piece", "materials": "nut_
 
 
 func _draw() -> void:
+	# ícone premium renderizado em 3D (moeda, diamante, quebra-cabeça, lingotes, medalhão)
+	var pt := MenuIcon.game_image("cur_" + kind)
+	if pt:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var ps := minf(size.x, size.y) * 1.18
+		draw_texture_rect(pt, Rect2((size - Vector2(ps, ps)) * 0.5, Vector2(ps, ps)), false)
+		return
 	var t := MenuIcon.image(IMG.get(kind, ""))
 	if t:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

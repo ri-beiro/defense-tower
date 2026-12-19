@@ -37,7 +37,7 @@ window/handheld/orientation=1
 
 [gui]
 
-theme/custom_font="res://assets/fonts/TitilliumWeb-SemiBold.ttf"
+theme/custom_font="res://assets/fonts/Nunito-Bold.ttf"
 common/drop_mouse_on_gui_input_disabled=true
 
 [input_devices]

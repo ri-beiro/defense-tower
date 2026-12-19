@@ -423,7 +423,7 @@ func _start_finish() -> void:
 	_box(Vector3(12.2, 0.22, 1.05), Transform3D(Basis(), Vector3(0, 9.75, 0)), glow_mat(c(3)), g)
 	var lbl := Label3D.new()
 	lbl.text = "COSMO RACERS"
-	lbl.font = load("res://assets/fonts/TitilliumWeb-Black.ttf")
+	lbl.font = load("res://assets/fonts/LilitaOne-Regular.ttf")
 	lbl.font_size = 200
 	lbl.pixel_size = 0.0055
 	lbl.position = Vector3(0, 11.15, 0.52)
@@ -492,7 +492,7 @@ func _gates() -> void:
 		g.add_child(cur)
 		var lbl := Label3D.new()
 		lbl.text = "PORTÃO DE HABILIDADE"
-		lbl.font = load("res://assets/fonts/TitilliumWeb-Black.ttf")
+		lbl.font = load("res://assets/fonts/LilitaOne-Regular.ttf")
 		lbl.font_size = 150
 		lbl.pixel_size = 0.005
 		lbl.position = Vector3(0, 11.6, 0.0)

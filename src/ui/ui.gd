@@ -19,12 +19,16 @@ const GOLD := Color("ffc83d")
 const GREEN := Color("2ed47a")
 const CYAN := Color("00d8ff")
 
+## Tipografia: Lilita One (títulos, botões e números — grossa e arredondada, estilo jogo casual)
+## e Nunito (textos — arredondada e legível). Ambas OFL.
+const FONT_FILES := {"Black": "LilitaOne-Regular", "Bold": "Nunito-ExtraBold", "SemiBold": "Nunito-Bold",
+	"Regular": "Nunito-SemiBold", "Light": "Nunito-SemiBold"}
 static var _fonts: Dictionary = {}
 
 
 static func font(weight := "SemiBold") -> FontFile:
 	if not _fonts.has(weight):
-		_fonts[weight] = load("res://assets/fonts/TitilliumWeb-%s.ttf" % weight)
+		_fonts[weight] = load("res://assets/fonts/%s.ttf" % FONT_FILES.get(weight, "Nunito-Bold"))
 	return _fonts[weight]
 
 
@@ -142,6 +146,19 @@ static func button(text: String, kind := "primary", size := 30, min_h := 92) -> 
 	if kind in ["primary", "gold", "green"]:
 		Shine.attach(b, rad)
 	return b
+
+
+## Brilho que atravessa o ícone periodicamente (shader). offset desencontra ícones vizinhos.
+static var _shine_shader: Shader = null
+static func shine(c: CanvasItem, period := 4.5, offset := -1.0, strength := 0.6) -> void:
+	if _shine_shader == null:
+		_shine_shader = load("res://assets/shaders/icon_shine.gdshader")
+	var m := ShaderMaterial.new()
+	m.shader = _shine_shader
+	m.set_shader_parameter("period", period)
+	m.set_shader_parameter("offset", offset if offset >= 0.0 else randf() * period)
+	m.set_shader_parameter("strength", strength)
+	c.material = m
 
 
 static func hbox(sep := 12) -> HBoxContainer:
