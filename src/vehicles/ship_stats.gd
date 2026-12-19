@@ -18,6 +18,24 @@ static func points(level: int) -> float:
 	return 10.0 + 7.0 * float(clampi(level, 1, MAX_LEVEL) - 1)
 
 
+## Cor da pintura de cada nível (1..13): a peça muda de cor na nave a cada nível instalado.
+## Segue as faixas de raridade da interface: prata → azul → verde → roxo → ouro.
+const LEVEL_COLORS: Array[Color] = [Color("98a3b4"), Color("c6d2e4"), Color("6ab8ff"), Color("2f7bff"), Color("2546c8"),
+	Color("45de8e"), Color("13b56b"), Color("0e9a8c"), Color("bd8cff"), Color("8a45ff"), Color("d23cff"),
+	Color("ffc233"), Color("ff7a1a")]
+## Primeiro nível de cada tier visual (troca de modelo); os níveis seguintes do tier ganham detalhes.
+const TIER_START := [1, 3, 6, 9, 12]
+
+
+static func level_color(level: int) -> Color:
+	return LEVEL_COLORS[clampi(level, 1, MAX_LEVEL) - 1]
+
+
+## Degrau dentro do tier (0, 1 ou 2): cada degrau acrescenta detalhes à peça.
+static func sub_level(level: int) -> int:
+	return clampi(level, 1, MAX_LEVEL) - int(TIER_START[visual_tier(level)])
+
+
 ## Tier visual (0..4) de uma peça a partir do nível.
 static func visual_tier(level: int) -> int:
 	if level <= 2:

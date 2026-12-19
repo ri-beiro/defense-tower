@@ -27,7 +27,7 @@ func build() -> void:
 			g.add_child(_tile(d))
 	v.add_child(g)
 	if not myth.is_empty():
-		var hdr := UI.label("✦ MÍTICOS  ·  os mais raros do universo", 24, DriverSystem.RARITY_COLORS.mitico, "Black")
+		var hdr := UI.label("MÍTICOS  ·  os mais raros do universo", 24, DriverSystem.RARITY_COLORS.mitico, "Black")
 		v.add_child(hdr)
 		var gm := GridContainer.new()
 		gm.columns = 4

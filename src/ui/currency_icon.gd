@@ -1,35 +1,59 @@
 class_name CurrencyIcon
 extends Control
-## Ícones vetoriais das moedas desenhados em código (nítidos em qualquer resolução).
+## Ícones das moedas (IconArt): moeda de ouro com estrela, cristal facetado, porca hexagonal e
+## estrela-token. Nítidos em qualquer resolução.
 
 var kind := "credits"
 
 
+const IMG := {"credits": "coin", "fragments": "gem_stone", "materials": "nut_and_bolt", "tokens": "glowing_star"}
+
+
 func _draw() -> void:
-	var s := size
-	var c := s * 0.5
-	var r := minf(s.x, s.y) * 0.5
+	var t := MenuIcon.image(IMG.get(kind, ""))
+	if t:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var s := minf(size.x, size.y) * 1.08
+		draw_texture_rect(t, Rect2((size - Vector2(s, s)) * 0.5, Vector2(s, s)), false)
+		return
+	var a := IconArt.new(self, size, 0.04)
 	var col: Color = Economy.COLORS.get(kind, Color.WHITE)
 	match kind:
 		"credits":
-			draw_circle(c, r, col.darkened(0.35))
-			draw_circle(c, r * 0.82, col)
-			draw_rect(Rect2(c - Vector2(r * 0.12, r * 0.45), Vector2(r * 0.24, r * 0.9)), col.darkened(0.45))
+			a.solid(a.circle(0, 0, 47), col.darkened(0.12))
+			a.detail(a.circle(0, 0, 37), col.darkened(0.3), 0.12)
+			a.detail(a.circle(0, 1, 33), col, 0.18)
+			a.detail(a.star(0, 2, 22, 9.5), col.lightened(0.55), 0.06)
+			a.flush()
 		"fragments":
-			var pts := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.8, -r * 0.1), c + Vector2(r * 0.35, r), c + Vector2(-r * 0.6, r * 0.6), c + Vector2(-r * 0.85, -r * 0.3)])
-			draw_colored_polygon(pts, col)
-			draw_line(c + Vector2(0, -r), c + Vector2(r * 0.35, r), col.lightened(0.5), 2.0)
+			var gem := a.poly([0, -48, 37, -16, 30, 26, 0, 48, -30, 26, -37, -16])
+			a.solid(gem, col, false)
+			a.detail(a.poly([0, -48, 37, -16, 0, -4]), col.lightened(0.45), 0.0)
+			a.detail(a.poly([0, -48, 0, -4, -37, -16]), col.lightened(0.2), 0.0)
+			a.detail(a.poly([37, -16, 30, 26, 0, -4]), col.darkened(0.18), 0.0)
+			a.detail(a.poly([30, 26, 0, 48, 0, -4]), col.darkened(0.32), 0.0)
+			a.detail(a.poly([0, 48, -30, 26, 0, -4]), col.darkened(0.12), 0.0)
+			a.detail(a.poly([-30, 26, -37, -16, 0, -4]), col.lightened(0.05), 0.0)
+			a.detail(a.poly([-10, -34, -2, -40, -16, -18]), Color(1, 1, 1, 0.7), 0.0)
+			a.flush()
 		"materials":
 			var hex := PackedVector2Array()
 			for i in 6:
-				hex.append(c + Vector2.from_angle(TAU * i / 6.0 + PI / 6.0) * r)
-			draw_colored_polygon(hex, col)
-			draw_circle(c, r * 0.35, col.darkened(0.4))
+				var ang := TAU * i / 6.0 + PI / 6.0
+				hex.append(a.pt(cos(ang) * 47.0, sin(ang) * 47.0))
+			a.solid(hex, col)
+			var inner := PackedVector2Array()
+			for i in 6:
+				var ang := TAU * i / 6.0 + PI / 6.0
+				inner.append(a.pt(cos(ang) * 32.0, sin(ang) * 32.0))
+			a.detail(inner, col.darkened(0.22), 0.1)
+			a.detail(a.circle(0, 0, 15, 20), IconArt.INK.lightened(0.15), 0.1)
+			a.detail(a.ellipse(-3, -4, 8, 5, 12), Color(1, 1, 1, 0.25), 0.0)
+			a.flush()
 		"tokens":
-			var star := PackedVector2Array()
-			for i in 10:
-				var rr := r if i % 2 == 0 else r * 0.45
-				star.append(c + Vector2.from_angle(TAU * i / 10.0 - PI / 2.0) * rr)
-			draw_colored_polygon(star, col)
+			a.solid(a.star(0, 3, 50, 24), col)
+			a.detail(a.star(0, 3, 30, 14), col.lightened(0.45), 0.1)
+			a.flush()
 		_:
-			draw_circle(c, r, col)
+			a.solid(a.circle(0, 0, 45), col)
+			a.flush()

@@ -1,106 +1,65 @@
 class_name CardIcon
 extends Control
-## Ícones das cartas desenhados em código (sem assets de terceiros).
+## Ícones das cartas (IconArt): reta, curva, chama, míssil, ultrapassagem e escudo — formas
+## cheias com contorno e brilho, na cor do tipo da carta.
 
 var icon := "bolt"
 var color := Color.WHITE
 
 
 func _draw() -> void:
-	var c := size * 0.5
-	var r := minf(size.x, size.y) * 0.42
-	var w := maxf(2.0, r * 0.14)
+	var a := IconArt.new(self, size)
+	var m := color
 	match icon:
 		"road":
-			# reta: pista em perspectiva + seta de velocidade
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.25, -r), c + Vector2(r * 0.25, -r), c + Vector2(r * 0.85, r), c + Vector2(-r * 0.85, r)]), color.darkened(0.45))
+			a.solid(a.poly([-14, -46, 14, -46, 46, 46, -46, 46]), Color("2c3556"), false)
 			for i in 3:
-				var y := -r * 0.75 + i * r * 0.62
-				draw_line(c + Vector2(0, y), c + Vector2(0, y + r * 0.32), color, w)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.55, -r * 0.05), c + Vector2(0, -r * 0.6), c + Vector2(r * 0.55, -r * 0.05), c + Vector2(r * 0.3, -r * 0.05), c + Vector2(0, -r * 0.33), c + Vector2(-r * 0.3, -r * 0.05)]), color)
+				var y := -36.0 + i * 28.0
+				var w := 2.0 + i * 1.4
+				a.detail(a.poly([-w, y, w, y, w * 1.2, y + 16, -w * 1.2, y + 16]), Color.WHITE, 0.0)
+			a.detail(a.poly([-14, -46, -10, -46, -38, 46, -46, 46]), m.darkened(0.1), 0.0)
+			a.detail(a.poly([10, -46, 14, -46, 46, 46, 38, 46]), m.darkened(0.1), 0.0)
+			a.flush()
+			a.solid(a.poly([0, -40, 26, -8, 11, -8, 11, 20, -11, 20, -11, -8, -26, -8]), m)
+			a.flush()
 		"curve":
-			# curva: arco com seta + "giroscópio"
-			draw_arc(c + Vector2(r * 0.35, r * 0.35), r * 0.95, PI, PI * 1.5, 20, color, w * 1.6)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.3, -r * 0.95), c + Vector2(r * 0.75, -r * 0.6), c + Vector2(r * 0.3, -r * 0.25)]), color)
-			draw_arc(c + Vector2(r * 0.1, r * 0.2), r * 0.32, 0, TAU, 20, color, w * 0.8)
+			var arc := a.ellipse(26, 30, 50, 50, 14, PI * 1.02, PI * 1.43)
+			a.line(arc, m, 15)
+			a.flush()
+			var tip := arc[arc.size() - 1]
+			var dir := (tip - arc[arc.size() - 2]).normalized()
+			var nrm := Vector2(-dir.y, dir.x)
+			var u := a.k
+			a.solid(PackedVector2Array([tip + dir * 20.0 * u, tip + nrm * 17.0 * u - dir * 2.0 * u, tip - nrm * 17.0 * u - dir * 2.0 * u]), m)
+			a.flush()
 		"flame":
-			# saída de curva: chama com setas
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.55, -r * 0.1), c + Vector2(r * 0.45, r * 0.6), c + Vector2(0, r), c + Vector2(-r * 0.45, r * 0.6), c + Vector2(-r * 0.55, -r * 0.1), c + Vector2(-r * 0.15, r * 0.05)]), color)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r * 0.2), c + Vector2(r * 0.25, r * 0.35), c + Vector2(0, r * 0.7), c + Vector2(-r * 0.25, r * 0.35)]), color.lightened(0.5))
+			var f := a.poly([0, -48, 14, -24, 30, -12, 34, 12, 26, 34, 8, 46, -8, 46, -26, 34, -34, 12, -26, -8, -18, 4, -14, -22])
+			a.solid(f, m)
+			a.detail(a.poly([0, -10, 12, 8, 16, 24, 8, 38, -8, 38, -16, 24, -12, 8]), m.lightened(0.55), 0.1)
+			a.detail(a.poly([0, 14, 6, 26, 3, 36, -3, 36, -6, 26]), Color(1, 1, 0.9), 0.0)
+			a.flush()
 		"rocket":
-			# míssil inclinado com aletas e fogo
-			var dirv := Vector2(1, -1).normalized()
-			var nrm := Vector2(dirv.y, -dirv.x)
-			var tip := c + dirv * r
-			var tail := c - dirv * r * 0.6
-			draw_colored_polygon(PackedVector2Array([tip, c + dirv * r * 0.55 + nrm * r * 0.24, tail + nrm * r * 0.24, tail - nrm * r * 0.24, c + dirv * r * 0.55 - nrm * r * 0.24]), color)
-			draw_colored_polygon(PackedVector2Array([tail + nrm * r * 0.24, tail + nrm * r * 0.55 - dirv * r * 0.2, tail + dirv * r * 0.25 + nrm * r * 0.24]), color.darkened(0.25))
-			draw_colored_polygon(PackedVector2Array([tail - nrm * r * 0.24, tail - nrm * r * 0.55 - dirv * r * 0.2, tail + dirv * r * 0.25 - nrm * r * 0.24]), color.darkened(0.25))
-			draw_colored_polygon(PackedVector2Array([tail + nrm * r * 0.16, tail - dirv * r * 0.45, tail - nrm * r * 0.16]), Color(1.0, 0.7, 0.2))
+			var body := a.rrect(-11, -30, 22, 62, 11)
+			body = IconArt.union(body, a.poly([-11, -20, 0, -48, 11, -20]))
+			a.solid(a.rotated(a.poly([-6, 30, 6, 30, 10, 42, 0, 54, -10, 42]), PI * 0.25), Color("ff8a1f"), false)
+			a.flush()
+			a.solid(a.rotated(a.poly([-11, 10, -26, 30, -26, 38, -11, 30]), PI * 0.25), m.darkened(0.25))
+			a.solid(a.rotated(a.poly([11, 10, 26, 30, 26, 38, 11, 30]), PI * 0.25), m.darkened(0.25))
+			a.solid(a.rotated(body, PI * 0.25), Color("eef2f8"))
+			a.detail(a.rotated(a.poly([-11, -20, 0, -48, 11, -20]), PI * 0.25), m, 0.1)
+			a.detail(a.rotated(a.rrect(-11, 4, 22, 7, 1), PI * 0.25), m, 0.05)
+			a.detail(a.rotated(a.circle(0, -8, 5, 12), PI * 0.25), Color("7fe3ff"), 0.1)
+			a.flush()
 		"overtake":
-			# impulso de ultrapassagem: duas setas, uma passando a outra
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.75, r * 0.95), c + Vector2(-r * 0.75, r * 0.1), c + Vector2(-r * 0.4, r * 0.1), c + Vector2(-r * 0.4, r * 0.95)]), color.darkened(0.45))
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.95, r * 0.15), c + Vector2(-r * 0.575, -r * 0.3), c + Vector2(-r * 0.2, r * 0.15)]), color.darkened(0.45))
-			draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.1, r * 0.95), c + Vector2(r * 0.1, -r * 0.2), c + Vector2(r * 0.55, -r * 0.2), c + Vector2(r * 0.55, r * 0.95)]), color)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.15, -r * 0.15), c + Vector2(r * 0.325, -r), c + Vector2(r * 0.8, -r * 0.15)]), color)
-		"bolt", "bolt2", "bolt3":
-			var n := 1 if icon == "bolt" else (2 if icon == "bolt2" else 3)
-			for i in n:
-				var o := Vector2((i - (n - 1) * 0.5) * r * 0.55, 0)
-				var s := r * (1.0 if n == 1 else 0.75)
-				draw_colored_polygon(PackedVector2Array([c + o + Vector2(s * 0.15, -s), c + o + Vector2(-s * 0.45, s * 0.1), c + o + Vector2(-s * 0.02, s * 0.1), c + o + Vector2(-s * 0.2, s), c + o + Vector2(s * 0.45, -s * 0.15), c + o + Vector2(s * 0.02, -s * 0.15)]), color)
-		"flame", "rocket":
-			draw_circle(c + Vector2(0, r * 0.25), r * 0.55, color)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.55, r * 0.2), c + Vector2(0, -r), c + Vector2(r * 0.55, r * 0.2)]), color)
-			draw_circle(c + Vector2(0, r * 0.35), r * 0.25, color.darkened(0.5))
-		"gauge":
-			draw_arc(c + Vector2(0, r * 0.2), r, PI, TAU, 24, color, w)
-			draw_line(c + Vector2(0, r * 0.2), c + Vector2(r * 0.65, -r * 0.45), color, w)
-			draw_circle(c + Vector2(0, r * 0.2), w, color)
-		"arrow", "overtake", "road", "line", "curve":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.8, 0), c + Vector2(r * 0.3, 0), c + Vector2(r * 0.3, r), c + Vector2(-r * 0.3, r), c + Vector2(-r * 0.3, 0), c + Vector2(-r * 0.8, 0)]), color)
-			if icon == "overtake":
-				draw_line(c + Vector2(-r, r * 0.2), c + Vector2(-r * 0.5, -r * 0.6), color, w)
-		"refresh", "medkit", "heart":
-			if icon == "heart":
-				draw_circle(c + Vector2(-r * 0.4, -r * 0.2), r * 0.45, color)
-				draw_circle(c + Vector2(r * 0.4, -r * 0.2), r * 0.45, color)
-				draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.85, -r * 0.05), c + Vector2(r * 0.85, -r * 0.05), c + Vector2(0, r * 0.95)]), color)
-			else:
-				draw_rect(Rect2(c - Vector2(r * 0.25, r * 0.8), Vector2(r * 0.5, r * 1.6)), color)
-				draw_rect(Rect2(c - Vector2(r * 0.8, r * 0.25), Vector2(r * 1.6, r * 0.5)), color)
-		"shield", "armor", "bumper", "gyro", "reflect", "wall":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.8, -r * 0.8), c + Vector2(r * 0.8, -r * 0.8), c + Vector2(r * 0.8, 0), c + Vector2(0, r), c + Vector2(-r * 0.8, 0)]), color)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.5, -r * 0.55), c + Vector2(r * 0.5, -r * 0.55), c + Vector2(r * 0.5, -r * 0.05), c + Vector2(0, r * 0.6), c + Vector2(-r * 0.5, -r * 0.05)]), color.darkened(0.35))
-			if icon == "wall":
-				draw_line(c + Vector2(-r * 0.5, -r * 0.2), c + Vector2(r * 0.5, -r * 0.2), color, w)
-		"swap":
-			draw_line(c + Vector2(-r, -r * 0.3), c + Vector2(r, -r * 0.3), color, w)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(r, -r * 0.65), c + Vector2(r * 1.0, r * 0.05), c + Vector2(r * 1.35, -r * 0.3)]), color)
-			draw_line(c + Vector2(-r, r * 0.4), c + Vector2(r, r * 0.4), color, w)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r, r * 0.05), c + Vector2(-r, r * 0.75), c + Vector2(-r * 1.35, r * 0.4)]), color)
-		"wind", "wing", "trail":
-			for i in 3:
-				draw_arc(c + Vector2(-r * 0.2, (i - 1) * r * 0.5), r * 0.7, -PI * 0.9, -PI * 0.1, 12, color, w)
-		"eye":
-			draw_arc(c, r, PI * 0.15, PI * 0.85, 16, color, w)
-			draw_arc(c, r, -PI * 0.85, -PI * 0.15, 16, color, w)
-			draw_circle(c, r * 0.35, color)
-		"emp", "wave", "spiral", "pressure":
-			for i in 3:
-				draw_arc(c, r * (0.35 + i * 0.3), 0, TAU, 24, color, w * 0.8)
-			draw_circle(c, r * 0.15, color)
-		"lock":
-			draw_rect(Rect2(c - Vector2(r * 0.7, r * 0.1), Vector2(r * 1.4, r * 1.0)), color)
-			draw_arc(c + Vector2(0, -r * 0.1), r * 0.45, PI, TAU, 16, color, w)
-		"magnet":
-			draw_arc(c, r * 0.7, 0, PI, 16, color, w * 2.2)
-			draw_rect(Rect2(c + Vector2(-r * 0.9, -r * 0.8), Vector2(r * 0.4, r * 0.8)), color)
-			draw_rect(Rect2(c + Vector2(r * 0.5, -r * 0.8), Vector2(r * 0.4, r * 0.8)), color)
-		"x", "combo":
-			draw_line(c + Vector2(-r * 0.7, -r * 0.7), c + Vector2(r * 0.7, r * 0.7), color, w * 1.6)
-			draw_line(c + Vector2(r * 0.7, -r * 0.7), c + Vector2(-r * 0.7, r * 0.7), color, w * 1.6)
-			if icon == "combo":
-				draw_arc(c, r, 0, TAU, 24, color, w)
+			a.solid(a.poly([-22, -6, -4, 18, -14, 18, -14, 46, -30, 46, -30, 18, -40, 18]), m.darkened(0.35))
+			a.flush()
+			a.solid(a.poly([14, -46, 42, -12, 26, -12, 26, 46, 2, 46, 2, -12, -14, -12]), m)
+			a.flush()
+		"shield":
+			a.solid(a.poly([0, -46, 36, -34, 38, -12, 30, 16, 0, 46, -30, 16, -38, -12, -36, -34]), m)
+			a.detail(a.poly([0, -32, 24, -24, 25, -9, 19, 10, 0, 31, -19, 10, -25, -9, -24, -24]), m.darkened(0.25), 0.1)
+			a.detail(a.star(0, -3, 15, 6.5), m.lightened(0.6), 0.05)
+			a.flush()
 		_:
-			draw_circle(c, r * 0.7, color)
+			a.solid(a.poly([8, -46, -24, 6, -4, 6, -12, 46, 24, -8, 4, -8]), m)
+			a.flush()

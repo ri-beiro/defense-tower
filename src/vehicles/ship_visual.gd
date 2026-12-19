@@ -32,11 +32,17 @@ var flames: Array[MeshInstance3D] = []
 var glow_pad: MeshInstance3D
 var lod_far := 0.0
 var outline := true
+var level_paint := true      ## peças pintadas na cor do nível (jogador); rivais usam a cor da equipe
 var trails_enabled := false   ## rastros nas pontas das asas (corrida)
 var trails: Array[RibbonTrail] = []
 var _tips: Array[Node3D] = []
 var boost := 0.0             # 0..1: turbo ativo (chamas maiores e azuladas)
 var _mats: Dictionary = {}
+var _pmats: Dictionary = {}   # cat → {nome do material → material na cor do nível da peça}
+var _addons: Dictionary = {}  # cat → Node3D com os detalhes extras do nível
+var _spin: Array[Node3D] = []
+var _pulse: Array[Node3D] = []
+var _ol: StandardMaterial3D
 var _t := 0.0
 var _jolt := 0.0
 var _jolt_t := 0.0
@@ -137,8 +143,11 @@ func set_levels(lv: Dictionary) -> void:
 			mi.name = cat
 			model.add_child(mi)
 			parts[cat] = mi
-		mi.mesh = part_mesh(cat, ShipStats.visual_tier(int(levels.get(cat, 1))))
-		_apply_mats(mi)
+		var plv := int(levels.get(cat, 1))
+		mi.mesh = part_mesh(cat, ShipStats.visual_tier(plv))
+		_part_mats(cat, plv)
+		_apply_mats(mi, cat)
+		_build_addons(cat, plv, mi)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if lod_far > 0.0 and cat in ["shield", "reactor"]:
 			mi.visibility_range_end = lod_far
@@ -192,6 +201,7 @@ func _toon(col: Color, rough := 0.5, rim := 0.35) -> StandardMaterial3D:
 func _make_mats() -> void:
 	_mats.clear()
 	var ol: StandardMaterial3D = null
+	_ol = null
 	if outline:
 		ol = StandardMaterial3D.new()
 		ol.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -199,6 +209,7 @@ func _make_mats() -> void:
 		ol.grow = true
 		ol.grow_amount = 0.035
 		ol.albedo_color = OUTLINE
+	_ol = ol
 	_mats["Paint"] = _toon(team, 0.35, 0.45)
 	_mats["Paint2"] = _toon(accent, 0.4)
 	_mats["Dark"] = _toon(Color(0.16, 0.17, 0.27), 0.6, 0.2)
@@ -222,14 +233,183 @@ func _make_mats() -> void:
 			_mats[k].next_pass = ol
 
 
-func _apply_mats(mi: MeshInstance3D) -> void:
+func _apply_mats(mi: MeshInstance3D, cat := "") -> void:
 	var mesh := mi.mesh
 	if mesh == null:
 		return
+	var pm: Dictionary = _pmats.get(cat, {})
 	for i in mesh.get_surface_count():
 		var base := mesh.surface_get_material(i)
 		var nm := base.resource_name if base else ""
-		mi.set_surface_override_material(i, _mats.get(nm, _mats["Paint"]))
+		mi.set_surface_override_material(i, pm.get(nm, _mats.get(nm, _mats["Paint"])))
+
+
+## Materiais da peça na cor do seu nível: a pintura principal assume a cor do nível, a secundária
+## um tom mais escuro (no casco, a cor da equipe) e as luzes/energia brilham na mesma cor.
+func _part_mats(cat: String, lv: int) -> void:
+	var col := ShipStats.level_color(lv) if level_paint else team
+	var hi := clampf(float(lv - 1) / float(ShipStats.MAX_LEVEL - 1), 0.0, 1.0)
+	var pm := {}
+	pm["Paint"] = _toon(col, lerpf(0.4, 0.22, hi), lerpf(0.4, 0.7, hi))
+	if not level_paint:
+		pm["Paint2"] = _toon(accent, 0.4)
+	else:
+		pm["Paint2"] = _toon(team if cat == "hull" else col.darkened(0.3), 0.4)
+	for k in ["Paint", "Paint2"]:
+		if _ol:
+			pm[k].next_pass = _ol
+		if lv >= 12 and level_paint:
+			# níveis máximos: pintura com leve brilho próprio
+			pm[k].emission_enabled = true
+			pm[k].emission = col
+			pm[k].emission_energy_multiplier = 0.12
+	pm["Trim"] = _toon(col.darkened(0.32), 0.4)
+	if _ol:
+		pm["Trim"].next_pass = _ol
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = col.lightened(0.45)
+	pm["Glow"] = glow
+	var en := StandardMaterial3D.new()
+	en.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	en.albedo_color = col.lightened(0.5)
+	en.set_meta("base", col.lightened(0.5))
+	pm["Energy"] = en
+	_pmats[cat] = pm
+
+
+## Detalhes que aparecem nos degraus de cada tier (o modelo troca a cada tier; entre uma troca e
+## outra, cada nível acrescenta peças: anéis, aletas, luzes, núcleo...).
+func _build_addons(cat: String, lv: int, mi: MeshInstance3D) -> void:
+	var old: Node3D = _addons.get(cat)
+	if old:
+		_spin.erase(old.get_meta("spin_a", null))
+		for n in old.get_children():
+			_spin.erase(n)
+			_pulse.erase(n)
+		old.queue_free()
+	var root := Node3D.new()
+	root.name = "addons_" + cat
+	mi.add_child(root)
+	_addons[cat] = root
+	mi.scale = Vector3.ONE
+	var sub := ShipStats.sub_level(lv)
+	var tier := ShipStats.visual_tier(lv)
+	var pm: Dictionary = _pmats[cat]
+	var bb := mi.mesh.get_aabb() if mi.mesh else AABB()
+	var ctr := bb.get_center()
+	if sub <= 0:
+		return
+	match cat:
+		"thruster":
+			var zb := float(HULL_LEN[tier]) * 0.45 + 0.12
+			for n in NOZZLES[tier]:
+				var ring := _prim_torus(n.y * 1.0, n.y * 1.28, pm["Energy"])
+				ring.rotation.x = PI * 0.5
+				ring.position = Vector3(n.x, n.z, zb - 0.04)
+				root.add_child(ring)
+			if sub >= 2:
+				for sg in [-1.0, 1.0]:
+					var fin := _prim_prism(Vector3(0.07, 0.42, 0.62), pm["Paint"])
+					fin.position = Vector3(sg * bb.size.x * 0.32, bb.end.y + 0.16, ctr.z + 0.05)
+					root.add_child(fin)
+		"wings":
+			var tipx := maxf(absf(bb.position.x), absf(bb.end.x)) * 0.94
+			var y := bb.position.y + bb.size.y * 0.5
+			var zt := bb.end.z * 0.6
+			for sg in [-1.0, 1.0]:
+				var wl := _prim_prism(Vector3(0.07, 0.46, 0.62), pm["Trim"])
+				wl.position = Vector3(sg * tipx, y + 0.22, zt)
+				root.add_child(wl)
+				if sub >= 2:
+					var lamp := _prim_sphere(0.1, pm["Energy"])
+					lamp.position = Vector3(sg * tipx, y + 0.5, zt + 0.12)
+					root.add_child(lamp)
+					_pulse.append(lamp)
+			if sub >= 2:
+				mi.scale = Vector3(1.07, 1.0, 1.04)
+		"hull":
+			var hx := bb.size.x * 0.5
+			for sg in [-1.0, 1.0]:
+				var cn := _prim_prism(Vector3(0.62, 0.07, 0.42), pm["Trim"])
+				cn.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+				cn.position = Vector3(sg * (hx * 0.72 + 0.18), bb.position.y + bb.size.y * 0.3, bb.position.z + bb.size.z * 0.36)
+				root.add_child(cn)
+			if sub >= 2:
+				var dfin := _prim_prism(Vector3(0.09, 0.5, 0.75), pm["Trim"])
+				dfin.position = Vector3(0, bb.position.y + bb.size.y * 0.82, bb.position.z + bb.size.z * 0.74)
+				root.add_child(dfin)
+		"shield":
+			var rad := clampf(maxf(bb.size.x, bb.size.z) * 0.5 + 0.08, 0.3, 0.7)
+			var ring := _prim_torus(rad, rad + 0.045, pm["Energy"])
+			ring.position = ctr
+			ring.rotation.x = 0.35
+			root.add_child(ring)
+			ring.set_meta("spin", 1.6)
+			_spin.append(ring)
+			if sub >= 2:
+				var r2 := _prim_torus(rad * 0.8, rad * 0.8 + 0.045, pm["Energy"])
+				r2.position = ctr
+				r2.rotation = Vector3(-0.6, 0.0, 0.9)
+				root.add_child(r2)
+				r2.set_meta("spin", -2.2)
+				_spin.append(r2)
+		"reactor":
+			var core := _prim_sphere(0.15, pm["Energy"])
+			core.position = Vector3(ctr.x, bb.end.y + 0.1, ctr.z)
+			root.add_child(core)
+			_pulse.append(core)
+			if sub >= 2:
+				for i in 4:
+					var a := TAU * (float(i) + 0.5) / 4.0
+					var v := _prim_box(Vector3(0.06, 0.24, 0.26), pm["Paint"])
+					v.position = Vector3(ctr.x + cos(a) * (bb.size.x * 0.5 + 0.06), ctr.y + bb.size.y * 0.15, ctr.z + sin(a) * (bb.size.z * 0.5 + 0.06))
+					v.rotation.y = -a
+					root.add_child(v)
+	if lod_far > 0.0:
+		for n in root.get_children():
+			(n as GeometryInstance3D).visibility_range_end = lod_far
+
+
+func _prim(mesh: Mesh, mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+
+func _prim_box(sz: Vector3, mat: Material) -> MeshInstance3D:
+	var b := BoxMesh.new()
+	b.size = sz
+	return _prim(b, mat)
+
+
+func _prim_prism(sz: Vector3, mat: Material) -> MeshInstance3D:
+	var b := PrismMesh.new()
+	b.size = sz
+	b.left_to_right = 0.15
+	var m := _prim(b, mat)
+	m.rotation.x = 0.0
+	return m
+
+
+func _prim_sphere(r: float, mat: Material) -> MeshInstance3D:
+	var b := SphereMesh.new()
+	b.radius = r
+	b.height = r * 2.0
+	b.radial_segments = 12
+	b.rings = 6
+	return _prim(b, mat)
+
+
+func _prim_torus(r_in: float, r_out: float, mat: Material) -> MeshInstance3D:
+	var t := TorusMesh.new()
+	t.inner_radius = r_in
+	t.outer_radius = r_out
+	t.rings = 24
+	t.ring_segments = 6
+	return _prim(t, mat)
 
 
 ## Flutuação, inclinação na troca de faixa, arfagem na aceleração e chamas dos propulsores.
@@ -271,10 +451,18 @@ func animate(speed: float, steer: float, accel: float, dt: float) -> void:
 	if _flame_mat:
 		_flame_mat.set_shader_parameter("power", pw)
 		_flame_mat.set_shader_parameter("edge", Color(1.0, 0.45, 0.12).lerp(Color(0.3, 0.75, 1.0), boost_v))
+	var k := 0.75 + 0.25 * sin(_t * 4.0 + _phase)
 	var e: StandardMaterial3D = _mats.get("Energy")
 	if e:
-		var k := 0.75 + 0.25 * sin(_t * 4.0 + _phase)
 		e.albedo_color = Color(0.45 * k, k, k)
+	for cat in _pmats:
+		var pe: StandardMaterial3D = _pmats[cat].get("Energy")
+		if pe:
+			pe.albedo_color = (pe.get_meta("base") as Color) * Color(k, k, k)
+	for n in _spin:
+		n.rotate_object_local(Vector3.UP, float(n.get_meta("spin")) * dt)
+	for n in _pulse:
+		n.scale = Vector3.ONE * (0.85 + 0.25 * k)
 
 
 ## Tremida rápida (batida / míssil): balança e dá um tranco para cima (decai em ~0,5 s).
@@ -285,12 +473,22 @@ func jolt(strength := 1.0) -> void:
 
 ## Brilho temporário (efeitos de carta / escudo) via emissão da pintura.
 func flash(col: Color, strength := 1.2) -> void:
-	var m: StandardMaterial3D = _mats.get("Paint")
-	if m == null:
+	var ms: Array[StandardMaterial3D] = []
+	if _mats.get("Paint"):
+		ms.append(_mats["Paint"])
+	for cat in _pmats:
+		ms.append(_pmats[cat]["Paint"])
+	if ms.is_empty():
 		return
-	m.emission_enabled = true
-	m.emission = col
-	m.emission_energy_multiplier = strength
-	var tw := create_tween()
-	tw.tween_property(m, "emission_energy_multiplier", 0.0, 0.6)
-	tw.tween_callback(func(): m.emission_enabled = false)
+	var tw := create_tween().set_parallel(true)
+	for m in ms:
+		var e0 := m.emission_energy_multiplier if m.emission_enabled else 0.0
+		var c0 := m.emission
+		m.emission_enabled = true
+		m.emission = col
+		m.emission_energy_multiplier = strength
+		tw.tween_property(m, "emission_energy_multiplier", e0, 0.6)
+		if e0 <= 0.0:
+			tw.chain().tween_callback(func(): m.emission_enabled = false)
+		else:
+			tw.chain().tween_callback(func(): m.emission = c0)

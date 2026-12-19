@@ -50,7 +50,12 @@ func build() -> void:
 		var ch := UI.hbox()
 		ch.add_child(UI.label(c.desc, 21, Color.WHITE, "Bold"))
 		ch.add_child(UI.spacer())
-		ch.add_child(UI.label("✓ +%d XP" % int(c.xp) if done else "+%d XP" % int(c.xp), 19, UI.GREEN if done else UI.GOLD, "Black"))
+		if done:
+			var ck := MenuIcon.new().setup("check")
+			ck.custom_minimum_size = Vector2(24, 24)
+			ck.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ch.add_child(ck)
+		ch.add_child(UI.label("+%d XP" % int(c.xp), 19, UI.GREEN if done else UI.GOLD, "Black"))
 		cv.add_child(ch)
 		cv.add_child(UI.bar(float(prog) / float(c.target), UI.GREEN if done else UI.ORANGE, 8))
 		cv.add_child(UI.label("%d/%d" % [prog, int(c.target)], 17, UI.MUTED, "SemiBold"))
@@ -75,8 +80,12 @@ func _level_row(n: int, l: Dictionary) -> Control:
 	rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h.add_child(rt)
-	var b := UI.button("✓" if claimed else ("RESGATAR" if reached else "🔒"), "gold" if reached and not claimed else "disabled", 18, 52)
+	var b := UI.button("" if claimed else ("RESGATAR" if reached else ""), "gold" if reached and not claimed else "disabled", 18, 52)
 	b.custom_minimum_size.x = 140
+	if claimed:
+		UI.button_icon(b, "check", Color.WHITE, 30.0)
+	elif not reached:
+		UI.button_icon(b, "lock", Color(1, 1, 1, 0.6), 28.0)
 	b.pressed.connect(func():
 		if not PassSystem.can_claim(pr, n):
 			toast("Já resgatado." if pr.pass.claimed.has(n) else "Alcance o nível %d do passe." % n, "warn")

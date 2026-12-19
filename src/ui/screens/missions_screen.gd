@@ -63,8 +63,10 @@ func _mission_row(i: int) -> Control:
 	br.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h2.add_child(br)
 	h2.add_child(UI.label("%d/%d" % [prog, int(m.target)], 18, UI.METAL, "Bold"))
-	var b := UI.button("✓" if m.claimed else "RESGATAR", "gold" if ready else "disabled", 18, 50)
+	var b := UI.button("" if m.claimed else "RESGATAR", "gold" if ready else "disabled", 18, 50)
 	b.custom_minimum_size.x = 140
+	if m.claimed:
+		UI.button_icon(b, "check", Color.WHITE, 28.0)
 	b.pressed.connect(func():
 		var r := MissionSystem.claim(pr, i)
 		if r.is_empty():
@@ -83,8 +85,9 @@ func _ach_row(a: Dictionary) -> Control:
 	var pnl := UI.panel(UI.PANEL2 if state != "claimed" else Color("0e1310"), 12, UI.GOLD if state == "ready" else UI.LINE, 2 if state == "ready" else 1, 10)
 	var h := UI.hbox(10)
 	pnl.add_child(h)
-	var icon := UI.label("🏆" if state == "claimed" else "◆", 26, UI.GOLD if state != "locked" else UI.LINE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
-	icon.custom_minimum_size = Vector2(44, 0)
+	var icon := MenuIcon.new().setup("trophy" if state == "claimed" else "medal", Color.WHITE if state != "locked" else Color(1, 1, 1, 0.5))
+	icon.custom_minimum_size = Vector2(46, 46)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(icon)
 	var info := UI.vbox(2)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -20,7 +20,7 @@ func build() -> void:
 	_round(Vector2(0, 0), Vector2(18, 380), "cup" if gp_open else "lock", "Grand Prix", 0, func(): go("gp"), not gp_open)
 	var lv := PassSystem.levels()
 	var pass_ratio := 1.0 if int(pr.pass.level) >= lv.size() else float(pr.pass.xp) / float(lv[int(pr.pass.level)].xp)
-	_round(Vector2(1, 0), Vector2(-138, 220), "flag", "Passe", claim_p, func(): go("pass"), false, pass_ratio)
+	_round(Vector2(1, 0), Vector2(-138, 220), "ticket", "Passe", claim_p, func(): go("pass"), false, pass_ratio)
 	_round(Vector2(1, 0), Vector2(-138, 380), "map", "Circuitos", 0, func(): go("circuits"))
 	# painel inferior
 	var panel := UI.vbox(14)
@@ -149,7 +149,7 @@ func _tile(icon: String, text: String, screen: String) -> Control:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ic := MenuIcon.new().setup(icon)
-	ic.custom_minimum_size = Vector2(0, 50)
+	ic.custom_minimum_size = Vector2(0, 62)
 	v.add_child(ic)
 	var l := UI.label(text, 26, Color.WHITE, "Bold", HORIZONTAL_ALIGNMENT_CENTER)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -197,8 +197,8 @@ func _round(anchor: Vector2, pos: Vector2, icon: String, text: String, badge: in
 		rg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(rg)
 	var ic := MenuIcon.new().setup(icon, Color(1, 1, 1, 0.55) if locked else Color.WHITE)
-	ic.position = Vector2(34, 22)
-	ic.size = Vector2(52, 52)
+	ic.position = Vector2(29, 17)
+	ic.size = Vector2(62, 62)
 	root.add_child(ic)
 	var l := _outlined(UI.label(text, 21, Color.WHITE, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
 	l.position = Vector2(-10, 98)

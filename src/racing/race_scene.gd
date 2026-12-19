@@ -54,6 +54,7 @@ func _ready() -> void:
 	for r in racers:
 		var car := ShipVisual.new()
 		if not r.is_player:
+			car.level_paint = false
 			car.lod_far = 90.0 if quality != "high" else 140.0
 			car.outline = quality != "low"
 		add_child(car)

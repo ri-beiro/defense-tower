@@ -159,6 +159,7 @@ func _build_top() -> void:
 	pb.add_theme_stylebox_override("pressed", UI.box(NAVY.lightened(0.2), 30, NAVY_LINE, 2, 0))
 	UI.place(pb, Vector2(1, 0), Vector2(-78, 6), Vector2(60, 60))
 	pb.pressed.connect(func(): show_pause(true))
+	UI.button_icon(pb, "pause", Color.WHITE, 30.0)
 	add_child(pb)
 
 
@@ -639,8 +640,8 @@ func _card_widget(id: String, i: int, sz: Vector2) -> Control:
 	v.add_child(UI.label(_card_value(c), 21, rcol.lightened(0.25), "Black", HORIZONTAL_ALIGNMENT_CENTER))
 	# estrelas de raridade (1 a 4)
 	var lv: int = CardSystem.RARITY_LEVEL.get(c.rarity, 1)
-	var stars := UI.label("★".repeat(lv) + "☆".repeat(4 - lv), 30 if sz.x < 250 else 34, rcol.lightened(0.2), "Black", HORIZONTAL_ALIGNMENT_CENTER)
-	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stars := StarRow.new().setup(lv, 4, rcol.lightened(0.2), 26.0 if sz.x < 250 else 30.0)
+	stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(stars)
 	if c.rarity in ["ultrarraro", "lendario"]:
 		# brilho pulsando nas cartas raras
@@ -952,9 +953,14 @@ func _rewards_page(s: Dictionary) -> void:
 	v.add_child(UI.label("Ultrapassagens %d   ·   Colisões %d   ·   Largada %d%%" % [s.overtakes, s.collisions, int(round(float(s.launch_q) * 100))], 21, UI.MUTED, "SemiBold"))
 	if not s.league.is_empty():
 		var lg: Dictionary = s.league
-		var stars := "★".repeat(int(lg.stars)) + "☆".repeat(3 - int(lg.stars))
-		var txt := "Objetivo cumprido  %s" % stars if lg.completed else "Objetivo não cumprido — tente de novo!"
-		v.add_child(UI.label(txt, 30, UI.GOLD if lg.completed else Color("ff7070"), "Black"))
+		var txt := "Objetivo cumprido" if lg.completed else "Objetivo não cumprido — tente de novo!"
+		var oh := UI.hbox(12)
+		oh.add_child(UI.label(txt, 30, UI.GOLD if lg.completed else Color("ff7070"), "Black"))
+		if lg.completed:
+			var sr := StarRow.new().setup(int(lg.stars), 3, UI.GOLD, 34.0)
+			sr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			oh.add_child(sr)
+		v.add_child(oh)
 		if lg.unlocked_next:
 			v.add_child(UI.label("Próxima etapa liberada!", 24, UI.GREEN, "Bold"))
 	if not s.gp.is_empty():
@@ -980,7 +986,7 @@ func _rewards_page(s: Dictionary) -> void:
 		var por := DriverPortrait.new().setup(d)
 		cards.append(_reward_card("Maestria", por, "+%d" % int(s.driver.mastery_xp), Color("b46bff")))
 	if int(s.get("pass_ups", 0)) > 0:
-		var fl := MenuIcon.new().setup("flag", UI.GOLD)
+		var fl := MenuIcon.new().setup("ticket")
 		cards.append(_reward_card("Passe", fl, "+%d nível" % int(s.pass_ups), UI.GOLD))
 	for part in s.get("parts", []):
 		var col := Color("9aa3b5")

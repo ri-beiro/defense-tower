@@ -179,6 +179,13 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   prancha 3×2 enviada pelo usuário (personagens originais feitos no Gemini); a primeira, que reproduzia personagens
   de terceiros, não foi usada. Sem arte, o retrato cai no capacete procedural.
 
+- **Hangar e ícones (revisão 13)**: cada nível de peça (1–13) tem cor própria na nave (prata → azul → verde →
+  roxo → ouro, igual às etiquetas) e, entre as trocas de modelo, cada nível acrescenta detalhes (anéis nos bocais,
+  aletas, winglets, canards, anéis de escudo giratórios, núcleo pulsante). Rivais mantêm a cor da equipe. Sem
+  linhas ligando etiquetas e sem pop-ups ao sortear/fundir/equipar: a peça salta no lugar e um texto curto sobe.
+  Moedas agrupadas numa barra única. Ícones de menu/moedas: Fluent Emoji 3D (MIT); peças e cartas: vetoriais
+  próprios (IconArt: contorno, gradiente, brilho).
+
 ## Testes
 
 `godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e

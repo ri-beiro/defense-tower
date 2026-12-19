@@ -76,8 +76,6 @@ func _process(delta: float) -> void:
 					if not parts.is_empty():
 						cur.set("selected", int(parts[0].uid))
 						cur.call("refresh")
-				elif m == "levelup":
-					cur.call("_draw_level_up", 3)
 				elif cur.has_method(m):
 					cur.call(m)
 	if shot_i < times.size() and t >= times[shot_i]:

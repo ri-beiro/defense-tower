@@ -409,7 +409,6 @@ func _build_topbar() -> void:
 	topbar.add_child(row)
 	if current_name != "home":
 		var b := Button.new()
-		b.text = "‹"
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(72, 64)
 		b.add_theme_font_override("font", UI.font("Black"))
@@ -420,12 +419,13 @@ func _build_topbar() -> void:
 		b.add_theme_stylebox_override("pressed", bn.tinted(UI.GRAPHITE, true))
 		b.pressed.connect(back)
 		UI.press_fx(b)
+		UI.button_icon(b, "back", Color.WHITE, 34.0)
 		row.add_child(b)
 	else:
 		# piloto ativo (bandeira da nação fictícia) + nível do jogador
 		var d := DataDB.driver(pr.active_driver)
 		var chip := PanelContainer.new()
-		chip.add_theme_stylebox_override("panel", SkinBox.make(Color(0.06, 0.09, 0.17, 0.88), 32, Color(1, 1, 1, 0.25), 2, 8.0, 0.0, 0.1, 14))
+		chip.add_theme_stylebox_override("panel", SkinBox.make(Color(0.035, 0.05, 0.13, 0.95), 31, Color(1.0, 0.8, 0.32, 0.5), 2, 10.0, 0.0, 0.14, 14))
 		chip.custom_minimum_size = Vector2(0, 62)
 		var ch := UI.hbox(10)
 		chip.add_child(ch)
@@ -442,13 +442,45 @@ func _build_topbar() -> void:
 				_on_screen("drivers", {}))
 		row.add_child(chip)
 	row.add_child(UI.spacer())
-	for k in ["credits", "fragments", "materials", "tokens"]:
-		var cc := PanelContainer.new()
-		cc.add_theme_stylebox_override("panel", SkinBox.make(Color(0.06, 0.09, 0.17, 0.88), 30, Color(1, 1, 1, 0.18), 2, 8.0, 0.0, 0.1, 10))
-		var chip_c := UI.currency_chip(k, int(pr.currencies[k]), 20)
-		cc.add_child(chip_c)
-		row.add_child(cc)
-		_animate_currency(k, int(pr.currencies[k]), cc, chip_c.get_node("Amount"))
+	# moedas agrupadas numa única barra premium (vidro escuro, filete dourado, divisórias)
+	var pill := PanelContainer.new()
+	var pst := SkinBox.make(Color(0.035, 0.05, 0.13, 0.95), 31, Color(1.0, 0.8, 0.32, 0.5), 2, 10.0, 0.0, 0.14, 0)
+	pst.content_margin_left = 8
+	pst.content_margin_right = 16
+	pst.content_margin_top = 4
+	pst.content_margin_bottom = 4
+	pill.add_theme_stylebox_override("panel", pst)
+	pill.custom_minimum_size = Vector2(0, 62)
+	var ph := UI.hbox(0)
+	pill.add_child(ph)
+	var keys := ["credits", "fragments", "materials", "tokens"]
+	for i in keys.size():
+		var k: String = keys[i]
+		if i > 0:
+			var gap := Control.new()
+			gap.custom_minimum_size = Vector2(16, 0)
+			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var dv := ColorRect.new()
+			dv.color = Color(1, 1, 1, 0.13)
+			dv.position = Vector2(7, 14)
+			dv.size = Vector2(2, 26)
+			gap.add_child(dv)
+			ph.add_child(gap)
+		var e := UI.hbox(5)
+		var ic := CurrencyIcon.new()
+		ic.kind = k
+		ic.custom_minimum_size = Vector2(36, 36)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		e.add_child(ic)
+		var amt := UI.label(UI.fmt_int(int(pr.currencies[k])), 22, Color.WHITE, "Black")
+		amt.name = "Amount"
+		amt.add_theme_constant_override("outline_size", 5)
+		amt.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08))
+		amt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		e.add_child(amt)
+		ph.add_child(e)
+		_animate_currency(k, int(pr.currencies[k]), e, amt)
+	row.add_child(pill)
 	if current_name == "home":
 		var gear := Button.new()
 		gear.focus_mode = Control.FOCUS_NONE
@@ -456,7 +488,7 @@ func _build_topbar() -> void:
 		gear.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 		gear.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
 		gear.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
-		var gi := MenuIcon.new().setup("gear", Color(0.85, 0.88, 0.95))
+		var gi := MenuIcon.new().setup("gear")
 		gi.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		gear.add_child(gi)
 		gear.pressed.connect(func(): _on_screen("settings", {}))

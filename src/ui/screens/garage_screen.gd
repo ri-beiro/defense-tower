@@ -1,11 +1,10 @@
 extends Screen
-## Hangar: nave 3D numa plataforma holográfica com etiquetas das 5 peças equipadas (ligadas à
-## nave por linhas), inventário em grade, fusão (toque em duas peças iguais ou arraste uma sobre
+## Hangar: nave 3D numa plataforma holográfica com etiquetas das 5 peças equipadas (a cor de cada
+## etiqueta é a cor que a peça tem na nave), inventário em grade, fusão (toque em duas peças iguais ou arraste uma sobre
 ## a outra), equipar (toque na peça e depois na etiqueta, ou arraste até ela), venda,
 ## e sorteio de peças com nível de sorteio que melhora as chances.
 
-const TIER_COLS: Array[Color] = [Color("9aa3b5"), Color("3d9bff"), Color("2ed47a"), Color("b46bff"), Color("ffb020")]
-## Onde cada etiqueta fica na tela e o ponto da nave (espaço local) para onde a linha aponta.
+## Onde cada etiqueta fica na tela e o ponto da peça na nave (espaço local).
 const CALLOUTS := {
 	"thruster": {"rect": Rect2(20, 200, 300, 92), "anchor": Vector3(0.0, 0.95, 1.65)},
 	"wings": {"rect": Rect2(400, 200, 300, 92), "anchor": Vector3(1.15, 0.85, 0.35)},
@@ -16,13 +15,17 @@ const CALLOUTS := {
 
 var selected := -1
 var extra := 0.0          ## altura extra da janela 3D em telas mais altas que 720×1280
-var lines: Control
 var bottom: Control
 var _callout_nodes := {}
+## Novidades a destacar na próxima montagem da tela (sem pop-ups: a peça "salta" no lugar).
+var _fresh_uids := {}
+var _fresh_cats := {}
+var _draw_up := false
 
 
+## Cor do nível — a mesma da pintura da peça na nave.
 static func tier_color(level: int) -> Color:
-	return TIER_COLS[ShipStats.visual_tier(level)]
+	return ShipStats.level_color(level)
 
 
 ## Retângulo da etiqueta já ajustado à altura da tela (a fileira de baixo desce em telas altas).
@@ -50,11 +53,6 @@ func build() -> void:
 	shade.add_theme_stylebox_override("panel", sst)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
-	lines = LinesOverlay.new()
-	lines.screen = self
-	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(lines)
 	_callout_nodes.clear()
 	for c in ShipStats.CATS:
 		var co := _callout(c)
@@ -86,11 +84,9 @@ func build() -> void:
 	else:
 		selected = -1
 		_draw_bar()
-
-
-func _process(_d: float) -> void:
-	if lines:
-		lines.queue_redraw()
+	_fresh_uids.clear()
+	_fresh_cats.clear()
+	_draw_up = false
 
 
 func _levels() -> Dictionary:
@@ -158,6 +154,9 @@ func _callout(cat: String) -> Control:
 		bl.add_theme_font_size_override("font_size", 26)
 	tv.add_child(bl)
 	b.pressed.connect(func(): _on_callout(cat))
+	if _fresh_cats.has(cat):
+		_bounce(b, col)
+		_float_text(r.position + Vector2(r.size.x * 0.5, -6), String(_fresh_cats[cat]), col.lightened(0.35))
 	if target:
 		var tw := b.create_tween().set_loops()
 		tw.tween_property(b, "modulate", Color(1.25, 1.25, 1.0), 0.45)
@@ -373,7 +372,33 @@ func _slot(part: Dictionary) -> Control:
 		tw.tween_property(b, "modulate", Color(1.3, 1.3, 1.05), 0.4)
 		tw.tween_property(b, "modulate", Color.WHITE, 0.4)
 	b.pressed.connect(func(): _on_slot(uid))
+	if _fresh_uids.has(uid):
+		_bounce(b, col)
 	return b
+
+
+## Destaque rápido no lugar (substitui os pop-ups): a peça salta e brilha na cor do nível.
+func _bounce(c: Control, col: Color) -> void:
+	c.pivot_offset = c.custom_minimum_size * 0.5 if c.size == Vector2.ZERO else c.size * 0.5
+	c.scale = Vector2(0.55, 0.55)
+	c.modulate = Color(1.0 + col.r, 1.0 + col.g, 1.0 + col.b) * 1.0
+	var tw := c.create_tween().set_parallel(true)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "modulate", Color.WHITE, 0.7).set_delay(0.1)
+
+
+## Texto curto que sobe e some (ex.: "+3,2% velocidade") — não bloqueia nada.
+func _float_text(pos: Vector2, text: String, col: Color) -> void:
+	var l := UI.label(text, 26, col, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+	l.add_theme_constant_override("outline_size", 8)
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08, 0.9))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.place(l, Vector2.ZERO, pos - Vector2(170, 30), Vector2(340, 36))
+	add_child(l)
+	var tw := l.create_tween().set_parallel(true)
+	tw.tween_property(l, "position:y", l.position.y - 46, 1.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.85)
+	tw.chain().tween_callback(l.queue_free)
 
 
 func _on_slot(uid: int) -> void:
@@ -416,7 +441,10 @@ func _equip(uid: int) -> void:
 	selected = -1
 	main.car.flash(UI.CYAN, 1.5)
 	Audio.play("reward", -6.0)
-	_changed("%s nível %d equipada (a nível %d voltou ao inventário)." % [ShipStats.CAT_NAMES[part.cat], int(part.level), int(old.level)])
+	var d := ShipStats.part_bonus(part.cat, int(part.level)) - ShipStats.part_bonus(part.cat, int(old.level))
+	_fresh_cats[part.cat] = "%s%s%% %s" % ["+" if d >= 0.0 else "−", _pct(absf(d)), ShipStats.BONUS_NAMES[part.cat].to_lower()]
+	_fresh_uids[int(old.uid)] = true
+	_changed("")
 
 
 # ───────────────────────── barra inferior ─────────────────────────
@@ -504,6 +532,10 @@ func _draw_bar() -> void:
 	v.add_child(row)
 	var frac := 1.0 if dl >= Economy.DRAW_MAX_LEVEL else float(d.get("count", 0)) / float(need)
 	v.add_child(UI.bar(frac, UI.YELLOW, 8))
+	if _draw_up:
+		sl.pivot_offset = Vector2(60, 14)
+		_bounce(sl, UI.YELLOW)
+		_float_text(Vector2(size.x * 0.5 if size.x > 0 else 360.0, (size.y if size.y > 0 else 1280.0) - 214.0), "Sorteio Nv %d! Mais chance de peças fortes" % dl, UI.YELLOW)
 
 
 func _part_actions() -> void:
@@ -604,8 +636,7 @@ func _do_draw() -> void:
 		Audio.play("error")
 		return
 	Save.save_now()
-	Events.currencies_changed.emit()
-	_reveal(got, "Peça sorteada!")
+	_got_part(got)
 
 
 func _do_crate() -> void:
@@ -620,99 +651,18 @@ func _do_crate() -> void:
 		Audio.play("error")
 		return
 	Save.save_now()
-	Events.currencies_changed.emit()
-	_reveal(got, "Caixa aberta!")
+	_got_part(got)
 
 
-## Revela a peça obtida (carta que gira e cresce) e, se for o caso, o novo nível do sorteio.
-func _reveal(got: Dictionary, title: String) -> void:
-	Audio.play("reward", -2.0)
-	var lv := int(got.level)
-	var col := tier_color(lv)
-	var layer := Control.new()
-	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(layer)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.74)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(dim)
-	var rays := Rays.new()
-	rays.color = col
-	UI.place(rays, Vector2(0.5, 0.5), Vector2(-360, -460), Vector2(720, 720))
-	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(rays)
-	var v := UI.vbox(14)
-	UI.place(v, Vector2(0.5, 0.5), Vector2(-220, -380), Vector2(440, 0))
-	layer.add_child(v)
-	v.add_child(UI.label(title, 30, UI.MUTED, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
-	var card := PanelContainer.new()
-	var st := UI.box(col.darkened(0.7), 26, col, 4, 22)
-	st.shadow_color = Color(col.r, col.g, col.b, 0.5)
-	st.shadow_size = 26
-	card.add_theme_stylebox_override("panel", st)
-	card.custom_minimum_size = Vector2(440, 400)
-	var cv := UI.vbox(8)
-	cv.alignment = BoxContainer.ALIGNMENT_CENTER
-	card.add_child(cv)
-	var ic := MenuIcon.new().setup(String(got.cat), col.lightened(0.35))
-	ic.custom_minimum_size = Vector2(170, 170)
-	cv.add_child(ic)
-	cv.add_child(UI.label(ShipStats.CAT_NAMES[got.cat], 40, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
-	cv.add_child(UI.label("Nível %d" % lv, 46, col.lightened(0.3), "Black", HORIZONTAL_ALIGNMENT_CENTER))
-	var eq := PartInventory.find(p(), int(p().equipped[got.cat]))
-	var note := "Melhor que a equipada!" if lv > int(eq.level) else ("Pode fundir com a equipada!" if lv == int(eq.level) else "Guarde para fundir")
-	cv.add_child(UI.label(note, 22, UI.GREEN if lv >= int(eq.level) else UI.MUTED, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(card)
-	v.add_child(UI.label("Toque para continuar", 22, UI.MUTED, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
-	card.pivot_offset = Vector2(220, 200)
-	card.scale = Vector2(0.05, 0.05)
-	card.rotation = -0.6
-	var tw := card.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card, "scale", Vector2.ONE, 0.45)
-	tw.tween_property(card, "rotation", 0.0, 0.45)
-	var close := func():
-		layer.queue_free()
-		if bool(got.get("level_up", false)):
-			_draw_level_up(int(got.draw_level))
-		else:
-			_changed("")
-	dim.gui_input.connect(func(ev):
-		if ev is InputEventMouseButton and ev.pressed:
-			close.call())
-	card.gui_input.connect(func(ev):
-		if ev is InputEventMouseButton and ev.pressed:
-			close.call())
-
-
-func _draw_level_up(dl: int) -> void:
-	Audio.play("win", -4.0)
-	var layer := _modal(UI.GOLD)
-	var pnl: PanelContainer = layer.get_meta("panel")
-	var v := UI.vbox(14)
-	pnl.add_child(v)
-	v.add_child(UI.label("Nível de sorteio aumentado!", 26, UI.MUTED, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
-	var big := RichTextLabel.new()
-	big.bbcode_enabled = true
-	big.fit_content = true
-	big.scroll_active = false
-	big.add_theme_font_override("normal_font", UI.font("Black"))
-	big.add_theme_font_size_override("normal_font_size", 72)
-	big.text = "[center]Nv %d → [color=#ffd23a]%d[/color][/center]" % [dl - 1, dl]
-	v.add_child(big)
-	v.add_child(UI.label("Mais chances de peças de nível alto", 24, UI.TEXT, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
-	var o0 := Economy.draw_odds(dl - 1)
-	var o1 := Economy.draw_odds(dl)
-	var base := Economy.draw_base(p())
-	for i in 3:
-		if o1[i] <= 0.0 and o0[i] <= 0.0:
-			continue
-		v.add_child(_odds_row("Nível %d" % mini(base + i, ShipStats.MAX_LEVEL - 1), o1[i], o1[i] - o0[i]))
-	var ok := UI.button("Continuar", "primary", 28, 80)
-	ok.pressed.connect(func():
-		layer.queue_free()
-		_changed(""))
-	v.add_child(ok)
-	UI.pop(pnl)
+## Peça nova: sem pop-up — ela salta direto no inventário; subir o nível do sorteio faz a
+## barra de sorteio brilhar.
+func _got_part(got: Dictionary) -> void:
+	Audio.play("reward", -4.0)
+	_fresh_uids[int(got.uid)] = true
+	if bool(got.get("level_up", false)):
+		_draw_up = true
+		Audio.play("win", -8.0)
+	_changed("")
 
 
 func _odds_row(name: String, pct: float, delta: float) -> Control:
@@ -799,7 +749,7 @@ func _merge_all() -> void:
 	var n := 0
 	var best := {}
 	var guard := 0
-	var pw0 := ShipStats.power(_levels())
+	var made: Array = []
 	while guard < 200:
 		guard += 1
 		var did := false
@@ -811,6 +761,9 @@ func _merge_all() -> void:
 			if r.ok:
 				n += 1
 				did = true
+				made.erase(pair[0])
+				made.erase(pair[1])
+				made.append(int(r.uid))
 				Events.part_merged.emit(r.cat, r.to)
 				if best.is_empty() or int(r.to) > int(best.to):
 					best = r
@@ -821,11 +774,15 @@ func _merge_all() -> void:
 		return
 	selected = -1
 	Save.save_now()
-	main._refresh_car()
 	main.car.flash(UI.GOLD, 2.5)
 	Audio.play("merge", 0.0, 1.0, 0.0)
-	var pw1 := ShipStats.power(_levels())
-	_changed("%d fusões! Melhor: %s nível %d · Potência %d → %d" % [n, ShipStats.CAT_NAMES[best.cat], int(best.to), pw0, pw1])
+	for part in p().parts:
+		if int(part.uid) in made:
+			if PartInventory.is_equipped(p(), int(part.uid)):
+				_fresh_cats[part.cat] = "Nível %d" % int(part.level)
+			else:
+				_fresh_uids[int(part.uid)] = true
+	_changed("")
 
 
 func _history(v: VBoxContainer) -> void:
@@ -844,8 +801,6 @@ func _history(v: VBoxContainer) -> void:
 
 func _do_merge(a: int, b: int) -> void:
 	var pr := p()
-	var before := ShipStats.stats(_levels())
-	var pw0 := ShipStats.power(_levels())
 	var r := PartInventory.merge(pr, a, b, int(Time.get_unix_time_from_system()))
 	if not r.ok:
 		toast(r.error, "bad")
@@ -853,97 +808,14 @@ func _do_merge(a: int, b: int) -> void:
 	selected = -1
 	Save.save_now()
 	Events.part_merged.emit(r.cat, r.to)
-	var after := ShipStats.stats(_levels())
-	main._refresh_car()
 	main.car.flash(UI.GOLD, 2.5)
-	_merge_fx(r, before, after, pw0, ShipStats.power(_levels()))
-
-
-func _merge_fx(r: Dictionary, before: Dictionary, after: Dictionary, pw0: int, pw1: int) -> void:
 	Audio.play("merge", 0.0, 1.0, 0.0)
-	var layer := Control.new()
-	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(layer)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.7)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(dim)
-	var center := Vector2(360, 470)
-	var c0 := tier_color(int(r.from))
-	var c1 := tier_color(int(r.to))
-	var chips: Array[Control] = []
-	for s in [-1, 1]:
-		var c := UI.panel(c0.darkened(0.7), 18, c0, 3, 10)
-		var ic := MenuIcon.new().setup(String(r.cat), c0.lightened(0.3))
-		ic.custom_minimum_size = Vector2(90, 90)
-		c.add_child(ic)
-		c.custom_minimum_size = Vector2(126, 126)
-		c.position = center + Vector2(s * 230 - 63, -63)
-		layer.add_child(c)
-		chips.append(c)
-	var parts := CPUParticles2D.new()
-	parts.position = center
-	parts.emitting = false
-	parts.one_shot = true
-	parts.amount = 70
-	parts.lifetime = 0.9
-	parts.explosiveness = 1.0
-	parts.spread = 180.0
-	parts.initial_velocity_min = 220.0
-	parts.initial_velocity_max = 560.0
-	parts.gravity = Vector2(0, 400)
-	parts.scale_amount_min = 4.0
-	parts.scale_amount_max = 9.0
-	parts.color = c1.lightened(0.2)
-	layer.add_child(parts)
-	var result := UI.vbox(10)
-	result.modulate.a = 0.0
-	UI.place(result, Vector2(0.5, 0), Vector2(-320, 300), Vector2(640, 0))
-	layer.add_child(result)
-	var ic1 := MenuIcon.new().setup(String(r.cat), c1.lightened(0.35))
-	ic1.custom_minimum_size = Vector2(120, 120)
-	result.add_child(ic1)
-	var big := UI.label("%s nível %d" % [ShipStats.CAT_NAMES[r.cat], int(r.to)], 46, c1.lightened(0.3), "Black", HORIZONTAL_ALIGNMENT_CENTER)
-	result.add_child(big)
-	if ShipStats.visual_tier(int(r.to)) != ShipStats.visual_tier(int(r.from)):
-		result.add_child(UI.label("NOVO VISUAL DESBLOQUEADO!", 26, UI.CYAN, "Black", HORIZONTAL_ALIGNMENT_CENTER))
-	var pnl := UI.panel(UI.PANEL2, 16, UI.LINE, 1, 18)
-	var vv := UI.vbox(6)
-	pnl.add_child(vv)
-	vv.add_child(UI.label("ANTES  →  DEPOIS", 20, UI.MUTED, "Black", HORIZONTAL_ALIGNMENT_CENTER))
-	vv.add_child(_diff_row("Potência", pw0, pw1))
-	for k in ["top", "accel", "grip", "stability", "control", "downforce", "durability"]:
-		if absf(after[k] - before[k]) > 0.05:
-			vv.add_child(_diff_row(ShipStats.STAT_NAMES[k], before[k], after[k]))
-	if pw0 == pw1:
-		vv.add_child(UI.label("Peça nova no inventário (a equipada não mudou).", 20, UI.METAL, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
-	result.add_child(pnl)
-	var ok := UI.button("Continuar", "primary")
-	ok.pressed.connect(func():
-		layer.queue_free()
-		refresh()
-		Events.currencies_changed.emit())
-	result.add_child(ok)
-	var tw := layer.create_tween()
-	tw.set_parallel(true)
-	for c in chips:
-		tw.tween_property(c, "position", center - Vector2(63, 63), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	tw.chain().tween_callback(func():
-		for c in chips:
-			c.queue_free()
-		parts.restart()
-		parts.emitting = true)
-	tw.chain().tween_property(result, "modulate:a", 1.0, 0.25)
-
-
-func _diff_row(name: String, a: float, b: float) -> Control:
-	var h := UI.hbox()
-	h.add_child(UI.label(name, 22, UI.TEXT, "Bold"))
-	h.add_child(UI.spacer())
-	h.add_child(UI.label("%d  →  %d" % [int(round(a)), int(round(b))], 22, UI.GREEN if b > a else UI.METAL, "Black"))
-	if b > a:
-		h.add_child(UI.label("+%d" % int(round(b - a)), 20, UI.GREEN, "Bold"))
-	return h
+	if PartInventory.is_equipped(pr, int(r.uid)):
+		var d := ShipStats.part_bonus(r.cat, int(r.to)) - ShipStats.part_bonus(r.cat, int(r.from))
+		_fresh_cats[r.cat] = "+%s%% %s" % [_pct(d), ShipStats.BONUS_NAMES[r.cat].to_lower()]
+	else:
+		_fresh_uids[int(r.uid)] = true
+	_changed("")
 
 
 # ───────────────────────── widgets ─────────────────────────
@@ -985,30 +857,6 @@ class CalloutButton extends Button:
 		screen.drop_on_slot(int(data.part_uid), int(Save.profile.equipped[cat]))
 
 
-## Linhas ligando as etiquetas às peças da nave.
-class LinesOverlay extends Control:
-	var screen
-
-	func _draw() -> void:
-		if screen == null or not is_instance_valid(screen.main) or screen.main.car == null:
-			return
-		var pr: Dictionary = Save.profile
-		for cat in ShipStats.CATS:
-			var r: Rect2 = screen.callout_rect(cat)
-			var tgt: Vector2 = screen.anchor_screen_pos(cat)
-			if tgt.x < 0:
-				continue
-			var lv := int(PartInventory.find(pr, int(pr.equipped[cat])).get("level", 1))
-			var col: Color = screen.tier_color(lv)
-			col = col.lerp(Color(0.3, 0.9, 1.0), 0.45)
-			col.a = 0.9
-			var start := Vector2(r.get_center().x, r.end.y) if r.position.y < 400 else Vector2(r.get_center().x, r.position.y)
-			var mid := Vector2(start.x, tgt.y if absf(tgt.y - start.y) < 120 else start.y + signf(tgt.y - start.y) * 40.0)
-			draw_polyline(PackedVector2Array([start, mid, tgt]), col, 3.0, true)
-			draw_circle(tgt, 7.0, Color(col.r, col.g, col.b, 0.35))
-			draw_circle(tgt, 4.0, Color.WHITE)
-
-
 class Badge extends Control:
 	func _draw() -> void:
 		var c := size * 0.5
@@ -1019,21 +867,3 @@ class Badge extends Control:
 		draw_line(c + Vector2(0, r * 0.55), c + Vector2(0, -r * 0.5), Color.WHITE, w * 1.4, true)
 		draw_line(c + Vector2(-r * 0.42, -r * 0.08), c + Vector2(0, -r * 0.55), Color.WHITE, w * 1.4, true)
 		draw_line(c + Vector2(r * 0.42, -r * 0.08), c + Vector2(0, -r * 0.55), Color.WHITE, w * 1.4, true)
-
-
-class Rays extends Control:
-	var color := Color.WHITE
-	var t := 0.0
-
-	func _process(d: float) -> void:
-		t += d
-		queue_redraw()
-
-	func _draw() -> void:
-		var c := size * 0.5
-		var R := minf(size.x, size.y) * 0.5
-		for i in 12:
-			var a := t * 0.4 + TAU * i / 12.0
-			var pts := PackedVector2Array([c, c + Vector2.from_angle(a - 0.12) * R, c + Vector2.from_angle(a + 0.12) * R])
-			draw_colored_polygon(pts, Color(color.r, color.g, color.b, 0.14))
-		draw_circle(c, R * 0.42, Color(color.r, color.g, color.b, 0.12))

@@ -17,7 +17,11 @@ func build() -> void:
 	head.add_child(hv)
 	hv.add_child(UI.label("%d/30 etapas" % cleared, 26, Color.WHITE, "Black"))
 	hv.add_child(UI.spacer())
-	hv.add_child(UI.label("★ %d/90" % stars, 26, UI.GOLD, "Black"))
+	var si := MenuIcon.new().setup("star")
+	si.custom_minimum_size = Vector2(34, 34)
+	si.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hv.add_child(si)
+	hv.add_child(UI.label("%d/90" % stars, 26, UI.GOLD, "Black"))
 	v.add_child(head)
 	v.add_child(UI.bar(cleared / 30.0, UI.ORANGE, 10))
 	var focus: Control = null
@@ -73,9 +77,13 @@ func _stage_row(st: Dictionary, col: Color) -> Control:
 	h.add_child(info)
 	var right := UI.vbox(4)
 	var s := int(rec.get("stars", 0))
-	right.add_child(UI.label("★".repeat(s) + "☆".repeat(3 - s), 24, UI.GOLD, "Black", HORIZONTAL_ALIGNMENT_CENTER))
-	var b := UI.button("CORRER" if unlocked else "🔒", "primary" if current else ("secondary" if unlocked else "disabled"), 20, 56)
+	var sr := StarRow.new().setup(s, 3, UI.GOLD, 26.0)
+	sr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	right.add_child(sr)
+	var b := UI.button("CORRER" if unlocked else "", "primary" if current else ("secondary" if unlocked else "disabled"), 20, 56)
 	b.custom_minimum_size.x = 130
+	if not unlocked:
+		UI.button_icon(b, "lock", Color(1, 1, 1, 0.6), 30.0)
 	b.pressed.connect(func():
 		if not LeagueSystem.is_unlocked(p(), n):
 			toast("Complete a etapa %d para desbloquear." % (n - 1), "warn")

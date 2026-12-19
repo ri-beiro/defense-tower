@@ -181,6 +181,15 @@ static func fmt_time(t: float) -> String:
 	return "%d:%06.3f" % [m, s]
 
 
+## Coloca um ícone desenhado centralizado dentro de um botão (no lugar de emoji/texto).
+static func button_icon(b: Button, icon: String, col := Color.WHITE, sz := 30.0) -> MenuIcon:
+	b.text = ""
+	var ic := MenuIcon.new().setup(icon, col)
+	place(ic, Vector2(0.5, 0.5), Vector2(-sz * 0.5, -sz * 0.5), Vector2(sz, sz))
+	b.add_child(ic)
+	return ic
+
+
 ## Chip de moeda (ícone desenhado + valor).
 static func currency_chip(kind: String, amount: int, size := 24) -> HBoxContainer:
 	var h := hbox(6)
