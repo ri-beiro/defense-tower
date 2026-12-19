@@ -23,7 +23,7 @@ var ink_ring: StyleBoxFlat
 var pill_a := 0.2
 var radius := 18.0
 const INK_OUT := Color(0.03, 0.035, 0.08)
-const INK_W := 2.5
+const INK_W := 2.0
 
 
 static func _flat(c: Color, radius: float) -> StyleBoxFlat:
@@ -55,9 +55,10 @@ static func make(base: Color, radius := 18.0, border := Color(0, 0, 0, 0), bw :=
 			b.lip_box.set_border_width_all(bw)
 	var sh_owner: StyleBoxFlat = b.lip_box if b.lip_box else b.face
 	if shadow_px > 0.0 and base.a > 0.3:
-		sh_owner.shadow_color = Color(0.0, 0.01, 0.05, 0.42 * base.a)
-		sh_owner.shadow_size = int(shadow_px)
-		sh_owner.shadow_offset = Vector2(0, shadow_px * 0.45)
+		# sombra curta e suave, deslocada para baixo (sem "auréola" escura em volta)
+		sh_owner.shadow_color = Color(0.0, 0.01, 0.05, 0.3 * base.a)
+		sh_owner.shadow_size = int(maxf(shadow_px * 0.6, 3.0))
+		sh_owner.shadow_offset = Vector2(0, maxf(shadow_px * 0.4, 2.0))
 	# brilho superior (suave nas bordas) e sombreado inferior
 	b.gloss = _flat(Color(1, 1, 1, gloss_a), r)
 	b.gloss.corner_radius_bottom_left = int(r * 0.6)
@@ -78,26 +79,31 @@ static func make(base: Color, radius := 18.0, border := Color(0, 0, 0, 0), bw :=
 	if lip_px > 0.0 and base.a > 0.5:
 		b.bevel = true
 		# cores claras clareiam pouco (não desbotar o amarelo); escuras ganham mais luz no topo
-		b.top_col = base.lightened(lerpf(0.26, 0.12, clampf((base.v - 0.4) / 0.6, 0.0, 1.0)))
-		b.bot_col = base.darkened(0.1)
-		b.ink_box = _flat(Color(INK_OUT, base.a), r + INK_W)
+		# face: degradê limpo (claro em cima → cor base embaixo), sem faixa escura
+		b.top_col = base.lightened(lerpf(0.3, 0.16, clampf((base.v - 0.4) / 0.6, 0.0, 1.0)))
+		b.bot_col = base.darkened(0.05)
+		# contorno na própria cor, bem escurecida (não preto chapado)
+		var edge := Color(base.darkened(0.62), base.a)
+		edge.s = minf(edge.s * 1.15, 1.0)
+		b.ink_box = _flat(edge, r + INK_W)
 		var shp: StyleBoxFlat = sh_owner
 		if shadow_px > 0.0:
-			b.ink_box.shadow_color = shp.shadow_color
-			b.ink_box.shadow_size = shp.shadow_size
-			b.ink_box.shadow_offset = shp.shadow_offset
+			b.ink_box.shadow_color = Color(0.0, 0.01, 0.05, 0.32 * base.a)
+			b.ink_box.shadow_size = 4
+			b.ink_box.shadow_offset = Vector2(0, 3)
 			shp.shadow_size = 0
-		b.lip_box.bg_color = Color(base.darkened(0.48), base.a)
+		# espessura 3D: a cor do botão mais escura (não marrom/preta)
+		b.lip_box.bg_color = Color(base.darkened(0.34), base.a)
+		b.lip_box.border_width_top = 0
 		b.ink_ring = _flat(Color(0, 0, 0, 0), r)
 		b.ink_ring.draw_center = false
-		b.ink_ring.set_border_width_all(2)
-		b.ink_ring.border_color = Color(INK_OUT, 0.85 * base.a)
+		b.ink_ring.set_border_width_all(0)
 		if bw > 0 and border.a > 0.0:
 			b.ink_ring.border_color = border
 			b.ink_ring.set_border_width_all(maxi(bw, 2))
-		b.pill_a = clampf(gloss_a * 1.6, 0.1, 0.3) * lerpf(0.55, 1.0, clampf(base.v * 1.3, 0.0, 1.0))
+		b.pill_a = clampf(gloss_a * 1.4, 0.1, 0.26) * lerpf(0.6, 1.0, clampf(base.v * 1.3, 0.0, 1.0))
 		b.rim.border_width_top = 2
-		b.rim.border_color = Color(1, 1, 1, 0.5)
+		b.rim.border_color = Color(1, 1, 1, 0.42)
 	b.content_margin_left = pad
 	b.content_margin_right = pad
 	b.content_margin_top = pad * 0.7 + lip_px * 0.7 * b.press
@@ -143,10 +149,6 @@ func _draw_bevel(ci: RID, rect: Rect2) -> void:
 		var t := clampf((p.y - fr.position.y) / maxf(fr.size.y, 1.0), 0.0, 1.0)
 		cols.append(top_col.lerp(bot_col, t))
 	RenderingServer.canvas_item_add_polygon(ci, pts, cols)
-	# sombreado na base da face
-	if fr.size.y > 20.0:
-		var sh_h := fr.size.y * 0.3
-		shade.draw(ci, Rect2(fr.position + Vector2(0, fr.size.y - sh_h), Vector2(fr.size.x, sh_h)))
 	# faixa de brilho tipo vidro na metade de cima
 	# (degradê de opacidade: forte no topo, some até o meio do botão)
 	var ins := Vector2(5.0, 3.5)
@@ -156,10 +158,11 @@ func _draw_bevel(ci: RID, rect: Rect2) -> void:
 		var pc := PackedColorArray()
 		for p in pp:
 			var t := clampf((p.y - pr.position.y) / maxf(pr.size.y, 1.0), 0.0, 1.0)
-			pc.append(Color(1, 1, 1, pill_a * (1.0 - t * 0.8)))
+			pc.append(Color(1, 1, 1, pill_a * pow(1.0 - t, 1.6)))
 		RenderingServer.canvas_item_add_polygon(ci, pp, pc)
-	rim.draw(ci, fr.grow(-2.0))
-	ink_ring.draw(ci, fr)
+	rim.draw(ci, fr.grow(-1.0))
+	if ink_ring.border_width_top > 0:
+		ink_ring.draw(ci, fr)
 
 
 static func _rrect(r: Rect2, rad: float, seg := 7) -> PackedVector2Array:

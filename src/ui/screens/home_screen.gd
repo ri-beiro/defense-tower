@@ -139,10 +139,11 @@ func _tile(icon: String, text: String, screen: String) -> Control:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, 128)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var st := SkinBox.make(Color(0.09, 0.12, 0.23, 0.96), 22, UI.LINE.lightened(0.15), 2, 10.0, 7.0, 0.1, 6)
+	var base := Color("1c2a5a")
+	var st := SkinBox.make(base, 22, Color(0, 0, 0, 0), 0, 8.0, 6.0, 0.12, 6)
 	b.add_theme_stylebox_override("normal", st)
-	b.add_theme_stylebox_override("hover", st.tinted(Color(0.12, 0.16, 0.29, 0.97)))
-	b.add_theme_stylebox_override("pressed", st.tinted(Color(0.14, 0.2, 0.34, 0.97), true))
+	b.add_theme_stylebox_override("hover", st.tinted(base.lightened(0.06)))
+	b.add_theme_stylebox_override("pressed", st.tinted(base.lightened(0.12), true))
 	UI.press_fx(b)
 	var v := UI.vbox(4)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -150,9 +151,12 @@ func _tile(icon: String, text: String, screen: String) -> Control:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ic := MenuIcon.new().setup(icon)
-	ic.custom_minimum_size = Vector2(0, 62)
+	ic.custom_minimum_size = Vector2(0, 74)
 	v.add_child(ic)
-	var l := UI.label(text, 26, Color.WHITE, "Bold", HORIZONTAL_ALIGNMENT_CENTER)
+	var l := UI.label(text, 25, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0.02, 0.08, 0.7))
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.add_theme_constant_override("shadow_offset_x", 0)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(l)
 	b.add_child(v)
@@ -177,12 +181,16 @@ func _round(anchor: Vector2, pos: Vector2, icon: String, text: String, badge: in
 	b.focus_mode = Control.FOCUS_NONE
 	b.position = Vector2(12, 0)
 	b.size = Vector2(96, 96)
-	var col := Color(0.07, 0.1, 0.2, 0.94)
-	var edge := UI.YELLOW if ring >= 0.0 else Color(0.45, 0.58, 0.9, 0.7)
-	var rb := SkinBox.make(col, 48, edge, 3, 10.0, 0.0, 0.14, 0)
-	b.add_theme_stylebox_override("normal", rb)
-	b.add_theme_stylebox_override("hover", rb.tinted(col.lightened(0.08)))
-	b.add_theme_stylebox_override("pressed", rb.tinted(col.lightened(0.18)))
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	var disc := Disc.new()
+	disc.rim = UI.YELLOW if ring >= 0.0 else Color("8fb2ff")
+	disc.locked = locked
+	disc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(disc)
+	b.button_down.connect(func(): disc.pressed = true; disc.queue_redraw())
+	b.button_up.connect(func(): disc.pressed = false; disc.queue_redraw())
 	b.pressed.connect(func():
 		Audio.play("click", -4.0)
 		on_press.call())
@@ -198,8 +206,8 @@ func _round(anchor: Vector2, pos: Vector2, icon: String, text: String, badge: in
 		rg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(rg)
 	var ic := MenuIcon.new().setup(icon, Color(1, 1, 1, 0.55) if locked else Color.WHITE)
-	ic.position = Vector2(29, 17)
-	ic.size = Vector2(62, 62)
+	ic.position = Vector2(26, 12)
+	ic.size = Vector2(68, 68)
 	root.add_child(ic)
 	var l := _outlined(UI.label(text, 21, Color.WHITE, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
 	l.position = Vector2(-10, 98)
@@ -235,3 +243,47 @@ class Ring extends Control:
 		draw_arc(c, r, -PI / 2.0, -PI / 2.0 + TAU, 48, Color(1, 1, 1, 0.12), 6.0, true)
 		if value > 0.0:
 			draw_arc(c, r, -PI / 2.0, -PI / 2.0 + TAU * clampf(value, 0.0, 1.0), 48, Color("ffd23a"), 6.0, true)
+
+
+## Disco do botão redondo: sombra curta embaixo, contorno escuro, aro colorido, face em
+## degradê azul-marinho e brilho de vidro no topo. Nítido (vetorial) em qualquer tela.
+class Disc extends Control:
+	var rim := Color("8fb2ff")
+	var locked := false
+	var pressed := false
+
+	func _draw() -> void:
+		var c := size * 0.5 + Vector2(0, 2.0 if pressed else 0.0)
+		var r := minf(size.x, size.y) * 0.5 - 3.0
+		# sombra: 3 círculos suaves deslocados para baixo
+		if not pressed:
+			for i in 3:
+				draw_circle(c + Vector2(0, 4.0 + i), r + 1.0 - i * 0.5, Color(0, 0.01, 0.05, 0.16))
+		draw_circle(c, r + 2.5, Color("0a0f24"))
+		var rc := rim if not locked else Color("6b7590")
+		_grad_circle(c, r, rc.lightened(0.35), rc.darkened(0.3))
+		var face_top := Color("2d4280") if not locked else Color("343a52")
+		var face_bot := Color("101a3c") if not locked else Color("1b1f30")
+		if pressed:
+			face_top = face_top.lightened(0.12)
+		_grad_circle(c, r - 4.5, face_top, face_bot)
+		# brilho de vidro na metade de cima
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		var rr := r - 8.0
+		for k in 25:
+			var a := PI + PI * float(k) / 24.0
+			var p := c + Vector2(cos(a) * rr, sin(a) * rr * 0.78) + Vector2(0, -rr * 0.12)
+			pts.append(p)
+			cols.append(Color(1, 1, 1, 0.2 * clampf(1.0 - (p.y - (c.y - rr)) / rr, 0.0, 1.0)))
+		draw_polygon(pts, cols)
+
+	func _grad_circle(c: Vector2, r: float, top: Color, bot: Color) -> void:
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		for k in 48:
+			var a := TAU * float(k) / 48.0
+			var p := c + Vector2(cos(a), sin(a)) * r
+			pts.append(p)
+			cols.append(top.lerp(bot, (p.y - (c.y - r)) / (2.0 * r)))
+		draw_polygon(pts, cols)

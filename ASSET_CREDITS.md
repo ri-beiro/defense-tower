@@ -1,6 +1,6 @@
 # Créditos de assets — COSMO RACERS
 
-Todos os assets são originais deste projeto ou de terceiros com licença livre (OFL, MIT, CC0, CC BY 4.0).
+Todos os assets são originais deste projeto ou de terceiros com licença livre (OFL, MIT, CC0, CC BY 3.0, CC BY 4.0).
 Nenhum asset, modelo, nome, logotipo, traçado ou arquivo interno de *AutoRace: Idle Racing*
 ou de qualquer marca/franquia real foi usado. Marcas nos painéis holográficos são fictícias.
 
@@ -25,7 +25,8 @@ ou de qualquer marca/franquia real foi usado. Marcas nos painéis holográficos 
 | Retratos dos 20 pilotos — `assets/portraits/*.png` | Ilustrações fornecidas pelo dono do projeto (criadas por ele no Google Gemini), recortadas de uma prancha 5×4 | Fornecido pelo usuário para uso no jogo | Definitivo |
 | Retratos dos 6 pilotos míticos — `assets/portraits/{barao,halley,gladiax,quasar,orion,gravitas}.png` | Ilustrações originais fornecidas pelo dono do projeto (criadas por ele no Google Gemini), recortadas de uma prancha 3×2 | Fornecido pelo usuário para uso no jogo | Definitivo |
 | Ícones de menu, moedas, cadeado, estrelas, medalhas, cartas e loja (37 PNGs 128 px) — `assets/icons/fluent/` | [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (estilo 3D), © Microsoft Corporation, reduzidos para 128 px | MIT (texto em `assets/icons/fluent/LICENSE.txt`) | Definitivo |
-| Ícones das peças da nave e das cartas — `src/ui/menu_icon.gd`, `src/ui/card_icon.gd`, `src/ui/icon_art.gd` | Original, vetorial desenhado em código (recebem a cor do nível/tipo) | Próprio do projeto | Definitivo |
+| Ícones de menu e das peças da nave (16 PNGs 256 px: Hangar, Pilotos, Ligas, Cosmos Prix, Missões, Passe, Circuitos, Loja, Ajustes, cadeado, bandeira, Propulsor, Casco, Asas, Escudo, Reator) — `assets/icons/game/` | [game-icons.net](https://game-icons.net) — por **Lorc**, **Delapouite** e **Sbed**; estilizados com degradê, relevo, contorno e sombra (`tools/icons/gen_game_icons.py`) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (atribuição obrigatória; lista em `assets/icons/game/LICENSE.txt` e em Ajustes) | Definitivo |
+| Desenho vetorial reserva dos ícones (usado só se o PNG faltar) — `src/ui/menu_icon.gd`, `src/ui/card_icon.gd`, `src/ui/icon_art.gd` | Original, vetorial desenhado em código | Próprio do projeto | Reserva |
 | Hangar 3D (oficina, mecânicos, drone) e shaders do piso/campo de força | Original, procedural (`src/world/hangar_builder.gd`, `mechanic_npc.gd`, `assets/shaders/hangar_floor.gdshader`, `force_field.gdshader`) | Próprio do projeto | Definitivo |
 | Ícones das cartas e moedas | Desenhados em tempo real (`src/ui/card_icon.gd`, `currency_icon.gd`) | Próprio do projeto | Definitivo |
 | 24 setores (traçados) | Originais, gerados por `tools/tracks/gen_circuits.py` (sem traçados reais) | Próprio do projeto | Definitivo |

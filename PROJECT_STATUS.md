@@ -215,6 +215,12 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   Fragmentos ganharam ícone de peça de quebra-cabeça; o cristal agora é o diamante. Tocar nos diamantes da barra abre a Loja.
   Para cobrar de verdade: conta de desenvolvedor Google Play, app publicado (teste interno) com nome de pacote próprio,
   produtos consumíveis com os mesmos ids, keystore de release, build Gradle com o plugin em `addons/GodotGooglePlayBilling`.
+- **Ícones e botões (revisão 19)**: ícones de menu e das peças trocados por ícones do game-icons.net (CC BY 3.0,
+  Lorc/Delapouite/Sbed) estilizados num único padrão de jogo — degradê, relevo, contorno escuro e sombra
+  (`assets/icons/game/`, gerados por `tools/icons/gen_game_icons.py`; peças em tons claros para receber a cor do nível).
+  Botões refeitos (`SkinBox`/`UI.button`): contorno na cor do botão (não preto), espessura 3D mais fina, face em degradê
+  limpo sem faixa escura, brilho que some suave, sombra curta embaixo (sem auréola), texto escuro no amarelo e branco com
+  contorno fino nos coloridos. Botões redondos da tela inicial viraram discos com aro, degradê e brilho de vidro.
 
 ## Testes
 
