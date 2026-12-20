@@ -1,6 +1,8 @@
 # COSMO RACERS — Guia para publicar na Google Play
 
 Este guia vai do zero até o jogo publicado, com compras e anúncios funcionando.
+> **Comece por `O_QUE_ENVIAR.md`**: lista do que só você consegue fazer e do que me mandar. Prompts de arte opcionais em `PROMPTS_GEMINI.md`.
+
 Faça na ordem. Cada etapa diz **onde clicar** e **o que colar**.
 
 ## O que já está pronto no projeto
