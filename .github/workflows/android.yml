@@ -92,14 +92,8 @@ jobs:
       - name: Testes automatizados
         run: ~/godot/godot --headless --path . -s res://tests/run_tests.gd
 
-      - name: Instalar template de build Android (Gradle)
-        run: |
-          rm -rf android
-          ~/godot/godot --headless --path . --install-android-build-template || true
-          test -f android/build/build.gradle
-          ls android/build | head
-
       - name: Exportar APK de teste
+        timeout-minutes: 25
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/android_keys/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
@@ -107,8 +101,11 @@ jobs:
         run: |
           sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
           mkdir -p build
-          ~/godot/godot --headless --path . --export-debug "Android" build/cosmoracers.apk 2>&1 | tee build/export_apk.log | grep -vE "^\s*$" | tail -60
+          # --install-android-build-template só age junto com uma exportação (sozinho, abre o editor e não sai)
+          rm -rf android
+          ~/godot/godot --headless --path . --install-android-build-template --export-debug "Android" build/cosmoracers.apk 2>&1 | tee build/export_apk.log | grep -vE "^\s*$" | tail -60
           ls -la build
+          ls android/build | head || true
           test -s build/cosmoracers.apk
           # plugins de compras e anúncios dentro do APK
           unzip -l build/cosmoracers.apk | grep -q "com/android/billingclient" || unzip -p build/cosmoracers.apk classes*.dex | grep -aq "billingclient"
@@ -117,6 +114,7 @@ jobs:
 
       - name: Exportar AAB da Play Store (release assinado)
         if: env.HAS_UPLOAD_KEY == 'true'
+        timeout-minutes: 25
         env:
           KS_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}

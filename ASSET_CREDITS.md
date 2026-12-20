@@ -32,5 +32,8 @@ ou de qualquer marca/franquia real foi usado. Marcas nos painéis holográficos 
 | Hangar 3D (oficina, mecânicos, drone) e shaders do piso/campo de força | Original, procedural (`src/world/hangar_builder.gd`, `mechanic_npc.gd`, `assets/shaders/hangar_floor.gdshader`, `force_field.gdshader`) | Próprio do projeto | Definitivo |
 | Ícones das cartas e moedas | Desenhados em tempo real (`src/ui/card_icon.gd`, `currency_icon.gd`) | Próprio do projeto | Definitivo |
 | 24 setores (traçados) | Originais, gerados por `tools/tracks/gen_circuits.py` (sem traçados reais) | Próprio do projeto | Definitivo |
+| Plugin de compras — `addons/GodotGooglePlayBilling/` (v3.3.0, usa a Google Play Billing Library 9.1.0) | [godot-sdk-integrations/godot-google-play-billing](https://github.com/godot-sdk-integrations/godot-google-play-billing) | MIT (`addons/GodotGooglePlayBilling/LICENSE`) | Definitivo |
+| Plugin de anúncios — `addons/AdmobPlugin/` e `addons/GMPShared/` (v7.0, usa o Google Mobile Ads SDK 24.9 e a UMP) | [godot-mobile-plugins/godot-admob](https://github.com/godot-mobile-plugins/godot-admob) (Cengiz Kuzkuyu) | MIT (licença no repositório de origem); 1 linha alterada em `config/AdmobAndroidExportConfig.gd` para ler `config/monetizacao.cfg` | Definitivo |
+| Gráficos da Play Store (ícone 512, destaque 1024×500, 8 prints) — `docs/play-store/graficos/` | Original: render da nave + capturas do próprio jogo, montados por `tools/store/gen_store_art.py` (fontes Lilita One e Nunito, OFL) | Próprio do projeto | Definitivo |
 
 Motor: Godot Engine 4.8 (MIT).

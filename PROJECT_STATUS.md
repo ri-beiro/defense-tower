@@ -327,6 +327,21 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - Teste novo `test_track_life_signatures`: todo circuito tem torcida, peça própria, fogos na chegada e as
   combinações não se repetem.
 
+### Revisão 26 — pronto para a Google Play (compras, anúncios, AAB e ficha)
+- **Compras:** plugin oficial GodotGooglePlayBilling 3.3.0 (Billing Library 9.1.0) em `addons/`. `Billing` agora confere
+  a assinatura RSA de cada compra com a chave de licenciamento (`Billing.verify_signature`) antes de entregar diamantes.
+- **Anúncios:** plugin AdMob v7.0 (Mobile Ads SDK 24.9) + autoload `Ads` (`src/economy/ads.gd`): consentimento UMP
+  (formulário só onde a lei exige), anúncio premiado pré-carregado com novas tentativas, classificação máxima "T",
+  diamantes só com a recompensa confirmada. Builds de depuração sempre usam os IDs de teste do Google.
+  Configurações ganhou a seção PRIVACIDADE (política + "Privacidade dos anúncios").
+- **Configuração única:** `config/monetizacao.cfg` (IDs do AdMob, chave de licenciamento, link da política), lida por
+  `MonetizationConfig`; os testes recusam IDs com formato errado e o ID de teste em modo real.
+- **Build:** pacote `com.cosmoracers.game`, versão 1.0.0, targetSdk 36 / minSdk 24, build Gradle. O CI instala o
+  template Android, gera o APK de teste e, com os segredos `ANDROID_UPLOAD_*`, o **AAB assinado** para a Play Store.
+- **Loja:** `docs/privacidade.html` + `docs/index.html` (GitHub Pages em `/docs`), `docs/play-store/` com GUIA passo a
+  passo, FICHA (pt-BR/en), SEGURANCA_DADOS, CLASSIFICACAO e gráficos gerados por `tools/store/gen_store_art.py`.
+- Testes novos: `test_monetization_config`, `test_purchase_signature`, `test_ads_fallback`.
+
 ## Testes
 
 `godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e
@@ -347,6 +362,7 @@ por material licenciado sem mudar código (mesmos nomes de arquivo).
 
 ## Pendências / próximos passos
 
+- Play Store: seguir `docs/play-store/GUIA.md` (segredos da chave de upload, IDs do AdMob, produtos, chave de licenciamento, GitHub Pages).
 - Validar o APK em aparelhos reais (desempenho do renderizador Mobile, fallback para OpenGL em aparelhos sem Vulkan).
 - Substituir áudio sintetizado por gravações licenciadas; arte pintada para cartões.
 - LOD extra para cenário em aparelhos fracos (hoje: qualidade baixa reduz sombras, brilho, densidade e limita a 30 FPS).
