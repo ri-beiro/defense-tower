@@ -7,7 +7,7 @@ config_version=5
 
 config/name="COSMO RACERS"
 config/description="Corrida espacial estratégica 3D: naves cartoon, faixas, largada turbo, cartas e merge de peças."
-config/version="0.2.0"
+config/version="1.0.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://assets/ui/icon_192.png"
@@ -24,6 +24,7 @@ Save="*res://src/save/save_system.gd"
 Audio="*res://src/audio/audio_manager.gd"
 GameManager="*res://src/core/game_manager.gd"
 Billing="*res://src/economy/billing.gd"
+Ads="*res://src/economy/ads.gd"
 
 [display]
 
@@ -59,3 +60,7 @@ lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=2
 environment/defaults/default_clear_color=Color(0.035, 0.035, 0.045, 1)
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/AdmobPlugin/plugin.cfg", "res://addons/GodotGooglePlayBilling/plugin.cfg")

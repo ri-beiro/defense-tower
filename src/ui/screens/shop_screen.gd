@@ -19,6 +19,9 @@ func build() -> void:
 		Billing.changed.connect(_on_billing)
 		Billing.purchased.connect(func(_n): refresh())
 		Billing.failed.connect(func(msg): toast(msg, "warn"))
+	if not Ads.changed.is_connected(_on_billing):
+		Ads.changed.connect(_on_billing)
+		Ads.finished.connect(_on_ad_finished)
 	var v := scroll_area(200, 20)
 	_diamond_section(v)
 	v.add_child(UI.spacer(4))
@@ -295,14 +298,12 @@ func _ad_card() -> Control:
 	tx.add_child(ListKit.progress(got, ShopSystem.AD_DAILY_CAP, Economy.COLORS.diamonds, 12))
 	tx.add_child(UI.label("diamantes ganhos hoje", 16, UI.MUTED, "SemiBold"))
 	h.add_child(tx)
-	var b := UI.button("ASSISTIR" if left > 0 else "AMANHÃ", "green" if left > 0 else "disabled", 22, 64)
+	var waiting := left > 0 and Ads.has_plugin() and not Ads.ready_to_show()
+	var label := "AMANHÃ" if left <= 0 else ("CARREGANDO" if waiting else "ASSISTIR")
+	var b := UI.button(label, "green" if left > 0 and not waiting else "disabled", 20 if waiting else 22, 64)
 	b.custom_minimum_size.x = 170
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.pressed.connect(func():
-		if ShopSystem.ad_left(p(), GameManager.now()) <= 0:
-			toast("Limite de diamantes por anúncio atingido hoje.", "warn")
-			return
-		_play_ad())
+	b.pressed.connect(_watch_ad)
 	h.add_child(b)
 	return pnl
 
@@ -342,8 +343,39 @@ func _diamond_tile(k: Dictionary, i: int) -> Control:
 	return pnl
 
 
-## Anúncio premiado. Ainda sem rede de anúncios integrada (AdMob): mostra uma tela de
-## anúncio de teste com contagem e concede a recompensa ao final, respeitando o limite diário.
+## Botão "Assistir": anúncio premiado da AdMob; sem o plugin, só em depuração, o anúncio de teste local.
+func _watch_ad() -> void:
+	if ShopSystem.ad_left(p(), GameManager.now()) <= 0:
+		toast("Limite de diamantes por anúncio atingido hoje.", "warn")
+		return
+	if Ads.has_plugin():
+		if not Ads.show_rewarded():
+			toast("Carregando anúncio… tente de novo em instantes." if Ads.loading() else "Nenhum anúncio disponível agora. Tente mais tarde.", "info")
+		return
+	if Ads.simulated():
+		_play_ad()
+		return
+	toast("Anúncios indisponíveis nesta versão.", "warn")
+
+
+## Resposta do anúncio real: só concede se o SDK confirmou que o jogador assistiu até o fim.
+func _on_ad_finished(earned: bool) -> void:
+	if not is_inside_tree():
+		if earned:
+			# loja fechou enquanto o anúncio passava: credita mesmo assim
+			if ShopSystem.claim_ad(p(), GameManager.now()) > 0:
+				Save.save_now()
+				Events.currencies_changed.emit()
+		return
+	if not earned:
+		toast("Assista até o fim para ganhar os diamantes.", "info")
+		return
+	var n := ShopSystem.claim_ad(p(), GameManager.now())
+	if n > 0:
+		_done("+%d diamantes!" % n)
+
+
+## Anúncio de TESTE local (editor/PC/APK de depuração sem rede de anúncios): contagem e recompensa.
 func _play_ad() -> void:
 	var ov := ColorRect.new()
 	ov.color = Color(0.01, 0.02, 0.06, 0.96)

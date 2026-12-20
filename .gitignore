@@ -12,3 +12,10 @@ release/
 .cache/
 __pycache__/
 *.blend1
+
+# template de build Android (gerado pelo Godot / CI)
+android/
+# chaves de assinatura nunca vão para o repositório
+*.jks
+*.keystore
+!android_keys/debug.keystore

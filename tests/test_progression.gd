@@ -457,3 +457,43 @@ func test_shop() -> void:
 	check(ShopSystem.grant_purchase(q, "tok-1", ["diamonds_80"]) == 80 and int(q.currencies.diamonds) == 80, "loja: compra real credita o pacote")
 	check(ShopSystem.grant_purchase(q, "tok-1", ["diamonds_80"]) == 0 and int(q.currencies.diamonds) == 80, "loja: mesma compra não é creditada duas vezes")
 	check(ShopSystem.grant_purchase(q, "tok-2", ["produto_desconhecido"]) == 0, "loja: produto desconhecido não credita")
+
+
+## Configuração de compras/anúncios válida: com is_real=true e ID errado o app fecharia ao abrir.
+func test_monetization_config() -> void:
+	var probs := MonetizationConfig.problems()
+	check(probs.is_empty(), "config/monetizacao.cfg sem problemas: %s" % [probs])
+	check(MonetizationConfig.privacy_url().begins_with("https://"), "link da política de privacidade")
+	check(FileAccess.file_exists("res://addons/GodotGooglePlayBilling/bin/release/GodotGooglePlayBilling-release.aar"), "plugin de compras (AAR release) no projeto")
+	check(FileAccess.file_exists("res://addons/AdmobPlugin/bin/release/AdmobPlugin-release.aar"), "plugin AdMob (AAR release) no projeto")
+	var ids := ShopSystem.diamond_ids()
+	var re := RegEx.create_from_string("^[a-z0-9][a-z0-9_.]{0,138}$")
+	for id in ids:
+		check(re.search(String(id)) != null, "id de produto válido para a Play: %s" % id)
+
+
+## Compras: a assinatura da Play é conferida com a chave pública (SHA1withRSA).
+func test_purchase_signature() -> void:
+	var crypto := Crypto.new()
+	var priv := crypto.generate_rsa(2048)
+	var pem := priv.save_to_string(true)
+	var b64 := pem.replace("-----BEGIN PUBLIC KEY-----", "").replace("-----END PUBLIC KEY-----", "").replace("\n", "").strip_edges()
+	var json := '{"orderId":"GPA.1234","productId":"diamonds_80","purchaseToken":"tok"}'
+	var sig := Marshalls.raw_to_base64(crypto.sign(HashingContext.HASH_SHA1, json.sha1_buffer(), priv))
+	check(Billing.verify_signature(json, sig, b64), "assinatura válida aceita")
+	check(not Billing.verify_signature(json.replace("80", "2600"), sig, b64), "compra adulterada recusada")
+	check(not Billing.verify_signature(json, "", b64), "sem assinatura recusada")
+	check(Billing.verify_signature(json, "", ""), "sem chave configurada confia na Play")
+
+
+## Anúncios: sem plugin só simula em depuração; a recompensa respeita o limite diário.
+func test_ads_fallback() -> void:
+	check(not Ads.has_plugin(), "sem plugin AdMob fora do Android")
+	check(Ads.simulated() == OS.is_debug_build(), "anúncio simulado só em build de depuração")
+	check(not Ads.ready_to_show() and not Ads.show_rewarded(), "sem plugin não mostra anúncio real")
+	var p := Profile.create(NOW)
+	var now := NOW
+	var total := 0
+	for i in 8:
+		total += ShopSystem.claim_ad(p, now)
+	check(total == ShopSystem.AD_DAILY_CAP, "anúncios rendem no máximo %d diamantes por dia (%d)" % [ShopSystem.AD_DAILY_CAP, total])

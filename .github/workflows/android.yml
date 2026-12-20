@@ -1,4 +1,4 @@
-name: APK Android (Godot)
+name: Android (APK de teste + AAB da Play Store)
 
 on:
   push:
@@ -20,7 +20,10 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
+    env:
+      # chave de upload da Play Store (Settings > Secrets and variables > Actions); sem ela só sai o APK de teste
+      HAS_UPLOAD_KEY: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -55,9 +58,20 @@ jobs:
           ls "$T" | head
           ~/godot/godot --version
 
+      - name: Cache do Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ env.GODOT_TAG }}-${{ hashFiles('addons/**/plugin.cfg') }}
+          restore-keys: gradle-${{ env.GODOT_TAG }}-
+
       - name: Configurar SDK Android para o Godot
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          # Godot 4.8: compileSdk/targetSdk 36 (exigência da Play desde 31/08/2026), build-tools 36.1.0
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.1.0" "platform-tools" > /dev/null
           mkdir -p ~/.config/godot
           cat > ~/.config/godot/editor_settings-${GODOT_VERSION}.tres <<EOT
           [gd_resource type="EditorSettings" format=3]
@@ -78,7 +92,14 @@ jobs:
       - name: Testes automatizados
         run: ~/godot/godot --headless --path . -s res://tests/run_tests.gd
 
-      - name: Exportar APK
+      - name: Instalar template de build Android (Gradle)
+        run: |
+          rm -rf android
+          ~/godot/godot --headless --path . --install-android-build-template || true
+          test -f android/build/build.gradle
+          ls android/build | head
+
+      - name: Exportar APK de teste
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/android_keys/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
@@ -86,16 +107,47 @@ jobs:
         run: |
           sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
           mkdir -p build
-          ~/godot/godot --headless --path . --export-debug "Android" build/cosmoracers.apk
+          ~/godot/godot --headless --path . --export-debug "Android" build/cosmoracers.apk 2>&1 | tee build/export_apk.log | grep -vE "^\s*$" | tail -60
           ls -la build
           test -s build/cosmoracers.apk
+          # plugins de compras e anúncios dentro do APK
+          unzip -l build/cosmoracers.apk | grep -q "com/android/billingclient" || unzip -p build/cosmoracers.apk classes*.dex | grep -aq "billingclient"
+          unzip -p build/cosmoracers.apk classes*.dex | grep -aq "com/google/android/gms/ads"
+          echo "APK com Google Play Billing e AdMob"
+
+      - name: Exportar AAB da Play Store (release assinado)
+        if: env.HAS_UPLOAD_KEY == 'true'
+        env:
+          KS_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/upload.jks"
+          ~/godot/godot --headless --path . --export-release "Android Play" build/cosmoracers.aab 2>&1 | tee build/export_aab.log | grep -vE "^\s*$" | tail -60
+          rm -f "$RUNNER_TEMP/upload.jks"
+          test -s build/cosmoracers.aab
+          ls -la build/cosmoracers.aab
+          echo "### AAB da Play Store pronto (versionCode ${{ github.run_number }})" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Aviso sem chave de upload
+        if: env.HAS_UPLOAD_KEY != 'true'
+        run: |
+          echo "::notice::Sem o segredo ANDROID_UPLOAD_KEYSTORE_BASE64: gerado só o APK de teste. Veja docs/play-store/GUIA.md (passo 2) para gerar o AAB da Play Store."
+          echo "### Só APK de teste: configure a chave de upload para gerar o AAB (docs/play-store/GUIA.md)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Logs da exportação
+        if: failure()
+        run: tail -200 build/export_*.log || true
 
       - name: Artefato
         uses: actions/upload-artifact@v4
         with:
-          name: cosmoracers-apk
-          path: build/cosmoracers.apk
-          if-no-files-found: error
+          name: cosmoracers-android
+          path: |
+            build/cosmoracers.apk
+            build/cosmoracers.aab
+          if-no-files-found: warn
 
       - name: Publicar APK (pré-lançamento por branch)
         if: github.event_name != 'pull_request'
@@ -105,8 +157,11 @@ jobs:
           name: COSMO RACERS APK (build ${{ github.run_number }})
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
           target_commitish: ${{ github.sha }}
-          files: build/cosmoracers.apk
+          files: |
+            build/cosmoracers.apk
+            build/cosmoracers.aab
           body: |
             APK de teste do COSMO RACERS (Godot 4), gerado automaticamente a partir de `${{ github.ref_name }}` (${{ github.sha }}).
             Para instalar no Android: baixe `cosmoracers.apk`, abra o arquivo e permita "instalar apps desconhecidos" quando solicitado.
             Atualizações usam a mesma assinatura: instale por cima para manter o progresso salvo.
+            `cosmoracers.aab` (quando presente) é o pacote assinado para enviar ao Google Play Console.

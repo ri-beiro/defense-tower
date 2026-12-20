@@ -1,6 +1,7 @@
 extends Screen
 ## Configurações: volumes independentes, qualidade gráfica, estratégia com/sem ataques,
-## câmera/vibração, informações do save e apagar progresso (com confirmação).
+## câmera/vibração, informações do save, apagar progresso (com confirmação) e privacidade
+## (política + revisão do consentimento de anúncios, exigida na UE/Reino Unido).
 
 
 func build() -> void:
@@ -40,6 +41,17 @@ func build() -> void:
 				toast("Progresso apagado. Novo perfil criado.", "warn")
 				go("home"), "APAGAR"), "CONTINUAR"))
 	v.add_child(del)
+	section("PRIVACIDADE")
+	var pv := UI.label("Seu progresso fica só neste aparelho. Anúncios (AdMob) e pagamentos (Google Play) seguem as políticas do Google.", 20, UI.MUTED, "SemiBold")
+	pv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(pv)
+	var pol := UI.button("POLÍTICA DE PRIVACIDADE", "secondary", 24, 76)
+	pol.pressed.connect(func(): OS.shell_open(MonetizationConfig.privacy_url()))
+	v.add_child(pol)
+	if Ads.privacy_options_available():
+		var adp := UI.button("PRIVACIDADE DOS ANÚNCIOS", "secondary", 24, 76)
+		adp.pressed.connect(Ads.show_privacy_options)
+		v.add_child(adp)
 	section("SOBRE")
 	var ab := UI.label("COSMO RACERS v%s — jogo original. Naves, pistas, planetas e céus criados para o projeto.\nMúsica: \"Daybreak\", \"Syntheticity\" e \"Now or Never\" — music by Tanner Helland (CC BY 4.0, github.com/tannerhelland/free-music).\nEfeitos sonoros: Kenney (kenney.nl, CC0). Ícones 3D próprios com silhuetas de game-icons.net por Lorc, Delapouite e Skoll (CC BY 3.0) e Fluent Emoji © Microsoft (MIT). Fontes: Lilita One e Nunito (OFL)." % ProjectSettings.get_setting("application/config/version"), 20, UI.MUTED, "SemiBold")
 	ab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

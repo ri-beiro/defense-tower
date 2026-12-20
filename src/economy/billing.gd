@@ -5,6 +5,10 @@ extends Node
 ## Sem o plugin (editor, PC, APK de teste sem build Gradle) nada é cobrado: available()
 ## fica falso e a loja mostra que as compras só funcionam na versão da Play Store.
 ##
+## Plugin 3.3 (Google Play Billing Library 9.1, addons/GodotGooglePlayBilling), exportado com
+## build Gradle. Com [Billing] license_key em config/monetizacao.cfg, cada compra tem a assinatura
+## RSA (SHA1withRSA da Play) conferida antes de creditar.
+##
 ## Fluxo: conectar → consultar produtos (preço local formatado) → purchase(id) →
 ## on_purchase_updated → creditar diamantes (deduplicado pelo token) → consumir a compra
 ## (consumível: pode ser comprada de novo). Compras não consumidas (app fechou no meio)
@@ -140,6 +144,9 @@ func _handle_purchases(purchases: Array) -> void:
 			continue
 		if state != PURCHASED or token == "":
 			continue
+		if not verify_signature(String(pu.get("original_json", "")), String(pu.get("signature", "")), MonetizationConfig.license_key()):
+			failed.emit("Não foi possível confirmar esta compra com a Play Store. Fale com o suporte se foi cobrado.")
+			continue
 		total += ShopSystem.grant_purchase(Save.profile, token, Array(pu.get("product_ids", [])))
 		_bp.consumePurchase(token)
 	if total > 0:
@@ -148,6 +155,25 @@ func _handle_purchases(purchases: Array) -> void:
 		Audio.play("reward")
 		Events.toast.emit("+%s diamantes!" % UI.fmt_int(total), "good")
 		purchased.emit(total)
+
+
+## Confere a assinatura da Play (RSA + SHA-1 sobre o JSON original da compra) com a chave pública
+## de licenciamento do app. Sem chave configurada, confia na resposta da Play Store.
+static func verify_signature(json: String, signature_b64: String, key_b64: String) -> bool:
+	if key_b64 == "":
+		return true
+	if json == "" or signature_b64 == "":
+		return false
+	var body := ""
+	for i in range(0, key_b64.length(), 64):
+		body += key_b64.substr(i, 64) + "\n"
+	var key := CryptoKey.new()
+	if key.load_from_string("-----BEGIN PUBLIC KEY-----\n" + body + "-----END PUBLIC KEY-----\n", true) != OK:
+		return false
+	var sig := Marshalls.base64_to_raw(signature_b64)
+	if sig.is_empty():
+		return false
+	return Crypto.new().verify(HashingContext.HASH_SHA1, json.sha1_buffer(), sig, key)
 
 
 func _on_consumed(_r: Dictionary) -> void:
