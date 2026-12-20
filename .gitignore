@@ -4,8 +4,8 @@
 export_credentials.cfg
 *.translation
 # builds
-build/
-release/
+/build/
+/release/
 *.apk
 *.aab
 # ferramentas locais
