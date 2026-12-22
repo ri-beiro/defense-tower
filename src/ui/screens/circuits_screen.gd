@@ -62,12 +62,12 @@ func _card(c: Dictionary, open: bool) -> Control:
 	top.custom_minimum_size = Vector2(0, 178)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(top)
-	var art := ArtCard.new().setup(String(c.style), 18.0, open)
+	var art := ArtCard.new().setup(String(c.id), 18.0, open)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for sd in ["offset_left", "offset_top"]:
 		art.set(sd, 4.0)
 	art.offset_right = -4
-	art.focus_y = 0.1
+	art.focus_y = 0.42
 	top.add_child(art)
 	var mm := TrackMinimap.new().setup(c.id, Color.WHITE if open else Color(1, 1, 1, 0.45))
 	mm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

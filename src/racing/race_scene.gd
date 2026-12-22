@@ -427,7 +427,7 @@ func _process(delta: float) -> void:
 	else:
 		cam.intro = 0.0
 	if p.finished:
-		cam.outro = minf(1.0, cam.outro + delta / 2.6)
+		cam.outro = minf(1.0, cam.outro + delta / 1.7)
 	cam.follow(delta)
 	if _hero_shot:
 		# QA (--qa-hero): câmera de "pôster" na frente da nave do jogador, olhando para trás

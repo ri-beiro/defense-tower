@@ -91,13 +91,13 @@ func _race_card(pr: Dictionary) -> Control:
 	root.custom_minimum_size = Vector2(0, 236)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(root)
-	var art := ArtCard.new().setup(String(ci.get("style", "tecnico")), 23.0)
+	var art := ArtCard.new().setup(String(ci.id), 23.0)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.offset_left = 5
 	art.offset_right = -5
 	art.offset_top = 5
 	art.offset_bottom = -88
-	art.focus_y = 0.25
+	art.focus_y = 0.45
 	art.bottom = Color(0.8, 0.82, 0.95)
 	root.add_child(art)
 	# véu à esquerda para o texto

@@ -356,9 +356,23 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   `SkinBox.fill_convex`); o feixe do farol da Marina Estelar cobria a tela.
 - **Testes:** `test_steer_smooth`; `test_balance` dividido por etapa e o CI roda a suíte em 6 processos paralelos.
 
+### Revisão 28 — corridas, pistas e mundos refeitos
+- **24 mundos próprios** (`data/worlds.json`, `WorldData`): cada circuito tem céu panorâmico exclusivo
+  (`tools/textures/gen_skies.py`), luz, névoa, planetas, paleta de pista, relevo, construções, arcos, túneis e clima.
+- **Relevo de verdade** (`TerrainBuilder`): dunas, cânion, neve, crateras, ilhas com mar, lava, floresta luminosa, mar de
+  nuvens ou vazio com asteroides. Um campo de distância garante que o chão nunca invade o vão da pista.
+- **Cenário** (`SceneryBuilder` + `MeshKit`): 39 modelos procedurais de cantos arredondados, em MultiMesh por setor.
+- **Pista nova** (`TrackBuilder`): deque com placas, juntas, marcas de uso e LED correndo; barreiras, pilares, 6 tipos de
+  arco, 3 de túnel, portão de cartas com cortina de energia, zebra só nas curvas, inclinação suave nas curvas (só visual).
+- **Corrida**: câmera dá a volta na nave na contagem e na chegada, deita com a curva; riscos de velocidade, faíscas e
+  raspada na barreira novos; chuva com relâmpagos, neve, poeira, brasas, esporos e pétalas (`weather.gdshader`).
+- **Cartões dos circuitos**: foto real de cada pista (`assets/ui/cards/<id>.jpg`, `tools/textures/gen_cards.py`).
+- **Desempenho** (qualidade média): montagem do mundo em menos de 0,5 s, 55–105 draw calls, ~250 mil triângulos.
+- **Testes**: `test_worlds_are_unique_and_clear` e `test_meshes_face_outward`.
+
 ## Testes
 
-`godot --headless --path . -s res://tests/run_tests.gd` (≈1250 asserções; `-- <filtro> <parte>/<total>` roda só uma parte): pista/curvatura, troca de faixa, limites, turbo e
+`godot --headless --path . -s res://tests/run_tests.gd` (≈1530 asserções; `-- <filtro> <parte>/<total>` roda só uma parte): pista/curvatura, troca de faixa, limites, turbo e
 superaquecimento, portões/cartas (6 tipos × 4 raridades)/mísseis/escudos/impulso/saída de curva, batida traseira, IA, colisões, ultrapassagens, determinismo, corrida completa,
 merge (válido, 12+12=13, nível 13 não funde, categorias diferentes, mesma peça), pilotos/maestria/condição, economia, desbloqueios,
 save/load, save corrompido → backup, variedade dos traçados, portões e placas de turbo, migração, GP completo, passe, missões e relógio voltando, conquistas, e simulação de

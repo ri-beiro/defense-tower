@@ -136,8 +136,7 @@ func _card(cid: String) -> Control:
 	root.clip_contents = true
 	root.add_theme_stylebox_override("panel", UI.box(Color(0.1, 0.14, 0.24), 16, Color(1, 1, 1, 0.15), 2, 0))
 	var art := TextureRect.new()
-	var path := "res://assets/ui/cards/%s.png" % c.get("style", "tecnico")
-	art.texture = load(path) if ResourceLoader.exists(path) else null
+	art.texture = ArtCard.texture_of(cid)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.position = Vector2(2, 2)

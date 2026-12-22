@@ -144,3 +144,70 @@ func test_worlds_are_unique_and_clear() -> void:
 		holder.free()
 	check(skies.size() == DataDB.circuits().size(), "céus todos diferentes")
 	check(palettes.size() == DataDB.circuits().size(), "paletas de pista todas diferentes")
+
+
+## Faces viradas para fora em tudo que tem descarte de face: peça "do avesso" mostra o interior.
+func test_meshes_face_outward() -> void:
+	for c in DataDB.circuits():
+		var t := DataDB.track(c.id)
+		var holder := Node3D.new()
+		var tb := TrackBuilder.new()
+		tb.build(t, holder)
+		var env := EnvironmentBuilder.new()
+		env.build(t, tb, holder, "low")
+		var life := TrackLife.new()
+		life.build(t, tb, env, holder, "low")
+		var seen := {}
+		var wrong := []
+		for n in holder.find_children("*", "GeometryInstance3D", true, false):
+			var m: Mesh = null
+			if n is MultiMeshInstance3D and n.multimesh:
+				m = n.multimesh.mesh
+			elif n is MeshInstance3D:
+				m = n.mesh
+			if not (m is ArrayMesh) or seen.has(m):
+				continue
+			seen[m] = true
+			for i in m.get_surface_count():
+				var mat: Material = n.material_override if n.material_override else m.surface_get_material(i)
+				if _no_cull(mat):
+					continue
+				var r := _inverted(m, i)
+				if r > 0.08:
+					wrong.append("%s/%s %d%%" % [n.get_parent().name, n.name, int(r * 100)])
+		check(wrong.is_empty(), "%s: malhas viradas para fora %s" % [c.id, ", ".join(wrong)])
+		holder.free()
+
+
+func _no_cull(mat: Material) -> bool:
+	if mat is BaseMaterial3D:
+		return mat.cull_mode != BaseMaterial3D.CULL_BACK
+	return mat is ShaderMaterial and mat.shader.code.contains("cull_disabled")
+
+
+## Fração (amostrada) de triângulos cuja frente aponta contra a normal da malha.
+func _inverted(m: ArrayMesh, i: int) -> float:
+	if m.surface_get_primitive_type(i) != Mesh.PRIMITIVE_TRIANGLES:
+		return 0.0
+	var a := m.surface_get_arrays(i)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	if a[Mesh.ARRAY_NORMAL] == null:
+		return 0.0
+	var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+	var tris := idx.size() / 3
+	var u2 = a[Mesh.ARRAY_TEX_UV2]
+	var step := maxi(1, tris / 300)
+	var bad := 0
+	var tot := 0
+	for k in range(0, tris, step):
+		if u2 != null and is_equal_approx(u2[idx[k * 3]].y, MeshKit.LEAF):
+			continue      # folha: tem as duas faces
+		var p := v[idx[k * 3]]
+		var f := (v[idx[k * 3 + 1]] - p).cross(v[idx[k * 3 + 2]] - p)
+		if f.length() < 1e-5:
+			continue
+		tot += 1
+		if f.dot(nn[idx[k * 3]] + nn[idx[k * 3 + 1]] + nn[idx[k * 3 + 2]]) > 0.0:
+			bad += 1
+	return float(bad) / maxi(1, tot)

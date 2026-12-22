@@ -27,6 +27,7 @@ var dist := PackedFloat32Array()
 var ty := PackedFloat32Array()
 var rows: Array = []            ## [PackedFloat32Array] alturas por linha
 var n_big: FastNoiseLite
+var n_far: FastNoiseLite
 var n_mask: FastNoiseLite
 var n_crater: FastNoiseLite
 var bounds := Rect2()
@@ -59,6 +60,7 @@ func build(track: TrackData, w: Dictionary, bnd: Rect2, root: Node3D, quality :=
 	_splat(track)
 	var s := hash(track.id)
 	n_big = _noise(s, float(g.freq), 5)
+	n_far = _noise(s, float(g.freq), 2)
 	n_mask = _noise(s + 7, float(g.freq) * 0.42, 2)
 	if g.has("craters"):
 		n_crater = FastNoiseLite.new()
@@ -169,13 +171,14 @@ func _row(j: int) -> void:
 		var ox := maxf(maxf(bounds.position.x - x, x - bounds.end.x), 0.0)
 		var oz := maxf(maxf(bounds.position.y - z, z - bounds.end.y), 0.0)
 		var o := sqrt(ox * ox + oz * oz)
-		var n := n_big.get_noise_2d(x, z)
+		# longe a grade é larga: só as ondas grandes, senão os picos viram agulhas
+		var n := lerpf(n_big.get_noise_2d(x, z), n_far.get_noise_2d(x, z), smoothstep(40.0, 420.0, o))
 		var h := base - drop
 		if clouds:
 			var b := 1.0 - absf(n) * 2.0
 			h += (b * 0.75 + n_mask.get_noise_2d(x, z) * 0.7) * relief * smoothstep(10.0, 90.0, dd) * (1.0 + smoothstep(100.0, 900.0, o) * 2.0)
 		else:
-			var rg := 1.0 - absf(n) * 2.2
+			var rg := 1.0 - (sqrt(n * n + 0.010) - 0.045) * 2.2      # crista arredondada
 			rg = maxf(rg, 0.0)
 			rg *= rg
 			var fb := n * 0.9 + 0.42

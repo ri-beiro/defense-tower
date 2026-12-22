@@ -862,7 +862,7 @@ func _marina() -> void:
 		beam.cap_top = false
 		beam.cap_bottom = false
 		var b := Basis(Vector3.UP, PI * k) * Basis(Vector3.BACK, PI * 0.5)
-		_node(beam, smat("life_beam", {"col": Color("fff0c0"), "energy": 0.16}), Transform3D(b, b * Vector3(0, -130.0, 0)), sp)
+		_node(beam, smat("life_beam", {"col": Color("fff0c0"), "energy": 0.09}), Transform3D(b, b * Vector3(0, -130.0, 0)), sp)
 	# píer e naves atracadas
 	var pier_at := at + Vector3(60.0, -6.0, 0)
 	var parts := [[slab(140.0, 16.0, 6.0, 3.0), Transform3D(X90.inverse(), Vector3.ZERO), Color("4a5288")],
@@ -1008,8 +1008,12 @@ func _solar_mirrors() -> void:
 func _prism() -> void:
 	var at := _ring_anchor(0.9, 70.0, 130.0)
 	var sp := _spinner(Transform3D(Basis(), at), Vector3.UP, 0.12)
-	var parts := [[cyl(34.0, 34.0, 90.0, 3), Transform3D(), Color("bfeaff"), Vector2(0.12, 0)],
-		[torus(40.0, 43.0, 48, 8), Transform3D(Basis(), Vector3(0, 48.0, 0)), Color("ffffff"), Vector2(2.0, 0)],
+	# cristal de duas pontas com facetas, segurado por dois anéis
+	var k6 := MeshKit.new()
+	k6.crystal(30.0, 74.0, 6, Color("7fc4ff"), Color("ff9ae8"), Transform3D(), 0.30)
+	k6.crystal(30.0, 74.0, 6, Color("7fc4ff"), Color("9affe0"), Transform3D(Basis(Vector3.RIGHT, PI), Vector3.ZERO), 0.30)
+	_node(k6.commit(), SceneryBuilder.prop_material(envb.world), Transform3D(), sp, "prism_core")
+	var parts := [[torus(40.0, 43.0, 48, 8), Transform3D(Basis(), Vector3(0, 48.0, 0)), Color("ffffff"), Vector2(2.0, 0)],
 		[torus(40.0, 43.0, 48, 8), Transform3D(Basis(), Vector3(0, -48.0, 0)), Color("ffffff"), Vector2(2.0, 0)]]
 	_node(merge(parts), _life_mat({"pulse": 1.0}), Transform3D(), sp, "prism")
 	var rainbow := [Color("ff4a4a"), Color("ff9a3a"), Color("ffe04a"), Color("5aff7a"), Color("4ab8ff"), Color("9a6aff")]
@@ -1023,7 +1027,7 @@ func _prism() -> void:
 	inb.cap_top = false
 	inb.cap_bottom = false
 	var ib := Basis(Vector3.BACK, deg_to_rad(-35.0))
-	_node(inb, smat("life_beam", {"col": Color("ffffff"), "energy": 0.6}), Transform3D(ib, at + ib * Vector3(0, 300.0, 0)), null, "prism_input")
+	_node(inb, smat("life_beam", {"col": Color("ffffff"), "energy": 0.20}), Transform3D(ib, at + ib * Vector3(0, 300.0, 0)), null, "prism_input")
 
 
 ## Anel Solaris: anel colossal (mundo-anel) girando devagar com cidades acesas.

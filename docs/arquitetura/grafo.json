@@ -28,7 +28,7 @@
    "desc": "Menu, HUD da corrida, tema, ícones, pop-ups",
    "path": "src/ui",
    "files": 23,
-   "lines": 4862,
+   "lines": 4864,
    "skills": [
     {
      "skill": "visual-critique:critique-screen",
@@ -55,7 +55,7 @@
    "desc": "Hangar, pilotos, ligas, loja, passe, missões, ajustes",
    "path": "src/ui/screens",
    "files": 11,
-   "lines": 3218,
+   "lines": 3217,
    "skills": [
     {
      "skill": "visual-critique:critique-ux",
@@ -82,7 +82,7 @@
    "desc": "GameManager, eventos, banco de dados, QA",
    "path": "src/core",
    "files": 4,
-   "lines": 561,
+   "lines": 569,
    "skills": [
     {
      "skill": "ponytail",
@@ -104,8 +104,8 @@
    "layer": 2,
    "desc": "Simulação, IA, pista, câmera, efeitos, cenário vivo",
    "path": "src/racing",
-   "files": 13,
-   "lines": 4933,
+   "files": 18,
+   "lines": 6699,
    "skills": [
     {
      "skill": "tdd-workflow",
@@ -312,8 +312,8 @@
    "layer": 4,
    "desc": "Cartas, circuitos, pilotos, ligas, progressão",
    "path": "data",
-   "files": 5,
-   "lines": 19890,
+   "files": 6,
+   "lines": 22196,
    "skills": [
     {
      "skill": "plan-prd",
@@ -351,7 +351,7 @@
    "desc": "Bateria automática (CI)",
    "path": "tests",
    "files": 5,
-   "lines": 1323,
+   "lines": 1433,
    "skills": [
     {
      "skill": "tdd-workflow",
@@ -372,7 +372,7 @@
   {
    "from": "telas",
    "to": "ui",
-   "count": 61,
+   "count": 62,
    "kinds": [
     "usa classe"
    ]
@@ -389,7 +389,7 @@
   {
    "from": "testes",
    "to": "corrida",
-   "count": 13,
+   "count": 15,
    "kinds": [
     "usa classe"
    ]
@@ -470,6 +470,15 @@
    ]
   },
   {
+   "from": "corrida",
+   "to": "core",
+   "count": 5,
+   "kinds": [
+    "autoload",
+    "usa classe"
+   ]
+  },
+  {
    "from": "ui",
    "to": "economia",
    "count": 5,
@@ -489,15 +498,6 @@
    "from": "testes",
    "to": "economia",
    "count": 5,
-   "kinds": [
-    "autoload",
-    "usa classe"
-   ]
-  },
-  {
-   "from": "corrida",
-   "to": "core",
-   "count": 4,
    "kinds": [
     "autoload",
     "usa classe"
@@ -891,6 +891,14 @@
    ]
   },
   {
+   "from": "corrida",
+   "to": "dados",
+   "count": 1,
+   "kinds": [
+    "lê dados"
+   ]
+  },
+  {
    "from": "save",
    "to": "core",
    "count": 1,
@@ -1123,6 +1131,16 @@
    "out": 0
   },
   {
+   "id": "data/worlds.json",
+   "module": "dados",
+   "kind": "dados",
+   "class": "",
+   "autoload": "",
+   "lines": 2306,
+   "in": 1,
+   "out": 0
+  },
+  {
    "id": "scenes/main.tscn",
    "module": "cenas",
    "lines": 7,
@@ -1159,7 +1177,7 @@
    "class": "DataDB",
    "autoload": "",
    "kind": "script",
-   "in": 27,
+   "in": 28,
    "out": 6
   },
   {
@@ -1185,7 +1203,7 @@
   {
    "id": "src/core/qa_autoplay.gd",
    "module": "core",
-   "lines": 200,
+   "lines": 208,
    "class": "QAAutoplay",
    "autoload": "",
    "kind": "script",
@@ -1315,7 +1333,7 @@
   {
    "id": "src/racing/chase_camera.gd",
    "module": "corrida",
-   "lines": 86,
+   "lines": 97,
    "class": "ChaseCamera",
    "autoload": "",
    "kind": "script",
@@ -1325,22 +1343,42 @@
   {
    "id": "src/racing/environment_builder.gd",
    "module": "corrida",
-   "lines": 430,
+   "lines": 287,
    "class": "EnvironmentBuilder",
    "autoload": "",
    "kind": "script",
    "in": 4,
-   "out": 2
+   "out": 5
+  },
+  {
+   "id": "src/racing/lightning.gd",
+   "module": "corrida",
+   "lines": 29,
+   "class": "Lightning",
+   "autoload": "",
+   "kind": "script",
+   "in": 1,
+   "out": 0
+  },
+  {
+   "id": "src/racing/mesh_kit.gd",
+   "module": "corrida",
+   "lines": 339,
+   "class": "MeshKit",
+   "autoload": "",
+   "kind": "script",
+   "in": 4,
+   "out": 0
   },
   {
    "id": "src/racing/race_scene.gd",
    "module": "corrida",
-   "lines": 495,
+   "lines": 508,
    "class": "",
    "autoload": "",
    "kind": "script",
    "in": 1,
-   "out": 19
+   "out": 20
   },
   {
    "id": "src/racing/race_setup.gd",
@@ -1365,7 +1403,7 @@
   {
    "id": "src/racing/race_vfx.gd",
    "module": "corrida",
-   "lines": 127,
+   "lines": 160,
    "class": "RaceVFX",
    "autoload": "",
    "kind": "script",
@@ -1383,6 +1421,16 @@
    "out": 2
   },
   {
+   "id": "src/racing/scenery_builder.gd",
+   "module": "corrida",
+   "lines": 663,
+   "class": "SceneryBuilder",
+   "autoload": "",
+   "kind": "script",
+   "in": 3,
+   "out": 4
+  },
+  {
    "id": "src/racing/spinner.gd",
    "module": "corrida",
    "lines": 11,
@@ -1393,34 +1441,54 @@
    "out": 0
   },
   {
+   "id": "src/racing/terrain_builder.gd",
+   "module": "corrida",
+   "lines": 364,
+   "class": "TerrainBuilder",
+   "autoload": "",
+   "kind": "script",
+   "in": 3,
+   "out": 1
+  },
+  {
    "id": "src/racing/track_builder.gd",
    "module": "corrida",
-   "lines": 722,
+   "lines": 1081,
    "class": "TrackBuilder",
    "autoload": "",
    "kind": "script",
-   "in": 5,
-   "out": 2
+   "in": 6,
+   "out": 6
   },
   {
    "id": "src/racing/track_data.gd",
    "module": "corrida",
-   "lines": 201,
+   "lines": 242,
    "class": "TrackData",
    "autoload": "",
    "kind": "script",
-   "in": 11,
+   "in": 13,
    "out": 1
   },
   {
    "id": "src/racing/track_life.gd",
    "module": "corrida",
-   "lines": 1058,
+   "lines": 1092,
    "class": "TrackLife",
    "autoload": "",
    "kind": "script",
    "in": 2,
-   "out": 4
+   "out": 7
+  },
+  {
+   "id": "src/racing/world_data.gd",
+   "module": "corrida",
+   "lines": 23,
+   "class": "WorldData",
+   "autoload": "",
+   "kind": "script",
+   "in": 4,
+   "out": 2
   },
   {
    "id": "src/save/profile.gd",
@@ -1465,11 +1533,11 @@
   {
    "id": "src/ui/art_card.gd",
    "module": "ui",
-   "lines": 39,
+   "lines": 43,
    "class": "ArtCard",
    "autoload": "",
    "kind": "script",
-   "in": 4,
+   "in": 5,
    "out": 1
   },
   {
@@ -1565,7 +1633,7 @@
   {
    "id": "src/ui/main_menu.gd",
    "module": "ui",
-   "lines": 725,
+   "lines": 723,
    "class": "",
    "autoload": "",
    "kind": "script",
@@ -1705,12 +1773,12 @@
   {
    "id": "src/ui/screens/prerace_screen.gd",
    "module": "telas",
-   "lines": 189,
+   "lines": 188,
    "class": "",
    "autoload": "",
    "kind": "script",
    "in": 1,
-   "out": 8
+   "out": 9
   },
   {
    "id": "src/ui/screens/settings_screen.gd",
@@ -1905,12 +1973,12 @@
   {
    "id": "tests/test_track.gd",
    "module": "testes",
-   "lines": 104,
+   "lines": 214,
    "class": "",
    "autoload": "",
    "kind": "script",
    "in": 1,
-   "out": 7
+   "out": 9
   }
  ],
  "edges": [
@@ -2107,8 +2175,8 @@
    "from": "src/core/qa_autoplay.gd",
    "to": "src/racing/race_sim.gd",
    "kind": "usa classe",
-   "count": 7,
-   "example": "var sim: RaceSim = scene.sim"
+   "count": 8,
+   "example": "var sm: RaceSim = scene.get(\"sim\")"
   },
   {
    "from": "src/core/qa_autoplay.gd",
@@ -2378,9 +2446,23 @@
   },
   {
    "from": "src/racing/environment_builder.gd",
+   "to": "src/racing/scenery_builder.gd",
+   "kind": "usa classe",
+   "count": 2,
+   "example": "var scenery: SceneryBuilder"
+  },
+  {
+   "from": "src/racing/environment_builder.gd",
+   "to": "src/racing/terrain_builder.gd",
+   "kind": "usa classe",
+   "count": 2,
+   "example": "var ter: TerrainBuilder"
+  },
+  {
+   "from": "src/racing/environment_builder.gd",
    "to": "src/racing/track_builder.gd",
    "kind": "usa classe",
-   "count": 4,
+   "count": 2,
    "example": "var tb: TrackBuilder"
   },
   {
@@ -2389,6 +2471,13 @@
    "kind": "usa classe",
    "count": 2,
    "example": "var track: TrackData"
+  },
+  {
+   "from": "src/racing/environment_builder.gd",
+   "to": "src/racing/world_data.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "world = WorldData.of(t.id)"
   },
   {
    "from": "src/racing/race_scene.gd",
@@ -2415,7 +2504,7 @@
    "from": "src/racing/race_scene.gd",
    "to": "src/core/qa_autoplay.gd",
    "kind": "usa classe",
-   "count": 5,
+   "count": 7,
    "example": "var qa := QAAutoplay.args()"
   },
   {
@@ -2450,7 +2539,7 @@
    "from": "src/racing/race_scene.gd",
    "to": "src/racing/race_sim.gd",
    "kind": "usa classe",
-   "count": 13,
+   "count": 15,
    "example": "var sim: RaceSim"
   },
   {
@@ -2487,6 +2576,13 @@
    "kind": "usa classe",
    "count": 2,
    "example": "var life: TrackLife"
+  },
+  {
+   "from": "src/racing/race_scene.gd",
+   "to": "src/racing/world_data.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "hud.set_circuit(DataDB.circuit(req.circuit).get(\"name\", \"\"), WorldData.accent(track.id))"
   },
   {
    "from": "src/racing/race_scene.gd",
@@ -2601,6 +2697,48 @@
    "example": "return float(l) * TrackData.LANE_W"
   },
   {
+   "from": "src/racing/scenery_builder.gd",
+   "to": "src/racing/mesh_kit.gd",
+   "kind": "usa classe",
+   "count": 73,
+   "example": "var k := MeshKit.new()"
+  },
+  {
+   "from": "src/racing/scenery_builder.gd",
+   "to": "src/racing/terrain_builder.gd",
+   "kind": "usa classe",
+   "count": 2,
+   "example": "var ter: TerrainBuilder"
+  },
+  {
+   "from": "src/racing/scenery_builder.gd",
+   "to": "src/racing/track_builder.gd",
+   "kind": "usa classe",
+   "count": 3,
+   "example": "var tb: TrackBuilder"
+  },
+  {
+   "from": "src/racing/scenery_builder.gd",
+   "to": "src/racing/track_data.gd",
+   "kind": "usa classe",
+   "count": 2,
+   "example": "var track: TrackData"
+  },
+  {
+   "from": "src/racing/terrain_builder.gd",
+   "to": "src/racing/track_data.gd",
+   "kind": "usa classe",
+   "count": 2,
+   "example": "func build(track: TrackData, w: Dictionary, bnd: Rect2, root: Node3D, quality := \"medium\") -> void:"
+  },
+  {
+   "from": "src/racing/track_builder.gd",
+   "to": "src/racing/mesh_kit.gd",
+   "kind": "usa classe",
+   "count": 67,
+   "example": "var head := MeshKit.new()"
+  },
+  {
    "from": "src/racing/track_builder.gd",
    "to": "src/racing/race_sim.gd",
    "kind": "usa classe",
@@ -2609,10 +2747,31 @@
   },
   {
    "from": "src/racing/track_builder.gd",
+   "to": "src/racing/scenery_builder.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "prop_mat = SceneryBuilder.prop_material(world)"
+  },
+  {
+   "from": "src/racing/track_builder.gd",
+   "to": "src/racing/terrain_builder.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "func add_supports(ter: TerrainBuilder) -> void:"
+  },
+  {
+   "from": "src/racing/track_builder.gd",
    "to": "src/racing/track_data.gd",
    "kind": "usa classe",
-   "count": 11,
+   "count": 13,
    "example": "const EDGE := TrackData.ROAD_HALF + 0.6     ## deque inclui a faixa além da linha"
+  },
+  {
+   "from": "src/racing/track_builder.gd",
+   "to": "src/racing/world_data.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "world = WorldData.of(t.id)"
   },
   {
    "from": "src/racing/track_data.gd",
@@ -2625,8 +2784,29 @@
    "from": "src/racing/track_life.gd",
    "to": "src/racing/environment_builder.gd",
    "kind": "usa classe",
-   "count": 5,
+   "count": 2,
    "example": "var envb: EnvironmentBuilder"
+  },
+  {
+   "from": "src/racing/track_life.gd",
+   "to": "src/racing/lightning.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "var lg := Lightning.new()"
+  },
+  {
+   "from": "src/racing/track_life.gd",
+   "to": "src/racing/mesh_kit.gd",
+   "kind": "usa classe",
+   "count": 19,
+   "example": "var k := MeshKit.new()"
+  },
+  {
+   "from": "src/racing/track_life.gd",
+   "to": "src/racing/scenery_builder.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "_node(k6.commit(), SceneryBuilder.prop_material(envb.world), Transform3D(), sp, \"prism_core\")"
   },
   {
    "from": "src/racing/track_life.gd",
@@ -2648,6 +2828,20 @@
    "kind": "usa classe",
    "count": 3,
    "example": "var track: TrackData"
+  },
+  {
+   "from": "src/racing/world_data.gd",
+   "to": "data/worlds.json",
+   "kind": "lê dados",
+   "count": 1,
+   "example": "_all = DataDB.load_json(\"res://data/worlds.json\")"
+  },
+  {
+   "from": "src/racing/world_data.gd",
+   "to": "src/core/data_db.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "_all = DataDB.load_json(\"res://data/worlds.json\")"
   },
   {
    "from": "src/save/profile.gd",
@@ -2870,7 +3064,7 @@
    "from": "src/ui/main_menu.gd",
    "to": "src/core/data_db.gd",
    "kind": "usa classe",
-   "count": 5,
+   "count": 4,
    "example": "var cid: String = DataDB.stage(int(pr.leagues.unlocked)).get(\"circuit\", \"reta_trovao\")"
   },
   {
@@ -3326,7 +3520,7 @@
    "to": "src/ui/art_card.gd",
    "kind": "usa classe",
    "count": 1,
-   "example": "var art := ArtCard.new().setup(String(c.style), 18.0, open)"
+   "example": "var art := ArtCard.new().setup(String(c.id), 18.0, open)"
   },
   {
    "from": "src/ui/screens/circuits_screen.gd",
@@ -3571,7 +3765,7 @@
    "to": "src/ui/art_card.gd",
    "kind": "usa classe",
    "count": 1,
-   "example": "var art := ArtCard.new().setup(\"moderno\", 23.0)"
+   "example": "var art := ArtCard.new().setup(\"arena_horizonte\", 23.0)"
   },
   {
    "from": "src/ui/screens/gp_screen.gd",
@@ -3655,7 +3849,7 @@
    "to": "src/ui/art_card.gd",
    "kind": "usa classe",
    "count": 1,
-   "example": "var art := ArtCard.new().setup(String(ci.get(\"style\", \"tecnico\")), 23.0)"
+   "example": "var art := ArtCard.new().setup(String(ci.id), 23.0)"
   },
   {
    "from": "src/ui/screens/home_screen.gd",
@@ -3724,7 +3918,7 @@
    "from": "src/ui/screens/leagues_screen.gd",
    "to": "src/core/data_db.gd",
    "kind": "usa classe",
-   "count": 8,
+   "count": 7,
    "example": "var tiers := DataDB.tiers()"
   },
   {
@@ -3746,7 +3940,7 @@
    "to": "src/ui/art_card.gd",
    "kind": "usa classe",
    "count": 1,
-   "example": "var art := ArtCard.new().setup(String(DataDB.circuit(st.circuit).get(\"style\", \"tecnico\")), 14.0, unlocked)"
+   "example": "var art := ArtCard.new().setup(String(st.circuit), 14.0, unlocked)"
   },
   {
    "from": "src/ui/screens/leagues_screen.gd",
@@ -3978,6 +4172,13 @@
    "kind": "usa classe",
    "count": 1,
    "example": "func _racer_row(r: Racer) -> Control:"
+  },
+  {
+   "from": "src/ui/screens/prerace_screen.gd",
+   "to": "src/ui/art_card.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "art.texture = ArtCard.texture_of(cid)"
   },
   {
    "from": "src/ui/screens/prerace_screen.gd",
@@ -4585,15 +4786,22 @@
    "from": "tests/test_track.gd",
    "to": "src/core/data_db.gd",
    "kind": "usa classe",
-   "count": 11,
+   "count": 17,
    "example": "check(DataDB.circuits().size() == 24, \"24 circuitos\")"
   },
   {
    "from": "tests/test_track.gd",
    "to": "src/racing/environment_builder.gd",
    "kind": "usa classe",
-   "count": 1,
+   "count": 3,
    "example": "var env := EnvironmentBuilder.new()"
+  },
+  {
+   "from": "tests/test_track.gd",
+   "to": "src/racing/mesh_kit.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "if u2 != null and is_equal_approx(u2[idx[k * 3]].y, MeshKit.LEAF):"
   },
   {
    "from": "tests/test_track.gd",
@@ -4606,7 +4814,7 @@
    "from": "tests/test_track.gd",
    "to": "src/racing/track_builder.gd",
    "kind": "usa classe",
-   "count": 1,
+   "count": 3,
    "example": "var tb := TrackBuilder.new()"
   },
   {
@@ -4620,8 +4828,15 @@
    "from": "tests/test_track.gd",
    "to": "src/racing/track_life.gd",
    "kind": "usa classe",
-   "count": 1,
+   "count": 2,
    "example": "var life := TrackLife.new()"
+  },
+  {
+   "from": "tests/test_track.gd",
+   "to": "src/racing/world_data.gd",
+   "kind": "usa classe",
+   "count": 2,
+   "example": "check(WorldData.all().has(c.id), \"%s tem ficha de mundo\" % c.id)"
   },
   {
    "from": "tests/test_track.gd",

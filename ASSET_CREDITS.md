@@ -8,7 +8,9 @@ ou de qualquer marca/franquia real foi usado. Marcas nos painéis holográficos 
 |---|---|---|---|
 | Nave cartoon (25 peças GLB: propulsor, casco, asas, escudo, reator × 5 visuais) — `assets/models/ship/` | Original, gerado por `tools/blender/build_ship.py` (Blender 5.3 bpy) | Próprio do projeto | Definitivo (pode ser refinado por artista) |
 | Cenário espacial (asteroides, ilhas flutuantes, cristais, estação orbital, boia) — `assets/models/space/` | Original, gerado por `tools/blender/build_space_props.py` | Próprio do projeto | Definitivo |
-| Céus panorâmicos (8 temas), planetas, anel, seta de curva, painéis holográficos — `assets/textures/space/` | Original, procedural (`tools/textures/gen_space.py`, numpy + PIL) | Próprio do projeto | Definitivo |
+| Céus panorâmicos dos 24 circuitos e ruído do relevo — `assets/textures/sky/`, `assets/textures/world_noise.png` | Original, procedural (`tools/textures/gen_skies.py`, numpy + PIL) | Próprio do projeto | Definitivo |
+| Cenários, relevo, pista, arcos e túneis dos 24 circuitos — `src/racing/{mesh_kit,scenery_builder,terrain_builder,track_builder}.gd` | Original, modelado por código | Próprio do projeto | Definitivo |
+| Planetas, anel, painéis holográficos — `assets/textures/space/` | Original, procedural (`tools/textures/gen_space.py`, numpy + PIL) | Próprio do projeto | Definitivo |
 | Texturas xadrez e brilho — `assets/textures/` | Original, procedural (`tools/textures/gen_textures.py`) | Próprio do projeto | Definitivo |
 | Shaders (deque da pista, chama dos propulsores) | Original | Próprio do projeto | Definitivo |
 | Fonte Lilita One (títulos, botões, números) — `assets/fonts/LilitaOne-Regular.ttf` | Juan Montoreano / Google Fonts | SIL Open Font License 1.1 (`OFL-LilitaOne.txt`) | Definitivo |
@@ -23,7 +25,7 @@ ou de qualquer marca/franquia real foi usado. Marcas nos painéis holográficos 
 | Bipes e power-ups (contagem, largada, portão, carta, ultrapassagem, superaquecimento, fusão) — `assets/audio/{count,go,gate,card,overtake,overtaken,overheat,merge}.ogg` | [Kenney — Digital Audio](https://kenney.nl/assets/digital-audio) (via [Boyquotes/kenney-digital-audio-for-godot](https://github.com/Boyquotes/kenney-digital-audio-for-godot)) | CC0 1.0 | Definitivo |
 | Vinhetas de vitória e derrota — `assets/audio/{win,lose}.ogg` | [Kenney — Music Jingles](https://kenney.nl/assets/music-jingles) (via [Boyquotes/kenney-music-jingles-for-godot](https://github.com/Boyquotes/kenney-music-jingles-for-godot)) | CC0 1.0 | Definitivo |
 | Músicas — menu "Daybreak" (`music_menu.ogg`), corrida "Syntheticity" (`music_race.ogg`) e "Now or Never" (`music_race2.ogg`) | **Music by Tanner Helland** — [github.com/tannerhelland/free-music](https://github.com/tannerhelland/free-music), convertidas para Ogg Vorbis com volume normalizado | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (atribuição obrigatória; também exibida em Ajustes) | Definitivo |
-| Ilustrações dos cartões de setor — `assets/ui/cards/*.png` (8 temas) | Original, procedural (`tools/textures/gen_cards.py`) | Próprio do projeto | Definitivo (pode ganhar arte pintada) |
+| Fotos dos cartões de circuito — `assets/ui/cards/*.jpg` (24) | Capturas do próprio jogo (`tools/textures/gen_cards.py`) | Próprio do projeto | Definitivo |
 | Ícone do app — `assets/ui/icon*.png` | Original (render da nave + `tools/textures/gen_icon.py`) | Próprio do projeto | Definitivo |
 | Tela de carregamento / abertura — `assets/ui/splash.png` | Ilustração fornecida pelo dono do projeto (arte "COSMO RACERS — Corrida Espacial"), redimensionada para 720×1560 | Fornecido pelo usuário para uso no jogo | Definitivo |
 | Retratos dos 20 pilotos — `assets/portraits/*.png` | Ilustrações fornecidas pelo dono do projeto (criadas por ele no Google Gemini), recortadas de uma prancha 5×4 | Fornecido pelo usuário para uso no jogo | Definitivo |

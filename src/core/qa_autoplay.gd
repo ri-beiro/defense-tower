@@ -7,6 +7,7 @@ extends Node
 var out_dir := ""
 var times: Array[float] = [1.0, 4.0, 9.0, 16.0]
 var quit_at := 40.0
+var _warped := false
 var t := 0.0
 var shot_i := 0
 var scene: Node
@@ -58,6 +59,13 @@ func _process(delta: float) -> void:
 	t += delta
 	_autoplay()
 	var a := args()
+	if a.has("warp") and t >= float(a.warp) and scene.get("sim") != null and not _warped:
+		# pula para os últimos metros (testa a chegada sem correr a prova toda)
+		_warped = true
+		var sm: RaceSim = scene.get("sim")
+		var jump := sm.race_len - 130.0 - sm.player.dist
+		for r in sm.racers:
+			r.dist += jump
 	if a.has("finish") and t >= float(a.finish) and scene.has_method("_finish") and not bool(scene.get("_done")):
 		scene.call("_finish")
 	if a.has("rewards") and t >= float(a.rewards) and not has_meta("rew"):

@@ -1,6 +1,6 @@
 class_name ArtCard
 extends Control
-## Ilustração do circuito (assets/ui/cards) recortada em retângulo arredondado, com escurecimento
+## Foto do circuito (assets/ui/cards/<id>.jpg, tirada do próprio jogo) recortada em retângulo arredondado, com escurecimento
 ## vertical por vértice — uma só chamada de desenho, sem máscara.
 
 var tex: Texture2D
@@ -10,9 +10,13 @@ var bottom := Color(0.25, 0.28, 0.45)
 var focus_y := 0.35       ## 0..1: qual altura da arte fica no centro quando sobra
 
 
-func setup(style: String, r := 18.0, open := true) -> ArtCard:
-	var path := "res://assets/ui/cards/%s.png" % style
-	tex = load(path) if ResourceLoader.exists(path) else load("res://assets/ui/cards/tecnico.png")
+static func texture_of(cid: String) -> Texture2D:
+	var path := "res://assets/ui/cards/%s.jpg" % cid
+	return load(path if ResourceLoader.exists(path) else "res://assets/ui/cards/porto_rubro.jpg")
+
+
+func setup(cid: String, r := 18.0, open := true) -> ArtCard:
+	tex = texture_of(cid)
 	radius = r
 	if not open:
 		top = Color(0.30, 0.33, 0.45)

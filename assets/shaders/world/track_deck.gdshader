@@ -150,12 +150,12 @@ void fragment() {
 	float rough = 0.46 + 0.20 * n2.b * near - wear * 0.10;
 	float spec = 0.42;
 	if (wet > 0.0) {
-		float pud = smoothstep(0.40, 0.62, n1.a + (n1.r - 0.5) * 0.3) * wet;
+		float pud = smoothstep(0.36, 0.74, n1.a * 0.7 + n1.r * 0.3) * wet;
 		col *= 1.0 - 0.38 * wet * (0.35 + 0.65 * pud);
-		rough = mix(rough * 0.62, 0.05, pud);
-		spec = mix(0.5, 0.85, pud);
-		float rr = texture(noise_tex, vec2(lat, along) * 0.45 + vec2(TIME * 0.7, TIME * 1.1)).b;
-		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4((rr - 0.5) * 0.10 * near, 0.0, (rr - 0.5) * 0.10 * near, 0.0)).xyz);
+		rough = mix(rough * 0.75, 0.24, pud);
+		spec = mix(0.45, 0.62, pud);
+		float rr = texture(noise_tex, vec2(lat, along) * 0.10 + vec2(TIME * 0.05, TIME * 0.09)).a;
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4((rr - 0.5) * 0.05 * near, 0.0, (rr - 0.5) * 0.05 * near, 0.0)).xyz);
 	}
 	if (snow > 0.0) {
 		float sn = smoothstep(half_road - 1.3, half_road + 0.9, alat + (n1.r - 0.5) * 3.4 + (n2.b - 0.5) * 0.7);

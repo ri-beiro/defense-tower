@@ -141,8 +141,6 @@ func _ready() -> void:
 func _build_showroom() -> void:
 	var pr := Save.profile
 	var cid: String = DataDB.stage(int(pr.leagues.unlocked)).get("circuit", "reta_trovao")
-	if DataDB.circuit(cid).get("lighting", "") in ["noite", "por_do_sol"]:
-		cid = "reta_trovao"
 	var track := DataDB.track(cid)
 	var builder := TrackBuilder.new()
 	builder.build(track, self)

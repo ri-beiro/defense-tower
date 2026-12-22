@@ -22,10 +22,11 @@ static func at(x: float, y: float, z: float, yaw := 0.0) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, yaw), Vector3(x, y, z))
 
 
+## Triângulo informado no sentido anti-horário visto de fora; a engine usa o horário como frente.
 func _tri(a: int, b: int, c: int) -> void:
 	I.append(a)
-	I.append(b)
 	I.append(c)
+	I.append(b)
 
 
 ## Superfície a partir de anéis (de baixo para cima; ângulo crescente x→z): normais suaves.

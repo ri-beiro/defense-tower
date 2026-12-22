@@ -212,9 +212,9 @@ func _stage_row(st: Dictionary, col: Color) -> Control:
 	thumb.custom_minimum_size = Vector2(116, 84)
 	thumb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var art := ArtCard.new().setup(String(DataDB.circuit(st.circuit).get("style", "tecnico")), 14.0, unlocked)
+	var art := ArtCard.new().setup(String(st.circuit), 14.0, unlocked)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	art.focus_y = 0.1
+	art.focus_y = 0.42
 	thumb.add_child(art)
 	var mm := TrackMinimap.new().setup(st.circuit, Color.WHITE if unlocked else Color(1, 1, 1, 0.4))
 	mm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

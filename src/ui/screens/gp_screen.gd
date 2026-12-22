@@ -140,12 +140,12 @@ func _hero(title_txt: String, sub: String, locked: bool) -> PanelContainer:
 	var top := Control.new()
 	top.custom_minimum_size = Vector2(0, 290)
 	v.add_child(top)
-	var art := ArtCard.new().setup("moderno", 23.0)
+	var art := ArtCard.new().setup("arena_horizonte", 23.0)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.offset_left = 5
 	art.offset_right = -5
 	art.offset_top = 5
-	art.focus_y = 0.25
+	art.focus_y = 0.45
 	art.bottom = Color(0.16, 0.1, 0.26)
 	top.add_child(art)
 	var tr := MenuIcon.new().setup("cup", Color(1, 1, 1, 0.75) if locked else Color.WHITE)
