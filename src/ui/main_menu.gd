@@ -55,6 +55,7 @@ const PART_VIEW := {
 	"shield": {"yaw": PI - 1.0, "h": 0.40, "dist": 4.2, "at": Vector3(0.0, 0.92, 0.0)},
 	"reactor": {"yaw": 1.2, "h": 0.62, "dist": 4.2, "at": Vector3(0.0, 1.0, 0.75)},
 }
+var garage_zoom := 1.0        ## afasta a câmera do Hangar em telas curtas (16:9)
 const GARAGE_DIST := 6.7
 var focus_cat := ""        ## peça em foco no Hangar ("" = visão geral)
 var _focus_left := 0.0     ## tempo até voltar sozinho à visão geral (0 = fica)
@@ -272,7 +273,7 @@ func _garage_camera(delta: float) -> void:
 		_g[key] = r[0]
 		_gv[key] = r[1]
 	yaw = _g.yaw
-	cam_dist = _g.dist
+	cam_dist = float(_g.dist) * garage_zoom
 	cam_focus = _g.at
 
 

@@ -44,7 +44,8 @@ func build() -> void:
 	var vis_h := get_viewport().get_visible_rect().size.y if get_viewport() else 1280.0
 	extra = clampf((vis_h - 1280.0) * 0.75, 0.0, 420.0)
 	# a nave fica centrada na janela entre o cabeçalho e a fileira de peças
-	main.screen_focus_y = (212.0 + TILES_Y + extra) * 0.5 + 14.0
+	main.screen_focus_y = (212.0 + TILES_Y + extra) * 0.5 + 14.0 + 14.0 * (1.0 - clampf(extra / 200.0, 0.0, 1.0))
+	main.garage_zoom = lerpf(1.42, 1.0, clampf(extra / 200.0, 0.0, 1.0))
 	var drag := Control.new()
 	UI.place(drag, Vector2(0, 0), Vector2(0, 190), Vector2(720, 410 + extra))
 	drag.gui_input.connect(_on_view_input)
