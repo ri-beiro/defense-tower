@@ -1,75 +1,66 @@
 extends Screen
-## Tela inicial: carro no grid de largada (showroom 3D), atalhos laterais redondos
-## (missões, Cosmos Prix, Racing Pass, circuitos), cartão da liga com progresso, botão
-## INICIAR CORRIDA e atalhos para garagem, pilotos e ligas.
+## Tela inicial: nave no grid de largada (showroom 3D), atalhos laterais (missões, Cosmos Prix,
+## passe, circuitos), cartão da próxima corrida com a arte do circuito e o botão de correr.
+## Loja, Hangar, Pilotos e Ligas ficam na barra de abas.
+
+const TIER_COLORS := {"bronze": Color("cd7f45"), "prata": Color("c3cbd6"), "ouro": Color("ffc83d"), "platina": Color("7fe3d6"),
+	"diamante": Color("6fb6ff"), "elite": Color("ff7a3d"), "campeao": Color("ff3d5a")}
+
+var _rounds: Array[Control] = []
+var _t := 0.0
 
 
 func build() -> void:
 	_rounds.clear()
 	var pr := p()
-	# zona de toque para girar o carro (arrastar abre a garagem girando)
+	# arrastar na nave gira
 	var drag := Control.new()
-	UI.place(drag, Vector2(0, 0), Vector2(150, 230), Vector2(420, 520))
+	UI.place(drag, Vector2(0, 0), Vector2(150, 230), Vector2(420, 480))
 	drag.gui_input.connect(func(ev): main.showroom_input(ev))
 	add_child(drag)
-	# atalhos laterais
+	# nome do jogo pequeno no topo dá identidade sem ocupar espaço
 	var claim_m := MissionSystem.claimable_count(pr)
 	var claim_p := PassSystem.claimable_count(pr)
-	_round(Vector2(0, 0), Vector2(18, 220), "target", "Missões", claim_m, func(): go("missions"))
+	_round(Vector2(0, 0), Vector2(18, 150), "target", "Missões", claim_m, func(): go("missions"))
 	var gp_open := LeagueSystem.gp_unlocked(pr)
-	_round(Vector2(0, 0), Vector2(18, 380), "cup" if gp_open else "lock", "Cosmos Prix", 0, func(): go("gp"), not gp_open)
+	_round(Vector2(0, 0), Vector2(18, 312), "cup" if gp_open else "lock", "Cosmos Prix", 0, func(): go("gp"), not gp_open)
 	var lv := PassSystem.levels()
 	var pass_ratio := 1.0 if int(pr.pass.level) >= lv.size() else float(pr.pass.xp) / float(lv[int(pr.pass.level)].xp)
-	_round(Vector2(1, 0), Vector2(-138, 220), "ticket", "Passe", claim_p, func(): go("pass"), false, pass_ratio)
-	_round(Vector2(1, 0), Vector2(-138, 380), "map", "Circuitos", 0, func(): go("circuits"))
-	_round(Vector2(0, 0), Vector2(18, 540), "shop", "Loja", ShopSystem.free_count(pr, GameManager.now()), func(): go("shop"))
+	_round(Vector2(1, 0), Vector2(-138, 150), "ticket", "Passe", claim_p, func(): go("pass"), false, pass_ratio)
+	_round(Vector2(1, 0), Vector2(-138, 312), "map", "Circuitos", 0, func(): go("circuits"))
 	# painel inferior
-	var panel := UI.vbox(14)
+	var panel := UI.vbox(16)
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	panel.offset_left = 24
-	panel.offset_right = -24
-	panel.offset_top = -500
-	panel.offset_bottom = -28
+	panel.offset_left = 22
+	panel.offset_right = -22
+	panel.offset_top = -500 - Dock.H
+	panel.offset_bottom = -34 - Dock.H
 	panel.alignment = BoxContainer.ALIGNMENT_END
 	add_child(panel)
-	panel.add_child(_league_card(pr))
+	panel.add_child(_race_card(pr))
 	var n := int(pr.leagues.unlocked)
-	var play := UI.button("Iniciar corrida", "primary", 40, 112)
+	var play := UI.button("INICIAR CORRIDA", "primary", 44, 122)
 	play.pressed.connect(func(): GameManager.start_league(n))
 	panel.add_child(play)
-	var row := UI.hbox(14)
-	for it in [["wrench", "Hangar", "garage"], ["helmet", "Pilotos", "drivers"], ["trophy", "Ligas", "leagues"]]:
-		row.add_child(_tile(it[0], it[1], it[2]))
-	panel.add_child(row)
+	var tw := play.create_tween().set_loops()
+	tw.tween_interval(1.6)
+	tw.tween_callback(func(): play.pivot_offset = play.size * 0.5)
+	tw.tween_property(play, "scale", Vector2(1.025, 1.04), 0.16).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(play, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	if animate_entry:
 		_intro(panel)
 
 
-## Entrada da tela inicial: painel sobe, atalhos laterais deslizam das bordas.
+## Entrada: painel sobe, atalhos laterais deslizam das bordas.
 func _intro(panel: Control) -> void:
-	var items: Array = panel.get_children()
-	for i in items.size():
-		var c: Control = items[i]
-		c.modulate.a = 0.0
-		var tw := c.create_tween()
-		tw.tween_interval(0.06 * i)
-		tw.tween_callback(func():
-			c.pivot_offset = Vector2(c.size.x * 0.5, c.size.y)
-			c.scale = Vector2(0.9, 0.9))
-		tw.set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.chain().tween_property(c, "modulate:a", 1.0, 0.2)
-		tw.tween_property(c, "scale", Vector2.ONE, 0.4)
+	cascade(panel.get_children())
 	for r in _rounds:
-		var side := -1.0 if r.anchor_left < 0.5 else 1.0
-		var x0: float = r.position.x
-		r.position.x = x0 + side * 160.0
-		var tw2 := r.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw2.tween_interval(0.1 + 0.07 * _rounds.find(r))
-		tw2.tween_property(r, "position:x", x0, 0.45)
-
-
-var _rounds: Array[Control] = []
-var _t := 0.0
+		var h: Control = r.get_meta("float")
+		h.scale = Vector2(0.55, 0.55)
+		h.pivot_offset = Vector2(60, 60)
+		var tw2 := h.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var d := 0.08 + 0.05 * _rounds.find(r)
+		tw2.tween_property(h, "scale", Vector2.ONE, 0.4).set_delay(d)
 
 
 func _process(delta: float) -> void:
@@ -77,97 +68,101 @@ func _process(delta: float) -> void:
 	# flutuação suave dos atalhos (cada um em fase própria)
 	for i in _rounds.size():
 		var r := _rounds[i]
-		if not is_instance_valid(r):
-			continue
-		var ic: Control = r.get_meta("float")
-		if ic:
-			ic.position.y = sin(_t * 1.6 + i * 1.3) * 3.0
+		if is_instance_valid(r):
+			(r.get_meta("float") as Control).position.y = sin(_t * 1.6 + i * 1.3) * 3.5
 
 
-func _league_card(pr: Dictionary) -> Control:
+## Próxima corrida: arte do circuito, traçado, liga e progresso. Tocar abre as Ligas.
+func _race_card(pr: Dictionary) -> Control:
 	var n := int(pr.leagues.unlocked)
 	var st := DataDB.stage(n)
+	var ci := DataDB.circuit(st.circuit)
 	var tier_id: String = st.tier
+	var col: Color = TIER_COLORS.get(tier_id, UI.ORANGE)
 	var in_tier := 0
 	var done_tier := 0
 	for s in DataDB.stages():
 		if s.tier == tier_id:
 			in_tier += 1
-			if pr.leagues.stages.get(str(s.n), {}).get("completed", false):
+			if int(pr.leagues.stages.get(str(int(s.n)), {}).get("stars", 0)) > 0:
 				done_tier += 1
-	var card := UI.panel(Color(0.07, 0.1, 0.2, 0.95), 24, UI.LINE, 2, 20)
-	var h := UI.hbox(18)
-	card.add_child(h)
+	var card := UI.panel(Color("16224a"), 28, col, 3, 0)
+	var root := Control.new()
+	root.custom_minimum_size = Vector2(0, 236)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(root)
+	var art := ArtCard.new().setup(String(ci.get("style", "tecnico")), 23.0)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.offset_left = 5
+	art.offset_right = -5
+	art.offset_top = 5
+	art.offset_bottom = -88
+	art.focus_y = 0.25
+	art.bottom = Color(0.8, 0.82, 0.95)
+	root.add_child(art)
+	# véu à esquerda para o texto
+	var veil := GradientPanel.new()
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.offset_left = 5
+	veil.offset_top = 5
+	veil.offset_right = -220
+	veil.offset_bottom = -88
+	root.add_child(veil)
+	var tag := PanelContainer.new()
+	tag.add_theme_stylebox_override("panel", SkinBox.make(UI.RED.lightened(0.08), 12, Color(0, 0, 0, 0), 0, 4.0, 3.0, 0.12, 12))
+	tag.position = Vector2(20, 18)
+	tag.add_child(UI.label("PRÓXIMA CORRIDA", 16, Color.WHITE, "Black"))
+	root.add_child(tag)
+	var nm := _outlined(UI.label(String(ci.name), 34, Color.WHITE, "Black"))
+	nm.position = Vector2(22, 54)
+	root.add_child(nm)
+	var sub := _outlined(UI.label("Etapa %d · %s · chegue no top %d" % [n, st.name, int(st.objective.max)], 19, Color(0.92, 0.95, 1.0), "Bold"))
+	sub.position = Vector2(23, 100)
+	root.add_child(sub)
+	var mm := TrackMinimap.new().setup(st.circuit, Color.WHITE)
+	mm.width = 5.0
+	UI.place(mm, Vector2(1, 0), Vector2(-190, 20), Vector2(166, 116))
+	root.add_child(mm)
+	# faixa da liga
+	var h := UI.hbox(14)
+	h.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	h.offset_left = 16
+	h.offset_right = -18
+	h.offset_top = -82
+	h.offset_bottom = -10
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(h)
 	var badge := TierBadge.new().setup(tier_id)
-	badge.custom_minimum_size = Vector2(112, 120)
+	badge.custom_minimum_size = Vector2(68, 72)
 	h.add_child(badge)
 	var v := UI.vbox(6)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(v)
-	var t := UI.hbox(12)
-	t.add_child(UI.label("Liga %s" % st.tier_name, 38, Color.WHITE, "Black"))
-	var lvl := UI.label("Nível %d" % int(pr.level), 22, UI.YELLOW, "Bold")
-	lvl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	t.add_child(lvl)
+	var t := UI.hbox(8)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.add_child(UI.label("Liga %s" % st.tier_name, 27, Color.WHITE, "Black"))
+	t.add_child(UI.label("%d/%d" % [done_tier, in_tier], 20, col.lightened(0.35), "Black"))
 	t.add_child(UI.spacer())
-	t.add_child(UI.label("%d/%d etapas" % [done_tier, in_tier], 20, UI.MUTED, "Bold"))
-	v.add_child(t)
-	v.add_child(UI.bar(float(done_tier) / float(maxi(1, in_tier)), UI.YELLOW, 12))
-	var nx := UI.label("Etapa %d · %s · %s · top %d" % [n, st.name, DataDB.circuit(st.circuit).name, int(st.objective.max)], 19, Color(0.85, 0.9, 1.0), "SemiBold")
-	nx.clip_text = true
-	nx.custom_minimum_size = Vector2(380, 0)
-	v.add_child(nx)
-	var info := UI.hbox(22)
 	var pw := GameManager.player_power()
-	var rec := int(st.recommended_power)
-	info.add_child(_stat("Potência", str(pw), UI.GREEN if pw >= rec else Color("ff8a6a")))
-	info.add_child(_stat("Corridas", str(int(pr.stats.races))))
-	info.add_child(_stat("Vitórias", str(int(pr.stats.wins))))
-	v.add_child(info)
+	var ok := pw >= int(st.recommended_power)
+	t.add_child(ListKit.img("high_voltage", 26))
+	t.add_child(UI.label("%d" % pw, 24, UI.GREEN if ok else Color("ff8a6a"), "Black"))
+	t.add_child(UI.label("/ %d" % int(st.recommended_power), 18, UI.MUTED, "Bold"))
+	v.add_child(t)
+	v.add_child(UI.bar(float(done_tier) / float(maxi(1, in_tier)), col, 14))
+	for c in t.get_children():
+		if c is Control:
+			c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	card.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and not ev.pressed and Rect2(Vector2.ZERO, card.size).has_point(ev.position):
+			Audio.play("click", -5.0)
+			go("leagues"))
 	return card
 
 
-func _stat(name: String, val: String, col := Color.WHITE) -> Control:
-	var h := UI.hbox(6)
-	h.add_child(UI.label(name, 20, UI.MUTED, "SemiBold"))
-	h.add_child(UI.label(val, 22, col, "Bold"))
-	return h
-
-
-func _tile(icon: String, text: String, screen: String) -> Control:
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 128)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var base := Color("1c2a5a")
-	var st := SkinBox.make(base, 22, Color(0, 0, 0, 0), 0, 8.0, 6.0, 0.12, 6)
-	b.add_theme_stylebox_override("normal", st)
-	b.add_theme_stylebox_override("hover", st.tinted(base.lightened(0.06)))
-	b.add_theme_stylebox_override("pressed", st.tinted(base.lightened(0.12), true))
-	UI.press_fx(b)
-	var v := UI.vbox(4)
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_bottom = -7
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic := MenuIcon.new().setup(icon)
-	ic.custom_minimum_size = Vector2(0, 80)
-	UI.shine(ic, 6.0, randf() * 6.0, 0.4)
-	v.add_child(ic)
-	var l := UI.label(text, 25, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0.02, 0.08, 0.7))
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	l.add_theme_constant_override("shadow_offset_x", 0)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(l)
-	b.add_child(v)
-	b.pressed.connect(func():
-		Audio.play("click", -4.0)
-		go(screen))
-	return b
-
-
-## Botão redondo lateral com ícone, rótulo, selo de pendências e anel de progresso opcional.
+## Botão lateral com ícone, rótulo, selo de pendências e anel de progresso opcional.
 func _round(anchor: Vector2, pos: Vector2, icon: String, text: String, badge: int, on_press: Callable, locked := false, ring := -1.0) -> void:
 	var root := Control.new()
 	UI.place(root, anchor, pos, Vector2(120, 150))
@@ -180,67 +175,73 @@ func _round(anchor: Vector2, pos: Vector2, icon: String, text: String, badge: in
 	root.set_meta("float", holder)
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.position = Vector2(12, 0)
-	b.size = Vector2(96, 96)
+	b.position = Vector2(4, -4)
+	b.size = Vector2(112, 132)
 	for st in ["normal", "hover", "pressed", "focus"]:
 		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-
 	b.pressed.connect(func():
 		Audio.play("click", -4.0)
 		on_press.call())
-	UI.press_fx(b)
 	b.button_down.connect(func():
 		holder.pivot_offset = Vector2(60, 48)
-		holder.create_tween().tween_property(holder, "scale", Vector2(0.92, 0.92), 0.07))
+		holder.create_tween().tween_property(holder, "scale", Vector2(0.88, 0.88), 0.07))
 	b.button_up.connect(func():
 		holder.create_tween().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).tween_property(holder, "scale", Vector2.ONE, 0.5))
 	holder.add_child(b)
-	root = holder
 	if ring >= 0.0:
 		var rg := Ring.new()
 		rg.value = ring
-		rg.position = Vector2(4, -8) + Vector2(8, 8)
-		rg.size = Vector2(112, 112)
-		rg.position = Vector2(4, -8)
+		rg.position = Vector2(2, -10)
+		rg.size = Vector2(116, 116)
 		rg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root.add_child(rg)
+		holder.add_child(rg)
 	var ic := MenuIcon.new().setup(icon, Color(1, 1, 1, 0.55) if locked else Color.WHITE)
-	ic.position = Vector2(10, -2)
-	ic.size = Vector2(100, 100)
+	ic.position = Vector2(8, -4)
+	ic.size = Vector2(104, 104)
 	if not locked:
 		UI.shine(ic, 5.0, randf() * 5.0, 0.5)
-	root.add_child(ic)
-	var l := _outlined(UI.label(text, 21, Color.WHITE, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
-	l.position = Vector2(-10, 98)
-	l.size = Vector2(140, 34)
+	holder.add_child(ic)
+	# etiqueta escura: legível sobre qualquer cenário
+	var tag := PanelContainer.new()
+	tag.add_theme_stylebox_override("panel", UI.box(Color(0.02, 0.035, 0.1, 0.82), 14, Color(1, 1, 1, 0.16), 2, 8))
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := UI.label(text, 18, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(l)
+	l.custom_minimum_size = Vector2(98, 0)
+	tag.add_child(l)
+	tag.position = Vector2(3, 98)
+	tag.size = Vector2(114, 34)
+	holder.add_child(tag)
 	if badge > 0:
-		var bd := PanelContainer.new()
-		bd.add_theme_stylebox_override("panel", UI.box(UI.RED, 16, Color.WHITE, 2, 6))
-		bd.position = Vector2(80, -6)
-		bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bd.add_child(UI.label(str(badge), 18, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
-		root.add_child(bd)
-		# selo pulsa para chamar atenção
-		bd.pivot_offset = Vector2(14, 14)
-		var tw := bd.create_tween().set_loops()
-		tw.tween_property(bd, "scale", Vector2(1.18, 1.18), 0.35).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(bd, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_SINE)
-		tw.tween_interval(1.4)
+		var bd := UI.badge_dot(badge)
+		bd.position = Vector2(82, -8)
+		holder.add_child(bd)
 
 
 func _outlined(l: Label) -> Label:
-	l.add_theme_constant_override("outline_size", 8)
-	l.add_theme_color_override("font_outline_color", Color(0.04, 0.06, 0.13, 0.9))
+	l.add_theme_constant_override("outline_size", 9)
+	l.add_theme_color_override("font_outline_color", Color(0.03, 0.045, 0.13, 0.92))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+class GradientPanel extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var pts := SkinBox._rrect(Rect2(Vector2.ZERO, size), 23.0, 8)
+		var cols := PackedColorArray()
+		for q in pts:
+			cols.append(Color(0.03, 0.05, 0.16, 0.72 * (1.0 - clampf(q.x / size.x, 0.0, 1.0))))
+		draw_polygon(pts, cols)
 
 
 class Ring extends Control:
 	var value := 0.0
 	func _draw() -> void:
 		var c := size * 0.5
-		var r := minf(size.x, size.y) * 0.5 - 3.0
-		draw_arc(c, r, -PI / 2.0, -PI / 2.0 + TAU, 48, Color(1, 1, 1, 0.12), 6.0, true)
+		var r := minf(size.x, size.y) * 0.5 - 4.0
+		draw_arc(c, r, 0, TAU, 48, Color(0.03, 0.05, 0.14, 0.75), 11.0, true)
+		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, 0.14), 6.0, true)
 		if value > 0.0:
 			draw_arc(c, r, -PI / 2.0, -PI / 2.0 + TAU * clampf(value, 0.0, 1.0), 48, Color("ffd23a"), 6.0, true)

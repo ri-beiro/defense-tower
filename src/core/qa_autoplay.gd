@@ -65,6 +65,10 @@ func _process(delta: float) -> void:
 		if hud != null and not hud.last_summary.is_empty():
 			set_meta("rew", true)
 			hud._rewards_page(hud.last_summary)
+	# --qa-pause=t: abre a pausa da corrida no instante t
+	if a.has("pause") and t >= float(a.pause) and not has_meta("paused") and scene.get("hud") != null:
+		set_meta("paused", true)
+		scene.get("hud").show_pause(true)
 	# --qa-call=metodo[:metodo2]: chama métodos da tela atual (verificação de pop-ups)
 	if a.has("call") and t >= 0.8 and not has_meta("called"):
 		set_meta("called", true)
@@ -84,6 +88,13 @@ func _process(delta: float) -> void:
 					cur.call("refresh")
 				elif cur.has_method(m):
 					cur.call(m)
+	# --qa-nav=tela@segundos: troca de tela no meio da execução (verificação das transições)
+	if a.has("nav") and not has_meta("nav") and t >= float(String(a.nav).get_slice("@", 1)):
+		set_meta("nav", true)
+		scene.call("_on_screen", String(a.nav).get_slice("@", 0), {})
+	# --qa-swipe=x0,y0,x1,y1@segundos: arrasta um dedo simulado (0,3 s) e imprime a tela resultante
+	if a.has("swipe") and t >= float(String(a.swipe).get_slice("@", 1)):
+		_sim_swipe(String(a.swipe).get_slice("@", 0).split_floats(","))
 	if shot_i < times.size() and t >= times[shot_i]:
 		var img := get_viewport().get_texture().get_image()
 		var name := "%s/%s_%02d.png" % [out_dir, String(args().get("screen", scene.name)).to_lower(), shot_i]
@@ -96,6 +107,33 @@ func _process(delta: float) -> void:
 		shot_i += 1
 	if t >= quit_at:
 		get_tree().quit()
+
+
+var _sw := -1
+
+func _sim_swipe(q: PackedFloat64Array) -> void:
+	const N := 14
+	_sw += 1
+	if _sw > N + 40:
+		return
+	var a0 := Vector2(q[0], q[1])
+	var a1 := Vector2(q[2], q[3])
+	var xf := get_viewport().get_final_transform()   # eventos crus chegam em pixels da janela
+	var mk := func(ev: InputEvent, pos: Vector2) -> void:
+		ev.set("index", 0)
+		ev.set("position", xf * pos)
+		Input.parse_input_event(ev)
+	if _sw == 0 or _sw == N:
+		var ev := InputEventScreenTouch.new()
+		ev.pressed = _sw == 0
+		mk.call(ev, a0 if _sw == 0 else a1)
+	elif _sw < N:
+		var ev := InputEventScreenDrag.new()
+		ev.relative = xf.basis_xform((a1 - a0) / N)
+		ev.velocity = ev.relative * 60.0
+		mk.call(ev, a0.lerp(a1, float(_sw) / N))
+	elif _sw == N + 40:
+		print("QA swipe -> ", scene.get("current_name"), " cena=", get_tree().current_scene.name, " x=", scene.get("current").position.x)
 
 
 func _autoplay() -> void:

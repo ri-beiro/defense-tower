@@ -4,12 +4,12 @@ extends RefCounted
 ## (ação principal) e vermelho (perigo). Fábrica de componentes de interface construídos em código.
 
 const BG := Color("0b1222")
-const PANEL := Color("131d33")
-const PANEL2 := Color("1a2742")
+const PANEL := Color("17244a")
+const PANEL2 := Color("1e2e5c")
 const GRAPHITE := Color("22314f")
-const LINE := Color("33456b")
+const LINE := Color("3d5290")
 const TEXT := Color("f3f5fa")
-const MUTED := Color("93a2c2")
+const MUTED := Color("a3b1d4")
 const RED := Color("e8112d")
 const ORANGE := Color("ffa524")
 const YELLOW := Color("ffd23a")
@@ -97,7 +97,7 @@ static func button(text: String, kind := "primary", size := 30, min_h := 92) -> 
 	var border := Color(0, 0, 0, 0)
 	match kind:
 		"secondary":
-			c = Color("3150a0")
+			c = Color("3a5cc4")
 		"ghost":
 			c = Color(1, 1, 1, 0.04)
 			border = Color(1, 1, 1, 0.22)
@@ -111,10 +111,10 @@ static func button(text: String, kind := "primary", size := 30, min_h := 92) -> 
 			c = Color("323a55")
 			fg = Color("98a2bd")
 	var solid := kind in ["primary", "gold", "green", "danger", "secondary", "disabled"]
-	var lip := clampf(min_h * 0.09, 4.0, 8.0) if solid else 0.0
+	var lip := clampf(min_h * 0.1, 5.0, 10.0) if solid else 0.0
 	var gl := 0.17 if kind in ["primary", "gold", "green", "danger"] else 0.1
 	var bw := 2 if border.a > 0 else 0
-	var rad := clampf(min_h * 0.24, 12.0, 22.0)
+	var rad := clampf(min_h * 0.27, 13.0, 26.0)
 	var n := SkinBox.make(c, rad, border, bw, 8.0 if solid else 0.0, lip, gl, 22)
 	b.add_theme_stylebox_override("normal", n)
 	b.add_theme_stylebox_override("hover", n.tinted(c.lightened(0.08)))
@@ -141,7 +141,7 @@ static func button(text: String, kind := "primary", size := 30, min_h := 92) -> 
 		b.add_theme_constant_override("shadow_offset_x", 0)
 		b.add_theme_constant_override("shadow_offset_y", 2)
 		b.add_theme_constant_override("shadow_outline_size", clampi(int(size * 0.14), 3, 5))
-	b.pressed.connect(func(): Audio.play("click", -4.0))
+	b.pressed.connect(func(): Audio.play("confirm" if kind in ["primary", "gold", "green"] else "click", -5.0))
 	press_fx(b)
 	if kind in ["primary", "gold", "green"]:
 		Shine.attach(b, rad)
@@ -182,6 +182,10 @@ static func spacer(h := 0, w := 0) -> Control:
 	return c
 
 
+## true enquanto uma tela entra: as barras criadas enchem de 0 até o valor.
+static var animate_bars := false
+
+
 static func bar(value: float, color := ORANGE, h := 10, bg := GRAPHITE) -> ProgressBar:
 	var pb := ProgressBar.new()
 	pb.show_percentage = false
@@ -189,8 +193,16 @@ static func bar(value: float, color := ORANGE, h := 10, bg := GRAPHITE) -> Progr
 	pb.max_value = 1.0
 	pb.value = value
 	pb.custom_minimum_size = Vector2(0, h)
-	pb.add_theme_stylebox_override("background", box(bg, h / 2, Color(), 0, 0))
-	pb.add_theme_stylebox_override("fill", box(color, h / 2, Color(), 0, 0))
+	pb.step = 0.0001
+	pb.add_theme_stylebox_override("background", BarBox.make(bg, false))
+	pb.add_theme_stylebox_override("fill", BarBox.make(color, true))
+	if animate_bars and value > 0.0:
+		# enche ao aparecer na tela
+		pb.value = 0.0
+		pb.ready.connect(func():
+			var tw := pb.create_tween()
+			tw.tween_interval(0.22)
+			tw.tween_property(pb, "value", value, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT), CONNECT_ONE_SHOT)
 	return pb
 
 
@@ -229,6 +241,27 @@ static func currency_chip(kind: String, amount: int, size := 24) -> HBoxContaine
 	l.name = "Amount"
 	h.add_child(l)
 	return h
+
+
+## Selo vermelho pulsante com a quantidade de itens para resgatar.
+static func badge_dot(n: int) -> Control:
+	var dot := PanelContainer.new()
+	var st := box(Color("ff3049"), 16, Color.WHITE, 3, 0)
+	st.shadow_color = Color(0.3, 0, 0.05, 0.5)
+	st.shadow_size = 4
+	dot.add_theme_stylebox_override("panel", st)
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.custom_minimum_size = Vector2(32, 32)
+	dot.pivot_offset = Vector2(16, 16)
+	var l := label(str(n) if n < 100 else "99", 17, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.add_child(l)
+	dot.ready.connect(func():
+		var tw := dot.create_tween().set_loops()
+		tw.tween_property(dot, "scale", Vector2(1.2, 1.2), 0.28).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(dot, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(1.5), CONNECT_ONE_SHOT)
+	return dot
 
 
 ## Ancora um controle num ponto relativo do pai (0..1) com deslocamento e tamanho em pixels.

@@ -342,9 +342,23 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   passo, FICHA (pt-BR/en), SEGURANCA_DADOS, CLASSIFICACAO e gráficos gerados por `tools/store/gen_store_art.py`.
 - Testes novos: `test_monetization_config`, `test_purchase_signature`, `test_ads_fallback`.
 
+### Revisão 27 — interface, sons e direção refeitos
+- **Direção:** a nave responde no primeiro passo e acelera de lado sem degraus; toque curto usa mola criticamente
+  amortecida, inverter o lado passa por zero sem tranco e a borda freia macio. Arrastar o dedo ~50 px já inverte.
+  A nave inclina com mola, tem jatos laterais, e a câmera acompanha e antecipa a curva. Rastros mais finos.
+- **Interface v4:** barra inferior com 5 abas (`Dock`), cabeçalho temático por tela (`HeaderBar`), texturas próprias
+  (`tools/ui/gen_ui_tex.py`), fundo espacial com nebulosa e planeta na cor da tela, painéis/botões/barras novos
+  (`SkinBox`, `BarBox`, `ToggleSwitch`, `ArtCard`). Todas as telas revistas.
+- **Animações:** telas deslizam na direção da aba, também por gesto de arrastar; itens assentam com mola; pódio sobe
+  3º → 2º → 1º, estrelas caem uma a uma, prêmios contam de 0; pré-corrida com roleta que estala.
+- **Sons:** 10 efeitos novos e vento lateral em loop (`tools/audio/build_ui_sfx.py`); a música abaixa nas vinhetas.
+- **Correções:** barras finas e botões em pílula às vezes não eram desenhados (triangulação do motor falhava →
+  `SkinBox.fill_convex`); o feixe do farol da Marina Estelar cobria a tela.
+- **Testes:** `test_steer_smooth`; `test_balance` dividido por etapa e o CI roda a suíte em 6 processos paralelos.
+
 ## Testes
 
-`godot --headless --path . -s res://tests/run_tests.gd` (≈1020 asserções): pista/curvatura, troca de faixa, limites, turbo e
+`godot --headless --path . -s res://tests/run_tests.gd` (≈1250 asserções; `-- <filtro> <parte>/<total>` roda só uma parte): pista/curvatura, troca de faixa, limites, turbo e
 superaquecimento, portões/cartas (6 tipos × 4 raridades)/mísseis/escudos/impulso/saída de curva, batida traseira, IA, colisões, ultrapassagens, determinismo, corrida completa,
 merge (válido, 12+12=13, nível 13 não funde, categorias diferentes, mesma peça), pilotos/maestria/condição, economia, desbloqueios,
 save/load, save corrompido → backup, variedade dos traçados, portões e placas de turbo, migração, GP completo, passe, missões e relógio voltando, conquistas, e simulação de
@@ -352,7 +366,7 @@ taxa de vitória por etapa.
 
 QA visual: `-- --qa-shots=<dir> --qa-times=1,4 --qa-quit=6 [--qa-screen=garage]` tira capturas e pilota a nave sozinha (`--qa-circuit=<id>` escolhe o setor).
 Extras: `--qa-give=escudo_lendario,missil_raro,rear,target --qa-giveat=<s>` aplica cartas/monta batida para prints, `--qa-cardhold=<s>` segura a tela de cartas, `--qa-finish=<s>` + `--qa-rewards=<s>` mostram as duas telas de resultado,
-`--qa-noui` esconde a interface, `--qa-yaw=<rad>` fixa o ângulo da câmera do menu, `--qa-call=select_first|_do_draw|_odds_modal|levelup` abre pop-ups do Hangar, `--qa-nohud --qa-hero=x,y,z` faz a câmera de pôster
+`--qa-nav=tela@s` troca de tela, `--qa-swipe=x0,y0,x1,y1@s` simula um arrasto, `--qa-pause=s` abre a pausa, `--qa-noui` esconde a interface, `--qa-yaw=<rad>` fixa o ângulo da câmera do menu, `--qa-call=select_first|_do_draw|_odds_modal|levelup` abre pop-ups do Hangar, `--qa-nohud --qa-hero=x,y,z` faz a câmera de pôster
 usada na arte de carregamento (`tools/textures/gen_splash.py`).
 
 ## Assets provisórios (registrados)

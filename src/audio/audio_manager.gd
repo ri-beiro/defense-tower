@@ -4,8 +4,9 @@ extends Node
 
 const SFX := ["turbo", "charge", "overheat", "lane", "overtake", "overtaken", "collision", "bump", "count", "go",
 	"gate", "card", "attack", "shield", "merge", "win", "lose", "click", "back", "reward", "error",
-	"missile_launch", "explosion", "shield_up", "shield_break", "boost", "exit_burst", "lock_warn"]
-const LOOPS := ["engine_loop", "engine_idle", "charge", "music_menu", "music_race", "music_race2"]
+	"missile_launch", "explosion", "shield_up", "shield_break", "boost", "exit_burst", "lock_warn",
+	"confirm", "tab", "swipe", "toggle_on", "toggle_off", "open", "tick", "coins", "star", "turn"]
+const LOOPS := ["engine_loop", "engine_idle", "charge", "wind", "music_menu", "music_race", "music_race2"]
 ## Faixas alternativas: music("music_race") sorteia entre music_race e music_race2.
 const VARIANTS := {"music_race": ["music_race", "music_race2"]}
 const POOL := 12
@@ -15,6 +16,8 @@ var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
 var _music: AudioStreamPlayer
 var _music_name := ""
+var _duck: Tween
+const MUSIC_DB := -9.0
 
 
 func _ready() -> void:
@@ -24,7 +27,7 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
-	for n in SFX + ["engine_loop", "engine_idle", "music_menu", "music_race", "music_race2"]:
+	for n in SFX + ["engine_loop", "engine_idle", "wind", "music_menu", "music_race", "music_race2"]:
 		var s := _load(n)
 		if s == null:
 			continue
@@ -98,7 +101,23 @@ func music(n: String, fade := 0.8) -> void:
 		_music.volume_db = -40.0
 		if _music.stream:
 			_music.play())
-	tw.tween_property(_music, "volume_db", -9.0, fade)
+	tw.tween_property(_music, "volume_db", MUSIC_DB, fade)
+
+
+## Abaixa a música por um instante para uma vinheta/aviso aparecer (volta sozinha).
+func duck(db := -10.0, hold := 1.2) -> void:
+	if _duck:
+		_duck.kill()
+	_duck = create_tween()
+	_duck.tween_property(_music, "volume_db", MUSIC_DB + db, 0.12)
+	_duck.tween_interval(hold)
+	_duck.tween_property(_music, "volume_db", MUSIC_DB, 0.9)
+
+
+## Toque curto de vibração na interface (se ligado nos ajustes).
+func haptic(ms := 12) -> void:
+	if OS.has_feature("mobile") and bool(Save.profile.get("settings", {}).get("vibration", true)):
+		Input.vibrate_handheld(ms)
 
 
 func stop_music() -> void:

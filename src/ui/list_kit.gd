@@ -9,8 +9,8 @@ const STAT_ICON := {"races": "chequered_flag", "overtakes": "comet", "perfect_st
 	"podiums": "1st_place_medal", "cards_used": "high_voltage", "merges": "hammer_and_wrench", "wins": "trophy",
 	"clean_races": "shield", "gp_wins": "crown", "max_part_level": "gear", "drivers_owned": "astronaut",
 	"max_mastery": "glowing_star", "stage_cleared": "ringed_planet"}
-const ROW_BG := Color("16223d")
-const ROW_DONE := Color("0f1a2c")
+const ROW_BG := Color("1b2a52")
+const ROW_DONE := Color("121c38")
 
 
 ## Imagem pronta (assets/icons/fluent/<nome>.png) num quadrado de lado sz.
@@ -44,46 +44,66 @@ static func badge(name: String, col: Color, sz := 64.0, dim := false) -> Control
 
 
 ## Abas segmentadas. badges[i] > 0 mostra uma bolinha com o número (itens para resgatar).
-static func tabs(names: Array, idx: int, on_pick: Callable, badges: Array = []) -> Control:
+static func tabs(names: Array, idx: int, on_pick: Callable, badges: Array = [], col := UI.YELLOW) -> Control:
 	var wrap := PanelContainer.new()
-	wrap.add_theme_stylebox_override("panel", UI.box(Color(0.02, 0.03, 0.08, 0.75), 30, Color(1, 1, 1, 0.08), 1, 5))
-	var h := UI.hbox(6)
-	wrap.add_child(h)
-	for i in names.size():
-		var sel := i == idx
+	var ws := UI.box(Color(0.015, 0.025, 0.075, 0.88), 32, Color(1, 1, 1, 0.13), 2, 5)
+	ws.shadow_color = Color(0, 0, 0.03, 0.35)
+	ws.shadow_size = 6
+	wrap.add_theme_stylebox_override("panel", ws)
+	var host := Control.new()
+	host.custom_minimum_size = Vector2(0, 58)
+	wrap.add_child(host)
+	var n_tabs := names.size()
+	var pill := Panel.new()
+	pill.add_theme_stylebox_override("panel", SkinBox.make(col, 26, Color(0, 0, 0, 0), 0, 6.0, 5.0, 0.17, 0))
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.anchor_left = float(idx) / n_tabs
+	pill.anchor_right = float(idx + 1) / n_tabs
+	pill.anchor_bottom = 1.0
+	host.add_child(pill)
+	var btns: Array[Button] = []
+	for i in n_tabs:
 		var b := Button.new()
 		b.text = String(names[i])
 		b.focus_mode = Control.FOCUS_NONE
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 58)
+		b.anchor_left = float(i) / n_tabs
+		b.anchor_right = float(i + 1) / n_tabs
+		b.anchor_bottom = 1.0
+		b.offset_bottom = -4
 		b.add_theme_font_override("font", UI.font("Black"))
-		b.add_theme_font_size_override("font_size", 21)
-		var fg := UI.INK if sel else UI.METAL
-		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			b.add_theme_color_override(k, fg)
-		var bg := UI.box(UI.YELLOW if sel else Color(0, 0, 0, 0), 26, Color(), 0, 10)
-		if sel:
-			bg.shadow_color = Color(1, 0.75, 0.2, 0.35)
-			bg.shadow_size = 8
+		b.add_theme_font_size_override("font_size", 21 if n_tabs < 4 else 18)
 		for k in ["normal", "hover", "pressed", "focus"]:
-			b.add_theme_stylebox_override(k, bg)
+			b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
+		_tab_color(b, i == idx, col)
+		btns.append(b)
 		var ii := i
 		b.pressed.connect(func():
-			if ii != idx:
-				Audio.play("click", -6.0)
-				on_pick.call(ii))
-		h.add_child(b)
+			if ii == idx or pill.has_meta("busy"):
+				return
+			pill.set_meta("busy", true)
+			Audio.play("tab", -6.0)
+			for j in btns.size():
+				_tab_color(btns[j], j == ii, col)
+			var tw := pill.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			# a ponta da frente corre antes: o indicador estica e encolhe
+			var fwd := ii > idx
+			tw.tween_property(pill, "anchor_right" if fwd else "anchor_left", float(ii + 1 if fwd else ii) / n_tabs, 0.16)
+			tw.tween_property(pill, "anchor_left" if fwd else "anchor_right", float(ii if fwd else ii + 1) / n_tabs, 0.22).set_delay(0.03)
+			tw.chain().tween_callback(func(): on_pick.call(ii)))
+		host.add_child(b)
 		var n := int(badges[i]) if i < badges.size() else 0
 		if n > 0:
-			var dot := PanelContainer.new()
-			dot.add_theme_stylebox_override("panel", UI.box(Color("ff3b4e"), 14, Color.WHITE, 2, 0))
-			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var dl := UI.label(str(n), 16, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
-			dl.custom_minimum_size = Vector2(26, 26)
-			dot.add_child(dl)
-			UI.place(dot, Vector2(1, 0), Vector2(-34, 4), Vector2(28, 28))
+			var dot := UI.badge_dot(n)
+			UI.place(dot, Vector2(1, 0), Vector2(-38, -4), Vector2(32, 32))
 			b.add_child(dot)
 	return wrap
+
+
+static func _tab_color(b: Button, sel: bool, col: Color) -> void:
+	var dark := col.get_luminance() > 0.45
+	var fg := (Color("2b1a04") if dark else Color.WHITE) if sel else Color("a9b6d6")
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(k, fg)
 
 
 ## Chips de recompensa com o ícone de cada moeda (sem texto por extenso).

@@ -90,7 +90,17 @@ jobs:
         run: ~/godot/godot --headless --path . --import || true
 
       - name: Testes automatizados
-        run: ~/godot/godot --headless --path . -s res://tests/run_tests.gd
+        run: |
+          # suítes em processos paralelos (corrida dividida em 4 partes)
+          set +e
+          pids=()
+          for spec in "test_progression" "test_track" "test_race 0/4" "test_race 1/4" "test_race 2/4" "test_race 3/4"; do
+            ~/godot/godot --headless --path . -s res://tests/run_tests.gd -- $spec > "$RUNNER_TEMP/t_${spec//[ \/]/_}.log" 2>&1 &
+            pids+=($!)
+          done
+          rc=0; for p in "${pids[@]}"; do wait $p || rc=1; done
+          grep -hE "ok +[0-9]+ falhas|TOTAL|FALHOU|SCRIPT ERROR|^  - |etapa " "$RUNNER_TEMP"/t_*.log
+          exit $rc
 
       - name: Exportar APK de teste
         timeout-minutes: 25

@@ -1,5 +1,5 @@
 extends SceneTree
-## Executor da suíte: godot --headless --path . -s res://tests/run_tests.gd [-- filtro]
+## Executor da suíte: godot --headless --path . -s res://tests/run_tests.gd [-- filtro [parte/total]]
 
 const SUITES := [
 	"res://tests/test_track.gd",
@@ -28,6 +28,8 @@ func _initialize() -> void:
 			continue
 		var s: TestBase = scr.new()
 		var t1 := Time.get_ticks_msec()
+		if args.size() > 1 and args[1].contains("/"):
+			s.shard = Vector2i(int(args[1].get_slice("/", 0)), int(args[1].get_slice("/", 1)))
 		s.run_all()
 		print("%-34s %4d ok  %3d falhas  (%d ms)" % [path.get_file(), s.passed, s.failed, Time.get_ticks_msec() - t1])
 		total_p += s.passed

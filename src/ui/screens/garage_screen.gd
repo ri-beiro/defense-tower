@@ -63,7 +63,8 @@ func build() -> void:
 	sc.offset_top = 604 + extra
 	sc.offset_left = 20
 	sc.offset_right = -20
-	sc.offset_bottom = -212
+	sc.offset_bottom = -212 - Dock.H
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(sc)
 	var v := UI.vbox(12)
@@ -76,7 +77,8 @@ func build() -> void:
 	_history(v)
 	bottom = Control.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_top = -206
+	bottom.offset_top = -206 - Dock.H
+	bottom.offset_bottom = -Dock.H
 	bottom.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(bottom)
 	if selected >= 0 and not PartInventory.find(p(), selected).is_empty():
@@ -530,7 +532,7 @@ func _draw_bar() -> void:
 	if _draw_up:
 		sl.pivot_offset = Vector2(60, 14)
 		_bounce(sl, UI.YELLOW)
-		_float_text(Vector2(size.x * 0.5 if size.x > 0 else 360.0, (size.y if size.y > 0 else 1280.0) - 214.0), "Sorteio Nv %d! Mais chance de peças fortes" % dl, UI.YELLOW)
+		_float_text(Vector2(size.x * 0.5 if size.x > 0 else 360.0, (size.y if size.y > 0 else 1280.0) - 214.0 - Dock.H), "Sorteio Nv %d! Mais chance de peças fortes" % dl, UI.YELLOW)
 
 
 func _part_actions() -> void:
@@ -724,13 +726,7 @@ func _stats_modal() -> void:
 
 
 func _modal(border := UI.LINE) -> Control:
-	var layer := Control.new()
-	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(layer)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.72)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(dim)
+	var layer := modal_layer()
 	var pnl := UI.panel(UI.PANEL2, 24, border, 3, 26)
 	UI.place(pnl, Vector2(0.5, 0.5), Vector2(-310, -330), Vector2(620, 0))
 	pnl.custom_minimum_size = Vector2(620, 0)

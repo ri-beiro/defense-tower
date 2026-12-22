@@ -6,6 +6,7 @@ var passed := 0
 var failed := 0
 var failures: Array[String] = []
 var current := ""
+var shard := Vector2i(0, 1)   ## (parte, total): roda só um pedaço da suíte (execução em paralelo)
 
 
 func check(cond: bool, msg: String) -> void:
@@ -22,8 +23,15 @@ func near(a: float, b: float, tol: float, msg: String) -> void:
 
 
 func run_all() -> void:
+	var i := 0
 	for m in get_method_list():
 		var n: String = m.name
 		if n.begins_with("test_"):
+			i += 1
+			if (i - 1) % shard.y != shard.x:
+				continue
 			current = n
+			var t0 := Time.get_ticks_msec()
 			call(n)
+			if Time.get_ticks_msec() - t0 > 15000:
+				print("  lento: %s %d ms" % [n, Time.get_ticks_msec() - t0])

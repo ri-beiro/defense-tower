@@ -5,6 +5,21 @@ extends Control
 var filled := 0
 var total := 3
 var color := Color("ffc233")
+var _k: Array = []      ## escala de cada estrela enquanto a entrada anima (vazio = parado)
+
+
+## As estrelas ganhas caem uma a uma, com som que sobe de tom.
+func pop_in(delay := 0.0) -> void:
+	_k = []
+	for i in filled:
+		_k.append(0.0)
+		var ii := i
+		var tw := create_tween()
+		tw.tween_interval(delay + 0.24 * i)
+		tw.tween_callback(func(): Audio.play("star", -5.0, 1.0 + 0.14 * ii, 0.0))
+		tw.tween_method(func(v: float):
+			_k[ii] = v
+			queue_redraw(), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func setup(f: int, t: int, c := Color("ffc233"), h := 28.0) -> StarRow:
@@ -26,7 +41,11 @@ func _draw() -> void:
 		for i in total:
 			var on := i < filled
 			var r := Rect2(w0 + h * i + h * 0.04, (size.y - h) * 0.5 + h * 0.04, h * 0.92, h * 0.92)
-			draw_texture_rect(t, r, false, Color.WHITE if on else Color(0.22, 0.25, 0.38, 0.95))
+			var k: float = _k[i] if i < _k.size() else 1.0
+			if not on or k < 1.0:
+				draw_texture_rect(t, r, false, Color(0.22, 0.25, 0.38, 0.95))
+			if on and k > 0.01:
+				draw_texture_rect(t, r.grow(r.size.x * 0.5 * (k - 1.0)), false, Color.WHITE)
 		return
 	for i in total:
 		var a := IconArt.new(self, Vector2(h, h), 0.02)

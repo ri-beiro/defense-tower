@@ -19,6 +19,10 @@ var shake_enabled := true
 var lateral := 0.0          ## posição lateral do carro (m), para o atraso na troca de faixa
 var _rot := Quaternion()
 var _lat := 0.0
+var _lat_v := 0.0
+var steer := 0.0            ## -1..1: quanto a nave está virando (inclina e adianta a câmera)
+var _roll := 0.0
+var _lead := 0.0
 
 
 func _ready() -> void:
@@ -49,21 +53,33 @@ func follow(dt: float) -> void:
 	var q := b.get_rotation_quaternion()
 	if not _has_pos:
 		_rot = q
-		_lat = 0.0
+		_lat = lateral
+		_lat_v = 0.0
 		_has_pos = true
 	_rot = _rot.slerp(q, 1.0 - exp(-dt * 6.0))
 	var sb := Basis(_rot)
 	# deslocamento lateral do carro em relação ao centro da pista (atrasado → câmera "acompanha")
-	_lat = lerpf(_lat, lateral, 1.0 - exp(-dt * 5.0))
-	var lat_off := (lateral - _lat) * 0.55
+	# (mola crítica: a câmera ganha e perde velocidade de lado sem solavanco)
+	var w := 6.5
+	var x := w * dt
+	var ex := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var d := _lat - lateral
+	var tmp := (_lat_v + w * d) * dt
+	_lat_v = (_lat_v - w * tmp) * ex
+	_lat = lateral + (d + tmp) * ex
+	var lat_off := clampf((lateral - _lat) * 0.6, -2.2, 2.2)
+	_lead = lerpf(_lead, steer, 1.0 - exp(-dt * 4.0))
+	_roll = lerpf(_roll, steer * 0.05, 1.0 - exp(-dt * 5.0))
 	var off := Vector3.ZERO
 	if _shake > 0.001:
 		off = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * _shake * 0.18
 		_shake = maxf(0.0, _shake - dt * 2.5)
 	var pos := o + sb * Vector3(-lat_off, height, dist)
-	var look := o + sb * Vector3(-lat_off * 0.3, 0.6, -look_ahead)
+	var look := o + sb * Vector3(-lat_off * 0.3 + _lead * 1.6, 0.6, -look_ahead)
 	global_position = pos + off
 	look_at(look + off * 0.5, Vector3.UP)
+	if shake_enabled:
+		rotate_object_local(Vector3.BACK, -_roll)
 	_kick = maxf(0.0, _kick - dt * 2.0)
 	var target_fov := base_fov + speed_ratio * 7.0 + boost * 7.0 + _kick * 4.0
 	fov = lerpf(fov, target_fov, 1.0 - exp(-dt * 4.0))

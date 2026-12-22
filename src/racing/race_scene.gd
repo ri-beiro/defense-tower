@@ -17,6 +17,7 @@ var vfx: RaceVFX
 var engine: AudioStreamPlayer
 var engine_others: AudioStreamPlayer
 var charge_snd: AudioStreamPlayer
+var wind_snd: AudioStreamPlayer        # vento lateral: segue a velocidade de lado
 var cfx: CardFX
 var _player_finished_at := -1.0
 var _done := false
@@ -62,6 +63,8 @@ func _ready() -> void:
 		car.setup(r.part_levels, r.team_color, r.team_color.lightened(0.55) if r.team_color.v < 0.5 else Color("f4f4f4"), r.helmet_color)
 		if quality != "low":
 			car.enable_trails(r.team_color.lerp(Color(0.75, 0.95, 1.0), 0.55))
+		if r.is_player:
+			car.enable_jets()
 		cars.append(car)
 		tags.append(null if r.is_player else _make_tag(car, r))
 		prev_state.append(Vector2(r.dist, r.x))
@@ -102,6 +105,9 @@ func _ready() -> void:
 	engine_others = Audio.loop_player("engine_loop", self)
 	engine_others.volume_db = -30.0
 	engine_others.play()
+	wind_snd = Audio.loop_player("wind", self)
+	wind_snd.volume_db = -60.0
+	wind_snd.play()
 	charge_snd = Audio.loop_player("charge", self)
 	charge_snd.volume_db = -14.0
 	Audio.music("music_race")
@@ -139,7 +145,9 @@ func _quit() -> void:
 
 func _on_steer(dir: int, fresh: bool) -> void:
 	if sim.player_steer(dir, fresh) and fresh:
-		Audio.play("lane", -9.0, randf_range(0.95, 1.08))
+		# sopro da manobra: mais forte quando inverte o lado em velocidade
+		var flip := sim.player.vx * dir < -4.0
+		Audio.play("turn", -7.0 if flip else -13.0, 1.12 if flip else 1.0, 0.07)
 
 
 ## Etiqueta flutuante com o nome do rival (pílula escura + bolinha da cor da equipe).
@@ -206,8 +214,10 @@ func _on_pause(p: bool) -> void:
 	get_tree().paused = p
 	if p:
 		engine.stream_paused = true
+		wind_snd.stream_paused = true
 	else:
 		engine.stream_paused = false
+		wind_snd.stream_paused = false
 
 
 func _physics_process(_delta: float) -> void:
@@ -398,7 +408,8 @@ func _process(delta: float) -> void:
 	var p := sim.player
 	var pc := cars[p.idx]
 	cam.target_xf = cam_xf
-	cam.lateral = p.x
+	cam.lateral = lerpf(prev_state[p.idx].y, p.x, f)
+	cam.steer = _steer[p.idx]
 	cam.speed_ratio = clampf(p.speed / maxf(1.0, p.v_top), 0.0, 1.2)
 	var boosting := false
 	for e in p.effects:
@@ -449,6 +460,9 @@ func _process(delta: float) -> void:
 				nearest = minf(nearest, absf(r.dist - p.dist))
 		engine_others.volume_db = lerpf(-14.0, -40.0, clampf(nearest / 60.0, 0, 1))
 		engine_others.pitch_scale = 0.9 + ratio * 0.6
+	var lat := clampf(absf(p.vx) / 14.0, 0.0, 1.0) * clampf(p.speed / 25.0, 0.0, 1.0)
+	wind_snd.volume_db = lerpf(wind_snd.volume_db, lerpf(-48.0, -15.0, sqrt(lat)), 0.25)
+	wind_snd.pitch_scale = lerpf(wind_snd.pitch_scale, 0.8 + lat * 0.55, 0.2)
 	_last_speed = p.speed
 
 
@@ -463,13 +477,18 @@ func _place_all(f: float, delta := 0.016) -> void:
 		# guinada na troca de faixa (velocidade lateral suavizada)
 		var vx := (x - _prev_x[i]) / maxf(delta, 0.001)
 		_prev_x[i] = x
-		var yaw := clampf(-atan2(vx, maxf(8.0, r.speed)), -0.3, 0.3)
-		_steer[i] = lerpf(_steer[i], clampf(-yaw * 3.2, -1.0, 1.0), minf(1.0, delta * 10.0))
+		if r.is_player and r.free_steer:
+			_steer[i] = lerpf(_steer[i], clampf(vx / 11.0, -1.15, 1.15), 1.0 - exp(-delta * 16.0))
+		else:
+			var yaw := clampf(atan2(vx, maxf(8.0, r.speed)), -0.3, 0.3)
+			_steer[i] = lerpf(_steer[i], clampf(yaw * 3.2, -1.0, 1.0), 1.0 - exp(-delta * 9.0))
 		# o nariz aponta para onde a nave vai (curva de verdade, não só deslizar de lado)
-		xf.basis = xf.basis * Basis(Vector3.UP, -_steer[i] * (0.17 if r.is_player else 0.1))
+		xf.basis = xf.basis * Basis(Vector3.UP, -_steer[i] * (0.2 if r.is_player else 0.11))
 		var car := cars[i]
 		car.global_transform = xf
 		var acc := 0.0
 		if r.is_player:
 			acc = (r.speed - _last_speed) / maxf(delta, 0.001)
-		car.animate(r.speed if sim.phase != RaceSim.Phase.GATE else 0.0, _steer[i], acc, delta)
+		# inclina ANTES de andar (aceleração lateral) e contra-inclina ao endireitar
+		var lean := clampf(r.ax / 130.0, -0.5, 0.5) if r.is_player else 0.0
+		car.animate(r.speed if sim.phase != RaceSim.Phase.GATE else 0.0, _steer[i], acc, delta, lean)

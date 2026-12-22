@@ -14,7 +14,7 @@ func build() -> void:
 		DriverSystem.regen(pr.drivers[id], now)
 	var v := scroll_area(200, 20)
 	_detail(v, sel)
-	section("ELENCO  ·  %d/%d recrutados" % [MissionSystem.stat_value(pr, "drivers_owned"), DataDB.drivers().size()])
+	section("Elenco  ·  %d de %d" % [MissionSystem.stat_value(pr, "drivers_owned"), DataDB.drivers().size()])
 	var g := GridContainer.new()
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 10)
@@ -27,8 +27,7 @@ func build() -> void:
 			g.add_child(_tile(d))
 	v.add_child(g)
 	if not myth.is_empty():
-		var hdr := UI.label("MÍTICOS  ·  os mais raros do universo", 24, DriverSystem.RARITY_COLORS.mitico, "Black")
-		v.add_child(hdr)
+		section("Míticos  ·  os mais raros do universo")
 		var gm := GridContainer.new()
 		gm.columns = 4
 		gm.add_theme_constant_override("h_separation", 10)
@@ -46,10 +45,10 @@ func _tile(d: Dictionary) -> Control:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(158, 214)
 	var col: Color = DriverSystem.RARITY_COLORS[d.rarity]
-	var stb := SkinBox.make(Color("171a26") if d.id != sel else col.darkened(0.6), 16, col if d.id == sel else UI.LINE, 3 if d.id == sel else 1, 6.0, 5.0, 0.09, 6)
+	var stb := SkinBox.make(Color("1a2750") if d.id != sel else col.darkened(0.6), 16, col if d.id == sel else UI.LINE, 3 if d.id == sel else 1, 6.0, 5.0, 0.09, 6)
 	b.add_theme_stylebox_override("normal", stb)
 	b.add_theme_stylebox_override("hover", stb)
-	b.add_theme_stylebox_override("pressed", stb.tinted(Color("171a26").lightened(0.1) if d.id != sel else col.darkened(0.5), true))
+	b.add_theme_stylebox_override("pressed", stb.tinted(Color("1a2750").lightened(0.1) if d.id != sel else col.darkened(0.5), true))
 	UI.press_fx(b)
 	var v := UI.vbox(2)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

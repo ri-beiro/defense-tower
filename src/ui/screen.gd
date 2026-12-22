@@ -18,7 +18,8 @@ func _ready() -> void:
 		cascade()
 
 
-## Entrada em cascata: cada item do conteúdo surge (fade + leve escala) com pequeno atraso.
+## Entrada em cascata: a tela já chega montada; cada item "assenta" com uma mola curta, um
+## depois do outro (nada some: o conteúdo fica legível desde o primeiro quadro).
 func cascade(items: Array = []) -> void:
 	if items.is_empty() and content:
 		items = content.get_children()
@@ -27,17 +28,14 @@ func cascade(items: Array = []) -> void:
 		if not (c is Control) or not c.visible:
 			continue
 		var ctl: Control = c
-		ctl.modulate.a = 0.0
-		var delay := 0.05 + minf(i, 10) * 0.045
+		var delay := 0.04 + minf(i, 9) * 0.035
 		i += 1
+		ctl.scale = Vector2(0.9, 0.9)
+		var pivot := func(): ctl.pivot_offset = ctl.size * 0.5
+		ctl.resized.connect(pivot)
 		var tw := ctl.create_tween()
 		tw.tween_interval(delay)
-		tw.tween_callback(func():
-			ctl.pivot_offset = Vector2(ctl.size.x * 0.5, ctl.size.y)
-			ctl.scale = Vector2(0.94, 0.94))
-		tw.set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.chain().tween_property(ctl, "modulate:a", 1.0, 0.22)
-		tw.tween_property(ctl, "scale", Vector2.ONE, 0.32)
+		tw.tween_property(ctl, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func build() -> void:
@@ -45,6 +43,8 @@ func build() -> void:
 
 
 func refresh() -> void:
+	_close_modals()
+	animate_entry = false
 	for c in get_children():
 		c.queue_free()
 	build()
@@ -63,11 +63,12 @@ func go(screen: String, a := {}) -> void:
 
 
 ## Área rolável padrão abaixo da barra superior.
-func scroll_area(top := 210, bottom := 30) -> VBoxContainer:
+func scroll_area(top := 206, bottom := 20) -> VBoxContainer:
 	var sc := ScrollContainer.new()
 	sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	sc.offset_top = top
-	sc.offset_bottom = -bottom
+	sc.offset_top = HeaderBar.H + 2
+	sc.offset_bottom = -Dock.H
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	sc.offset_left = 24
 	sc.offset_right = -24
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -76,23 +77,97 @@ func scroll_area(top := 210, bottom := 30) -> VBoxContainer:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(v)
 	content = v
+	# folga dentro da rolagem: o conteúdo passa por baixo do cabeçalho e da barra de abas
+	v.add_child(UI.spacer(maxi(4, top - int(HeaderBar.H) - 14)))
 	return v
 
 
 func section(text: String) -> Label:
-	var l := UI.label(text, 24, UI.ORANGE, "Black")
-	content.add_child(l)
+	var l := UI.label(text, 25, Color.WHITE, "Black")
+	content.add_child(section_row(l, accent()))
 	return l
 
 
-func confirm(text: String, on_yes: Callable, yes_text := "CONFIRMAR") -> void:
+## Cor de destaque da tela (ver MainMenu.THEME).
+func accent() -> Color:
+	return main.THEME[main.current_name][3] if main and main.current_name != "" else UI.ORANGE
+
+
+## Título de seção: losango na cor da tela + texto + linha que some.
+static func section_row(l: Label, col: Color, right: Control = null) -> HBoxContainer:
+	var h := UI.hbox(10)
+	h.custom_minimum_size.y = 40
+	var d := SectionMark.new()
+	d.col = col
+	d.custom_minimum_size = Vector2(26, 26)
+	d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(d)
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.09, 0.85))
+	h.add_child(l)
+	var ln := SectionLine.new()
+	ln.col = col
+	ln.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(ln)
+	if right:
+		h.add_child(right)
+	return h
+
+
+class SectionMark extends Control:
+	var col := Color.WHITE
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := 11.0
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), col)
+		r = 5.0
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), Color(1, 1, 1, 0.9))
+
+
+class SectionLine extends Control:
+	var col := Color.WHITE
+	func _draw() -> void:
+		var y := size.y * 0.5
+		draw_polygon(PackedVector2Array([Vector2(4, y - 1), Vector2(size.x, y - 1), Vector2(size.x, y + 1), Vector2(4, y + 1)]),
+			PackedColorArray([Color(col, 0.6), Color(col, 0.0), Color(col, 0.0), Color(col, 0.6)]))
+
+
+## Camada escurecida por cima de tudo (inclusive cabeçalho e barra de abas) para janelas.
+func modal_layer() -> Control:
 	var layer := Control.new()
 	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(layer)
+	var host: Node = main.overlay if main else self
+	host.add_child(layer)
+	Audio.play("open", -6.0)
+	set_meta("modal", true)
+	layer.tree_exited.connect(func():
+		if is_instance_valid(self) and has_meta("modal"):
+			remove_meta("modal"))
+	_modals.append(layer)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.78)
+	dim.color = Color(0.01, 0.015, 0.05, 0.8)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(dim)
+	dim.modulate.a = 0.0
+	dim.create_tween().tween_property(dim, "modulate:a", 1.0, 0.16)
+	return layer
+
+
+var _modals: Array[Control] = []
+
+func _close_modals() -> void:
+	for m in _modals:
+		if is_instance_valid(m):
+			m.queue_free()
+	_modals.clear()
+
+
+func _exit_tree() -> void:
+	_close_modals()
+
+
+func confirm(text: String, on_yes: Callable, yes_text := "CONFIRMAR") -> void:
+	var layer := modal_layer()
 	var pnl := UI.panel(UI.PANEL2, 20, UI.LINE, 2, 28)
 	UI.place(pnl, Vector2(0.5, 0.5), Vector2(-300, -220), Vector2(600, 0))
 	pnl.custom_minimum_size = Vector2(600, 0)

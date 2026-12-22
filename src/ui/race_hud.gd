@@ -47,6 +47,8 @@ var circuit_color := Color("4fc3f7")
 var _rows: Array = []          ## [{bg, bar, pos, name, gap}]
 var _rows_t := 0.0
 var _holding := false
+const DRAG_FLIP := 52.0        ## px de interface
+var _drag_x := {}              ## índice do dedo → ponto mais distante no lado atual
 var _steer_touch := {}         ## índice do dedo → lado (-1/1)
 var _touch_order: Array = []   ## dedos na ordem em que tocaram (vale o último)
 var _hold_touch := {}          ## dedos segurando na contagem (turbo)
@@ -260,8 +262,8 @@ func show_lane_hint() -> void:
 
 # ───────────────────────── entrada ─────────────────────────
 # Direção livre: tocar na metade esquerda/direita desvia um pouco para aquele lado; segurar vira
-# continuamente e cada vez mais rápido; soltar endireita a nave. Arrastar o dedo para a outra
-# metade troca o lado. Vários dedos: vale o último que tocou. Na contagem, qualquer dedo na tela
+# continuamente e cada vez mais rápido; soltar endireita a nave planando. Arrastar o dedo no
+# sentido contrário troca o lado na hora. Vários dedos: vale o último que tocou. Na contagem, qualquer dedo na tela
 # carrega o turbo.
 
 func _gui_input(ev: InputEvent) -> void:
@@ -275,8 +277,16 @@ func _gui_input(ev: InputEvent) -> void:
 		accept_event()
 	elif ev is InputEventScreenDrag:
 		if _steer_touch.has(ev.index):
-			var d := _side(ev.position)
-			if d != int(_steer_touch[ev.index]):
+			# arrastar: inverter o dedo ~50 px já troca o lado (não precisa cruzar o meio da tela)
+			var cur := int(_steer_touch[ev.index])
+			var far: float = _drag_x.get(ev.index, ev.position.x)
+			far = maxf(far, ev.position.x) if cur > 0 else minf(far, ev.position.x)
+			_drag_x[ev.index] = far
+			var d := cur
+			if (far - ev.position.x) * cur > DRAG_FLIP:
+				d = -cur
+				_drag_x[ev.index] = ev.position.x
+			if d != cur:
 				_steer_touch[ev.index] = d
 				_touch_order.erase(ev.index)
 				_touch_order.append(ev.index)
@@ -313,6 +323,7 @@ func _press(p: Vector2, idx: int) -> void:
 		return
 	var d := _side(p)
 	_steer_touch[idx] = d
+	_drag_x[idx] = p.x
 	_touch_order.erase(idx)
 	_touch_order.append(idx)
 	steer.emit(d, true)
@@ -914,10 +925,14 @@ func show_pause(on: bool) -> void:
 	dim.color = Color(0, 0, 0, 0.75)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pause_layer.add_child(dim)
+	var pn := UI.panel(UI.PANEL2, 30, UI.CYAN.darkened(0.1), 3, 30)
+	UI.place(pn, Vector2(0.5, 0.5), Vector2(-280, -300), Vector2(560, 0))
+	pn.custom_minimum_size = Vector2(560, 0)
+	pause_layer.add_child(pn)
+	Audio.play("open", -6.0)
 	var v := UI.vbox(20)
-	UI.place(v, Vector2(0.5, 0.5), Vector2(-260, -280), Vector2(520, 0))
-	v.custom_minimum_size = Vector2(520, 0)
-	pause_layer.add_child(v)
+	pn.add_child(v)
+	UI.pop(pn, 0.8)
 	v.add_child(UI.label("PAUSA", 72, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
 	var b1 := UI.button("CONTINUAR", "primary")
 	b1.pressed.connect(func(): show_pause(false))
@@ -945,13 +960,25 @@ func show_results(s: Dictionary) -> void:
 	result_layer = Control.new()
 	result_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(result_layer)
+	# fundo espacial (o mesmo dos menus) cobrindo quase toda a pista: dourado no pódio
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.08, 0.86)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bm := ShaderMaterial.new()
+	bm.shader = load("res://assets/shaders/space_backdrop.gdshader")
+	bm.set_shader_parameter("tex", load("res://assets/ui/tex/nebula.png"))
+	var good := int(s.pos) <= 3
+	bm.set_shader_parameter("accent", Color("ffa52e") if good else Color("4a86ff"))
+	bm.set_shader_parameter("accent2", Color("c03dff") if good else Color("5a3dff"))
+	bm.set_shader_parameter("planet_y", 1.02)
+	dim.material = bm
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.resized.connect(func(): bm.set_shader_parameter("aspect", dim.size.x / maxf(1.0, dim.size.y)))
 	result_layer.add_child(dim)
+	dim.modulate.a = 0.0
+	dim.create_tween().tween_property(dim, "modulate:a", 0.96, 0.45)
 	last_summary = s
 	_podium_page(s)
-	Audio.play("win" if int(s.pos) <= 3 else "lose", -2.0, 1.0, 0.0)
+	Audio.play("win" if good else "lose", -2.0, 1.0, 0.0)
+	Audio.duck(-12.0, 1.6)
 
 
 func _page() -> Control:
@@ -988,6 +1015,11 @@ func _podium_page(s: Dictionary) -> void:
 	hh.add_child(UI.spacer())
 	hh.add_child(_shadow(UI.label("Sua posição #%d" % pos, 34, UI.YELLOW if pos <= 3 else Color.WHITE, "Black")))
 	head.add_child(hh)
+	# raios de luz girando atrás do vencedor
+	var rays := Rays.new()
+	rays.col = UI.GOLD if pos <= 3 else Color("7fb0ff")
+	UI.place(rays, Vector2.ZERO, Vector2(-20, -60), Vector2(760, 760))
+	page.add_child(rays)
 	# pódio (2º, 1º, 3º)
 	var slots := [[1, 30, 150, 260, Color("c9d1de")], [0, 255, 180, 230, UI.GOLD], [2, 480, 150, 290, Color("d98a4e")]]
 	for sl in slots:
@@ -1011,6 +1043,8 @@ func _podium_page(s: Dictionary) -> void:
 			UI.place(ring, Vector2.ZERO, Vector2(x + (w - ps) * 0.5 - 5, y - 5), Vector2(ps + 10, ps + 10))
 			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			page.add_child(ring)
+			ring.modulate.a = 0.0
+			ring.create_tween().tween_property(ring, "modulate:a", 1.0, 0.25).set_delay(0.22 * (2 - i) + 0.5)
 		if i == 0:
 			var crown := Crown.new()
 			UI.place(crown, Vector2.ZERO, Vector2(x + w * 0.5 - 40, y - 62), Vector2(80, 60))
@@ -1032,7 +1066,16 @@ func _podium_page(s: Dictionary) -> void:
 		page.add_child(blk)
 		blk.pivot_offset = Vector2(w * 0.5, bh)
 		blk.scale = Vector2(1, 0.05)
-		blk.create_tween().tween_property(blk, "scale", Vector2.ONE, 0.45).set_delay(0.1 * (2 - i)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		# sobem na ordem 3º → 2º → 1º; o piloto cai em cima do bloco com um quique
+		var dl := 0.22 * (2 - i)
+		blk.create_tween().tween_property(blk, "scale", Vector2.ONE, 0.45).set_delay(dl).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		por.pivot_offset = Vector2(ps * 0.5, ps)
+		por.scale = Vector2(0.2, 0.2)
+		por.modulate.a = 0.0
+		var pt := por.create_tween().set_parallel(true)
+		pt.tween_property(por, "scale", Vector2.ONE, 0.55).set_delay(dl + 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		pt.tween_property(por, "modulate:a", 1.0, 0.15).set_delay(dl + 0.12)
+		pt.tween_callback(func(): Audio.play("star", -9.0, 0.8 + 0.2 * (2 - i), 0.0)).set_delay(dl + 0.15)
 	# lista do 4º em diante
 	var sc := ScrollContainer.new()
 	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1050,7 +1093,7 @@ func _podium_page(s: Dictionary) -> void:
 		var me := bool(r.player)
 		var d := DataDB.driver(String(r.driver))
 		var row := PanelContainer.new()
-		row.add_theme_stylebox_override("panel", UI.box(Color(0.12, 0.17, 0.3, 0.95) if me else Color(1, 1, 1, 0.05), 12, UI.YELLOW if me else Color(0, 0, 0, 0), 2 if me else 0, 10))
+		row.add_theme_stylebox_override("panel", SkinBox.make(Color("2a3f86") if me else Color(0.07, 0.105, 0.23, 0.92), 16, UI.YELLOW if me else Color(1, 1, 1, 0.14), 2, 4.0, 0.0, 0.06, 12))
 		var h := UI.hbox(14)
 		row.add_child(h)
 		var bar := ColorRect.new()
@@ -1067,7 +1110,10 @@ func _podium_page(s: Dictionary) -> void:
 		h.add_child(UI.label(_gap_text(float(r.time), best), 24, UI.METAL, "Bold"))
 		lv.add_child(row)
 		row.modulate.a = 0.0
-		row.create_tween().tween_property(row, "modulate:a", 1.0, 0.2).set_delay(0.4 + 0.05 * i)
+		row.create_tween().tween_property(row, "modulate:a", 1.0, 0.2).set_delay(0.6 + 0.06 * i)
+		row.scale = Vector2(0.9, 0.9)
+		row.resized.connect(func(): row.pivot_offset = row.size * 0.5)
+		row.create_tween().tween_property(row, "scale", Vector2.ONE, 0.32).set_delay(0.6 + 0.06 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if pos <= 3:
 		_confetti(page)
 	var bb := UI.button("Ver recompensas", "primary", 32, 100)
@@ -1117,6 +1163,11 @@ func _rewards_page(s: Dictionary) -> void:
 	v.offset_top = 150
 	v.offset_bottom = -250
 	page.add_child(v)
+	var rays := Rays.new()
+	rays.col = UI.GOLD if pos <= 3 else Color("7fb0ff")
+	UI.place(rays, Vector2.ZERO, Vector2(-230, -90), Vector2(640, 640))
+	page.add_child(rays)
+	page.move_child(rays, 0)
 	v.add_child(UI.label("RESULTADO", 22, UI.YELLOW, "Black"))
 	var h := UI.hbox(26)
 	var big := _shadow(UI.label("#%d" % pos, 110, UI.GOLD if pos <= 3 else Color.WHITE, "Black"), 5)
@@ -1143,6 +1194,7 @@ func _rewards_page(s: Dictionary) -> void:
 		if lg.completed:
 			var sr := StarRow.new().setup(int(lg.stars), 3, UI.GOLD, 34.0)
 			sr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			sr.pop_in(0.45)
 			oh.add_child(sr)
 		v.add_child(oh)
 		if lg.unlocked_next:
@@ -1178,6 +1230,8 @@ func _rewards_page(s: Dictionary) -> void:
 		col = [Color("9aa3b5"), Color("3d9bff"), Color("2ed47a"), Color("b46bff"), Color("ffb020")][ShipStats.visual_tier(lvl)]
 		var pi := MenuIcon.new().setup(String(part.cat), col.lightened(0.3))
 		cards.append(_reward_card("Nova peça", pi, "%s %d" % [ShipStats.CAT_NAMES[part.cat], lvl], col))
+	if cards.size() in [2, 4]:
+		grid.columns = 2      # 2×2 em vez de deixar um cartão sozinho na linha de baixo
 	var k := 0
 	for c in cards:
 		grid.add_child(c)
@@ -1185,8 +1239,17 @@ func _rewards_page(s: Dictionary) -> void:
 		c.pivot_offset = Vector2(100, 110)
 		c.scale = Vector2(0.6, 0.6)
 		var tw := c.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(c, "modulate:a", 1.0, 0.2).set_delay(0.12 * k)
-		tw.tween_property(c, "scale", Vector2.ONE, 0.35).set_delay(0.12 * k)
+		var dl := 0.35 + 0.16 * k
+		tw.tween_property(c, "modulate:a", 1.0, 0.2).set_delay(dl)
+		tw.tween_property(c, "scale", Vector2.ONE, 0.42).set_delay(dl)
+		if c.has_meta("count"):
+			# o valor conta de 0 até o prêmio, com o som das moedas
+			var info: Array = c.get_meta("count")
+			var lb: Label = info[0]
+			var total: int = info[1]
+			lb.text = "+0"
+			tw.tween_method(func(x: float): lb.text = "+" + UI.fmt_int(int(round(x))), 0.0, float(total), 0.7).set_delay(dl + 0.1).set_trans(Tween.TRANS_CUBIC)
+			tw.tween_callback(func(): Audio.play("coins", -8.0, 0.95 + 0.06 * k, 0.0)).set_delay(dl + 0.1)
 		k += 1
 	var gw := 3 * 200 + 2 * 14
 	var gc := CenterContainer.new()
@@ -1220,7 +1283,7 @@ func _rewards_page(s: Dictionary) -> void:
 
 func _reward_card(title: String, icon: Control, amount: String, col: Color) -> Control:
 	var pnl := PanelContainer.new()
-	var st := SkinBox.make(Color(0.05, 0.08, 0.17, 0.97), 18, col.darkened(0.1), 2, 8.0, 0.0, 0.07, 12)
+	var st := SkinBox.make(col.darkened(0.7).lerp(Color("17244a"), 0.45), 22, col.darkened(0.05), 3, 8.0, 0.0, 0.07, 12)
 	st.face.shadow_color = Color(col.r, col.g, col.b, 0.3)
 	pnl.add_theme_stylebox_override("panel", st)
 	pnl.custom_minimum_size = Vector2(200, 220)
@@ -1236,6 +1299,9 @@ func _reward_card(title: String, icon: Control, amount: String, col: Color) -> C
 	v.add_child(icon)
 	var a := UI.label(amount, 30 if amount.length() < 9 else 22, col.lightened(0.2), "Black", HORIZONTAL_ALIGNMENT_CENTER)
 	a.clip_text = true
+	var plain := amount.trim_prefix("+").replace(".", "")
+	if amount.begins_with("+") and plain.is_valid_int():
+		pnl.set_meta("count", [a, int(plain)])
 	v.add_child(a)
 	return pnl
 
@@ -1258,3 +1324,21 @@ class Crown extends Control:
 
 # ───────────────────────── widgets desenhados ─────────────────────────
 
+
+## Raios de luz que giram devagar atrás do destaque.
+class Rays extends Control:
+	var col := Color.WHITE
+	var _r := 0.0
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(dt: float) -> void:
+		_r += dt * 0.18
+		queue_redraw()
+	func _draw() -> void:
+		var c := size * 0.5
+		var rad := minf(size.x, size.y) * 0.5
+		for i in 12:
+			var a := _r + TAU * i / 12.0
+			var w := 0.12 if i % 2 == 0 else 0.07
+			draw_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - w) * rad, c + Vector2.from_angle(a + w) * rad]),
+				PackedColorArray([Color(col, 0.34), Color(col, 0.0), Color(col, 0.0)]))

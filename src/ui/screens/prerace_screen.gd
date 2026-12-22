@@ -9,6 +9,7 @@ const GAP := 14.0
 var strip: Control
 var _target_x := 0.0
 var _status: Label
+var _at := 0
 
 
 func build() -> void:
@@ -20,8 +21,9 @@ func build() -> void:
 	dim.color = Color(0.03, 0.05, 0.1, 0.55)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
-	var pnl := UI.panel(Color(0.07, 0.1, 0.18, 0.97), 28, UI.LINE, 2, 22)
-	UI.place(pnl, Vector2(0.5, 0.5), Vector2(-332, -420), Vector2(664, 0))
+	var pnl := UI.panel(UI.PANEL2, 28, UI.CYAN.darkened(0.15), 3, 22)
+	UI.place(pnl, Vector2(0.5, 0.5), Vector2(-332, 0), Vector2(664, 0))
+	pnl.grow_vertical = Control.GROW_DIRECTION_BOTH
 	pnl.custom_minimum_size = Vector2(664, 0)
 	add_child(pnl)
 	var v := UI.vbox(16)
@@ -78,14 +80,19 @@ func build() -> void:
 			has_p = has_p or r.is_player
 		if not has_p:
 			show[7] = racers.filter(func(r): return r.is_player)[0]
+	var ri := 0
 	for r in show:
-		g.add_child(_racer_row(r))
+		var rw := _racer_row(r)
+		g.add_child(rw)
+		rw.modulate.a = 0.0
+		rw.create_tween().tween_property(rw, "modulate:a", 1.0, 0.22).set_delay(0.15 + 0.07 * ri)
+		ri += 1
 	v.add_child(g)
 	if racers.size() > 8:
 		v.add_child(UI.label("+ %d competidores" % (racers.size() - 8), 20, UI.MUTED, "SemiBold"))
 	Audio.play("gate", -6.0)
 	var tw := create_tween()
-	tw.tween_property(strip, "position:x", _target_x, 2.4).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tw.tween_method(_roll, strip.position.x, _target_x, 2.4).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func():
 		_status.text = DataDB.circuit(req.circuit).get("name", "")
 		_status.add_theme_color_override("font_color", UI.YELLOW)
@@ -94,6 +101,15 @@ func build() -> void:
 		UI.pop(frame, 1.12))
 	tw.tween_interval(1.1)
 	tw.tween_callback(func(): GameManager.go_race_now())
+
+
+## Gira a roleta e estala a cada cartão que passa pela moldura.
+func _roll(x: float) -> void:
+	strip.position.x = x
+	var n := int(round((310.0 - CARD_W * 0.5 - x) / (CARD_W + GAP)))
+	if n != _at:
+		_at = n
+		Audio.play("tick", -8.0, 1.0, 0.05)
 
 
 ## Sequência do carrossel: circuitos variados terminando no circuito da corrida (e mais dois depois).

@@ -9,8 +9,10 @@ uniform float pulse = 0.0;
 uniform float phase = 0.0;
 
 void fragment() {
-	float across = 1.0 - pow(abs(UV.x - 0.5) * 2.0, 2.0);
-	float along = pow(1.0 - UV.y, 1.4) * smoothstep(0.0, 0.04, UV.y);
+	// luz volumétrica: some na silhueta do cone, nas duas pontas e perto da câmera
+	float across = pow(abs(dot(normalize(NORMAL), VIEW)), 1.8);
+	float along = pow(1.0 - UV.y, 1.4) * smoothstep(0.0, 0.10, UV.y);
+	across *= smoothstep(4.0, 60.0, length(VERTEX));
 	float p = 1.0 + pulse * sin(TIME * 3.0 + phase - UV.y * 6.0);
 	ALBEDO = col * across * along * energy * p;
 }

@@ -47,6 +47,10 @@ var _pulse: Array[Node3D] = []
 var _ol: StandardMaterial3D
 var _t := 0.0
 var _jolt := 0.0
+var _bank := 0.0             # inclinação lateral atual (rad) e velocidade da mola
+var _bank_v := 0.0
+var _jets: Array[MeshInstance3D] = []   # jatos laterais: esquerda, direita (nave do jogador)
+var _jet_mat: ShaderMaterial
 var _jolt_t := 0.0
 var _phase := 0.0
 var _flame_mat: ShaderMaterial
@@ -416,7 +420,7 @@ func _prim_torus(r_in: float, r_out: float, mat: Material) -> MeshInstance3D:
 
 
 ## Flutuação, inclinação na troca de faixa, arfagem na aceleração e chamas dos propulsores.
-func animate(speed: float, steer: float, accel: float, dt: float) -> void:
+func animate(speed: float, steer: float, accel: float, dt: float, lean := 0.0) -> void:
 	_t += dt
 	if hover_root == null:
 		return
@@ -430,7 +434,16 @@ func animate(speed: float, steer: float, accel: float, dt: float) -> void:
 		if env <= 0.0:
 			_jolt = 0.0
 	hover_root.position.y = HOVER + sin(_t * 2.3 + _phase) * 0.07 + jy
-	bank_root.rotation.z = lerpf(bank_root.rotation.z, steer * 0.42 + sin(_t * 1.7 + _phase) * 0.02, minf(1.0, dt * 7.0)) + jz
+	# inclinação por mola (leve balanço ao endireitar) — passos fixos para não depender do FPS
+	var want := -steer * 0.5 - lean * 0.55
+	var sub_n := clampi(ceili(dt / 0.012), 1, 6)
+	for i in sub_n:
+		var h := minf(dt, 0.07) / sub_n
+		_bank_v += ((want - _bank) * 190.0 - _bank_v * 19.0) * h
+		_bank += _bank_v * h
+	bank_root.rotation.z = _bank + sin(_t * 1.7 + _phase) * 0.02 + jz
+	bank_root.position.x = lerpf(bank_root.position.x, 0.0, minf(1.0, dt * 6.0)) - steer * 0.12 * minf(1.0, dt * 6.0)
+	_animate_jets(steer, lean, speed, dt)
 	bank_root.rotation.x = lerpf(bank_root.rotation.x, clampf(accel * 0.004, -0.06, 0.06), minf(1.0, dt * 4.0))
 	var sp := clampf(speed / 85.0, 0.0, 1.3)
 	var eb := 0.0
@@ -443,11 +456,11 @@ func animate(speed: float, steer: float, accel: float, dt: float) -> void:
 	var boost_v := maxf(boost, clampf(eb * 1.5, 0.0, 1.0))
 	var pw := 0.35 + sp * 0.75 + boost_v * 0.8
 	if trails_enabled:
-		var ti := clampf((sp - 0.55) * 1.6, 0.0, 1.0) * 0.8 + boost_v * 0.5 + absf(steer) * 0.3 + power_trail
+		var ti := clampf((sp - 0.55) * 1.6, 0.0, 1.0) * 0.8 + boost_v * 0.5 + absf(steer) * 0.4 + power_trail
 		for t in trails:
 			t.intensity = lerpf(t.intensity, clampf(ti, 0.0, 1.0), minf(1.0, dt * 4.0))
 			t.color = _trail_col.lerp(Color(1.0, 0.72, 0.2), power_trail)
-			t.width = 0.17 * (1.0 + power_trail * 1.1)
+			t.width = 0.095 * (1.0 + power_trail * 1.1 + absf(steer) * 0.15)
 	for f in flames:
 		var r: float = f.get_meta("r")
 		var len := (0.5 + sp * 1.6 + boost_v * 1.8) * (0.9 + 0.1 * sin(_t * 47.0 + r * 30.0))
@@ -468,6 +481,52 @@ func animate(speed: float, steer: float, accel: float, dt: float) -> void:
 		n.rotate_object_local(Vector3.UP, float(n.get_meta("spin")) * dt)
 	for n in _pulse:
 		n.scale = Vector3.ONE * (0.85 + 0.25 * k)
+
+
+## Jatos laterais de manobra (nave do jogador): o do lado de fora empurra a nave na virada.
+func enable_jets() -> void:
+	if not _jets.is_empty():
+		return
+	_jet_mat = ShaderMaterial.new()
+	_jet_mat.shader = _flame_shader
+	_jet_mat.set_shader_parameter("core", Color(0.9, 1.0, 1.0))
+	_jet_mat.set_shader_parameter("edge", Color(0.2, 0.75, 1.0))
+	for sgn: float in [-1.0, 1.0]:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.15
+		cm.bottom_radius = 0.015
+		cm.height = 1.0
+		cm.radial_segments = 10
+		cm.rings = 1
+		mi.mesh = cm
+		# aponta para fora e um pouco para trás/baixo
+		mi.basis = Basis(Quaternion(Vector3.DOWN, Vector3(sgn, -0.12, 0.55).normalized()))
+		mi.set_meta("base", mi.basis)
+		mi.set_meta("sgn", sgn)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.material_override = _jet_mat
+		mi.visible = false
+		model.add_child(mi)
+		_jets.append(mi)
+
+
+func _animate_jets(steer: float, lean: float, speed: float, dt: float) -> void:
+	if _jets.is_empty():
+		return
+	for mi in _jets:
+		var sgn: float = mi.get_meta("sgn")
+		# virar para a direita acende o jato da esquerda (e vice-versa)
+		var on := clampf(-sgn * (steer * 0.7 + lean * 1.5), 0.0, 1.0) if speed > 8.0 else 0.0
+		var a: float = lerpf(float(mi.get_meta("a", 0.0)), on, minf(1.0, dt * 14.0))
+		mi.set_meta("a", a)
+		mi.visible = a > 0.04
+		if mi.visible:
+			var ln := a * 1.15 * (0.88 + 0.12 * sin(_t * 53.0))
+			var b: Basis = mi.get_meta("base")
+			mi.basis = b.scaled_local(Vector3(0.7 + a * 0.5, ln, 0.7 + a * 0.5))
+			mi.position = Vector3(sgn * 0.62, 0.42, 0.35) - b.y * ln * 0.5
+	_jet_mat.set_shader_parameter("power", 1.1)
 
 
 ## Tremida rápida (batida / míssil): balança e dá um tranco para cima (decai em ~0,5 s).

@@ -123,6 +123,52 @@ func test_lane_change() -> void:
 	check(TrackData.LANES == 5 and TrackData.ROAD_HALF > 8.0, "pista larga (5 faixas)")
 
 
+## A virada é contínua: do toque ao segurar a velocidade nunca cai, a inversão passa por zero sem
+## salto e nenhum passo da simulação dá tranco.
+func test_steer_smooth() -> void:
+	var sim := _sim(1, 1, 3, false)
+	while sim.phase == RaceSim.Phase.COUNTDOWN:
+		sim.step()
+	for i in 240:
+		sim.step()
+	var p := sim.player
+	for r in sim.racers:
+		if r != p:
+			r.dist = p.dist - 400.0
+	p.x = -6.0
+	p.vx = 0.0
+	p.has_target = false
+	var jerk := 0.0
+	var a_prev := 0.0
+	var v_prev := 0.0
+	var dips := 0
+	var back := 0
+	var v_turn := 0.0
+	var first := 0.0
+	for i in 100:
+		if i == 0:
+			sim.player_steer(1)
+		if i == 50:
+			v_turn = p.vx
+			sim.player_steer(-1, false)
+		sim.step()
+		if i == 1:
+			first = p.vx
+		var a := (p.vx - v_prev) / RaceSim.DT
+		jerk = maxf(jerk, absf(a - a_prev))
+		if i < 50 and p.vx < v_prev - 0.001:
+			dips += 1
+		if i >= 50 and i < 80 and p.vx > v_prev + 0.001:
+			back += 1
+		a_prev = a
+		v_prev = p.vx
+	check(first > 0.0, "responde já no primeiro instante")
+	check(dips == 0, "segurando, a velocidade lateral nunca cai (%d quedas)" % dips)
+	check(back == 0, "inversão de lado sem vaivém (%d)" % back)
+	check(v_turn > 5.0 and p.vx < -5.0, "inverte o lado de verdade (%.1f → %.1f m/s)" % [v_turn, p.vx])
+	check(jerk < 130.0, "sem tranco (maior salto de aceleração %.0f m/s²)" % jerk)
+
+
 func _launch_q(hold_time: float) -> float:
 	var sim := _sim(1, 1, 5, false)
 	var t := 0.0
@@ -553,33 +599,40 @@ func test_ai_behaviour() -> void:
 
 ## Simulação de balanceamento: jogador com o nível recomendado deve ter chance real, sem
 ## vencer sempre; com peças muito abaixo, deve perder quase sempre (sem rubber-banding).
-func test_balance_winrates() -> void:
-	var report := []
-	for spec in [[1, 1], [5, 3], [10, 5], [15, 7], [20, 9], [25, 11], [30, 13]]:
-		var st := DataDB.stage(spec[0])
-		var lv := int(round(st.ai_level))
-		var res := {"eq": 0, "weak": 0, "eq_avg": 0.0}
-		# 20 corridas com o carro recomendado e 10 com o carro fraco. Etapas em que é preciso VENCER
-		# têm taxa real perto de 35% (medido em 150 corridas): usa 40 amostras para não depender da sorte
-		var win_only := int(st.objective.max) <= 1
-		var n := 40 if win_only else 20
-		for s in n:
-			for mode in (["eq", "weak"] if s < 10 else ["eq"]):
-				var use_lv := lv if mode == "eq" else maxi(1, lv - 3)
-				var sim := _sim(spec[0], use_lv, 1000 + s * 17 + spec[0])
-				sim.run_to_end()
-				var pos := sim.player.position
-				if pos <= int(st.objective.max):
-					res[mode] += 1
-				if mode == "eq":
-					res.eq_avg += pos
-		report.append("etapa %d (IA %.1f, jogador nv %d): objetivo %d/%d, pos média %.1f; nv-3: %d/10" % [spec[0], st.ai_level, lv, res.eq, n, res.eq_avg / n, res.weak])
-		# meta de design: com o carro recomendado e boa pilotagem o objetivo sai em ~35-40%+ das tentativas;
-		# com peças 3 níveis abaixo ele fica bem mais difícil (progressão de peças importa)
-		check(res.eq >= (12 if win_only else 7), "etapa %d alcançável com nível recomendado (%d/%d)" % [spec[0], res.eq, n])
-		if spec[0] >= 5:
-			check(res.weak * 2 <= res.eq + 1, "etapa %d: peças fracas não ajudam" % spec[0])
-		if spec[0] >= 5:
-			check(res.weak <= 3, "etapa %d: carro 3 níveis abaixo raramente cumpre (%d/%d)" % [spec[0], res.weak, n])
-	for line in report:
-		print("    " + line)
+## Taxa de vitória por etapa (uma função por etapa: assim a suíte pode rodar em paralelo).
+func test_balance_e01() -> void: _balance(1, 1)
+func test_balance_e05() -> void: _balance(5, 3)
+func test_balance_e10() -> void: _balance(10, 5)
+# e30 é o mais longo: fica nesta ordem para cair sozinho em uma das 4 partes
+func test_balance_e30() -> void: _balance(30, 13)
+func test_balance_e20() -> void: _balance(20, 9)
+func test_balance_e25() -> void: _balance(25, 11)
+func test_balance_e15() -> void: _balance(15, 7)
+
+
+func _balance(stage: int, _nominal_lv: int) -> void:
+	var st := DataDB.stage(stage)
+	var lv := int(round(st.ai_level))
+	var res := {"eq": 0, "weak": 0, "eq_avg": 0.0}
+	# 20 corridas com o carro recomendado e 10 com o carro fraco. Etapas em que é preciso VENCER
+	# têm taxa real perto de 35% (medido em 150 corridas): usa 40 amostras para não depender da sorte
+	var win_only := int(st.objective.max) <= 1
+	var n := 40 if win_only else 20
+	for s in n:
+		for mode in (["eq", "weak"] if s < 10 else ["eq"]):
+			var use_lv := lv if mode == "eq" else maxi(1, lv - 3)
+			var sim := _sim(stage, use_lv, 1000 + s * 17 + stage)
+			sim.run_to_end()
+			var pos := sim.player.position
+			if pos <= int(st.objective.max):
+				res[mode] += 1
+			if mode == "eq":
+				res.eq_avg += pos
+	print("    " + "etapa %d (IA %.1f, jogador nv %d): objetivo %d/%d, pos média %.1f; nv-3: %d/10" % [stage, st.ai_level, lv, res.eq, n, res.eq_avg / n, res.weak])
+	# meta de design: com o carro recomendado e boa pilotagem o objetivo sai em ~35-40%+ das tentativas;
+	# com peças 3 níveis abaixo ele fica bem mais difícil (progressão de peças importa)
+	check(res.eq >= (12 if win_only else 7), "etapa %d alcançável com nível recomendado (%d/%d)" % [stage, res.eq, n])
+	if stage >= 5:
+		check(res.weak * 2 <= res.eq + 1, "etapa %d: peças fracas não ajudam" % stage)
+	if stage >= 5:
+		check(res.weak <= 3, "etapa %d: carro 3 níveis abaixo raramente cumpre (%d/%d)" % [stage, res.weak, n])

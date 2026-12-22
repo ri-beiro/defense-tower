@@ -19,7 +19,7 @@ func build() -> void:
 			ch_left += 1
 	v.add_child(ListKit.tabs(["RECOMPENSAS", "DESAFIOS"], tab, func(i):
 		tab = i
-		refresh(), [PassSystem.claimable_count(pr), 0]))
+		refresh(), [PassSystem.claimable_count(pr), 0], accent()))
 	var focus: Control = null
 	if tab == 0:
 		for i in lv.size():

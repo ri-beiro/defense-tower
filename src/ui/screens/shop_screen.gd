@@ -28,7 +28,6 @@ func build() -> void:
 	# ── ofertas do dia ──
 	var head := UI.hbox(10)
 	head.add_child(_title("Ofertas do dia"))
-	head.add_child(UI.spacer())
 	var eff := MissionSystem.effective_now(pr, now)
 	var tz := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 	var left := 86400 - ((int(eff.now) + tz) % 86400)
@@ -60,20 +59,15 @@ func build() -> void:
 
 
 func _title(text: String) -> Control:
-	var h := UI.hbox(10)
-	var bar := ColorRect.new()
-	bar.color = UI.YELLOW
-	bar.custom_minimum_size = Vector2(6, 30)
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(bar)
-	h.add_child(UI.label(text, 28, Color.WHITE, "Black"))
+	var h := section_row(UI.label(text, 28, Color.WHITE, "Black"), accent())
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return h
 
 
 ## Cartão base das ofertas/pacotes (fundo azul com aro claro).
 func _tile(highlight := false) -> PanelContainer:
 	var pnl := PanelContainer.new()
-	pnl.add_theme_stylebox_override("panel", UI.card(Color("15203c"), 20, UI.GOLD if highlight else Color(1, 1, 1, 0.16), 2, 12, 10.0))
+	pnl.add_theme_stylebox_override("panel", UI.card(Color("1b2a58"), 22, UI.GOLD if highlight else Color("5470c4"), 2, 12, 10.0))
 	pnl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return pnl
 
@@ -256,7 +250,6 @@ func _diamond_section(v: VBoxContainer) -> void:
 	var pr := p()
 	var head := UI.hbox(10)
 	head.add_child(_title("Diamantes"))
-	head.add_child(UI.spacer())
 	head.add_child(UI.currency_chip("diamonds", int(pr.currencies.get("diamonds", 0)), 24))
 	v.add_child(head)
 	v.add_child(UI.label("Todos os itens da loja são comprados com diamantes", 18, UI.MUTED, "SemiBold"))

@@ -73,7 +73,10 @@ func _process(delta: float) -> void:
 		var side := dir.cross(to_cam).normalized()
 		var f := 1.0 - float(i) / float(n - 1)
 		var w := width * (0.25 + 0.75 * f) * (0.6 + 0.4 * intensity)
-		var c := Color(color * 1.4, f * f * intensity)
+		# some perto da câmera: de longe é um risco fino, nunca uma faixa cobrindo a pista
+		var near := smoothstep(6.0, 11.5, cam.global_position.distance_to(a))
+		var c := Color(color * 1.4, f * f * intensity * near * 0.7)
+		w *= 0.45 + 0.55 * near
 		_im.surface_set_color(c)
 		_im.surface_add_vertex(a + side * w)
 		_im.surface_set_color(c)

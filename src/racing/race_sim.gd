@@ -26,12 +26,14 @@ const SLIP_GAIN := 0.05
 # direção livre do jogador (valores para asas de nível médio; peças melhores viram mais rápido)
 const STEER_NUDGE := 1.7        ## cada toque desloca a nave ~meia faixa (m)
 const STEER_HOLD_DELAY := 0.16  ## a partir daqui o toque vira "segurar" (s)
-const STEER_V_NUDGE := 8.5      ## velocidade lateral do desvio curto (m/s)
-const STEER_V_HOLD0 := 6.0      ## velocidade lateral ao começar a segurar (m/s)
+const STEER_NUDGE_W := 12.0     ## rigidez do desvio curto (mola crítica: sai e chega macio)
+const STEER_V_HOLD0 := 7.0      ## velocidade lateral ao começar a segurar (m/s)
 const STEER_V_HOLD1 := 14.0     ## velocidade lateral segurando por STEER_RAMP (m/s)
-const STEER_RAMP := 0.55
-const STEER_ACC := 70.0         ## m/s² para ganhar velocidade lateral
-const STEER_DAMP := 80.0        ## m/s² para parar ao soltar (pouca deriva)
+const STEER_RAMP := 0.65
+const STEER_T_IN := 0.085       ## tempo de resposta ao entrar na curva (s)
+const STEER_T_FLIP := 0.11      ## ao inverter o lado: passa pelo zero numa curva em S contínua
+const STEER_T_OUT := 0.12       ## ao soltar: endireita planando um pouco, sem frear seco
+const STEER_EDGE := 5.5         ## 1/s: perto da borda a nave desacelera de lado em vez de bater
 
 var track: TrackData
 var racers: Array[Racer] = []
@@ -419,7 +421,7 @@ func _move(r: Racer, dt: float) -> void:
 	elif r.lane_t < 1.0:
 		var lt: float = r.lane_time * (1.0 - m.lane)
 		r.lane_t = minf(1.0, r.lane_t + dt / maxf(0.15, lt))
-		var s := r.lane_t * r.lane_t * (3.0 - 2.0 * r.lane_t)
+		var s := r.lane_t * r.lane_t * r.lane_t * (r.lane_t * (r.lane_t * 6.0 - 15.0) + 10.0)
 		r.x = lerpf(r.lane_x(r.lane_from), r.lane_x(r.lane), s)
 		if r.lane_t >= 1.0:
 			r.lane_cd = LANE_COOLDOWN
@@ -441,32 +443,63 @@ func _steer_move(r: Racer, m: Dictionary, dt: float) -> void:
 		r.steer_dir = 0
 		r.has_target = false
 	elif r.steer_dir != 0:
+		# dedo na tela: mesma aceleração macia desde o primeiro instante (sem "engasgo" entre
+		# tocar e segurar); passado o atraso, o alvo do toque curto deixa de valer
 		r.steer_hold += dt
+		holding = true
 		if r.steer_hold >= STEER_HOLD_DELAY:
-			holding = true
 			r.has_target = false
-			var ramp := clampf((r.steer_hold - STEER_HOLD_DELAY) / STEER_RAMP, 0.0, 1.0)
-			ramp = ramp * ramp * (3.0 - 2.0 * ramp)
-			v_des = r.steer_dir * lerpf(STEER_V_HOLD0, STEER_V_HOLD1, ramp) * mul
+		var ramp := clampf(r.steer_hold / STEER_RAMP, 0.0, 1.0)
+		ramp = ramp * ramp * (3.0 - 2.0 * ramp)
+		v_des = r.steer_dir * lerpf(STEER_V_HOLD0, STEER_V_HOLD1, ramp) * mul
 	if not holding and r.has_target:
+		# desvio curto: mola criticamente amortecida até o alvo
 		var err := r.x_target - r.x
-		if absf(err) < 0.04:
+		var w := STEER_NUDGE_W * sqrt(mul)
+		if absf(err) < 0.02 and absf(r.vx) < 0.15:
 			r.has_target = false
+			r.vx = 0.0
+			r.ax = 0.0
 		else:
-			v_des = clampf(err * 9.0, -STEER_V_NUDGE * mul, STEER_V_NUDGE * mul)
-	var speeding_up := absf(v_des) > absf(r.vx) and (v_des == 0.0 or signf(v_des) == signf(r.vx) or absf(r.vx) < 0.01)
-	r.vx = move_toward(r.vx, v_des, (STEER_ACC if speeding_up else STEER_DAMP) * mul * dt)
+			r.ax = lerpf(r.ax, w * w * err - 2.0 * w * r.vx, 0.35)
+			r.vx += r.ax * dt
+	else:
+		# borda: quanto mais perto, menor a velocidade lateral permitida para fora
+		if v_des != 0.0:
+			var room := TrackData.X_MAX - r.x * signf(v_des)
+			v_des = signf(v_des) * minf(absf(v_des), maxf(0.0, room) * STEER_EDGE + 0.8)
+		var t_resp := STEER_T_OUT if v_des == 0.0 else (STEER_T_FLIP if v_des * r.vx < -0.5 else STEER_T_IN)
+		_smooth_vx(r, v_des, t_resp / mul, dt)
 	r.x += r.vx * dt
-	if absf(r.x) > TrackData.X_MAX:
+	var out := absf(r.x) >= TrackData.X_MAX - 0.001
+	if out:
 		r.x = clampf(r.x, -TrackData.X_MAX, TrackData.X_MAX)
-		if absf(r.vx) > 3.0 and r.lane_cd <= 0.0:
+		if r.vx * signf(r.x) > 0.0:
+			r.vx = 0.0
+			r.ax = 0.0
+			r.has_target = false
+		if not r.at_edge:
 			push_event({"type": "edge", "racer": r.idx})
-			r.lane_cd = 0.5
-		r.vx = 0.0
-		r.has_target = false
+	if out or absf(r.x) < TrackData.X_MAX - 0.8:
+		r.at_edge = out
 	r.lane = clampi(roundi(r.x / TrackData.LANE_W), -TrackData.LANE_MAX, TrackData.LANE_MAX)
 	r.lane_from = r.lane
 	r.lane_t = 1.0
+
+
+## Aproxima vx de v_des com aceleração contínua (mola crítica): sem trancos ao começar, parar
+## ou inverter o lado. t = tempo de resposta aproximado.
+func _smooth_vx(r: Racer, v_des: float, t: float, dt: float) -> void:
+	var w := 2.0 / maxf(0.02, t)
+	var x := w * dt
+	var e := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var d := r.vx - v_des
+	var tmp := (r.ax + w * d) * dt
+	r.ax = (r.ax - w * tmp) * e
+	r.vx = v_des + (d + tmp) * e
+	if v_des == 0.0 and absf(r.vx) < 0.02:
+		r.vx = 0.0
+		r.ax = 0.0
 
 
 func _allowed_speed(r: Racer, grip: float) -> float:
@@ -572,6 +605,7 @@ func _steer_contact(f: Racer, o: Racer) -> void:
 		# encostado na borda: o rival é que é empurrado
 		o.x = clampf(f.x - s * SIDE_OVERLAP, -TrackData.X_MAX, TrackData.X_MAX)
 	f.vx = s * 3.0
+	f.ax = 0.0
 	f.has_target = false
 	if not moving or (f.contact_cd > 0.0 and o.contact_cd > 0.0):
 		return

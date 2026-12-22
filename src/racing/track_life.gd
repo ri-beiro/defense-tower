@@ -822,7 +822,7 @@ func _marina() -> void:
 		beam.cap_top = false
 		beam.cap_bottom = false
 		var b := Basis(Vector3.UP, PI * k) * Basis(Vector3.BACK, PI * 0.5)
-		_node(beam, smat("life_beam", {"col": Color("fff0c0"), "energy": 0.55}), Transform3D(b, b * Vector3(0, -160.0, 0)), sp)
+		_node(beam, smat("life_beam", {"col": Color("fff0c0"), "energy": 0.42}), Transform3D(b, b * Vector3(0, -160.0, 0)), sp)
 	# píer e naves atracadas
 	var pier_at := at + Vector3(60.0, -6.0, 0)
 	var parts := [[slab(140.0, 16.0, 6.0, 3.0), Transform3D(X90.inverse(), Vector3.ZERO), Color("4a5288")],

@@ -15,8 +15,22 @@ const SCREENS := {
 	"prerace": preload("res://src/ui/screens/prerace_screen.gd"),
 	"shop": preload("res://src/ui/screens/shop_screen.gd"),
 }
-const TITLES := {"garage": "HANGAR", "drivers": "PILOTOS", "leagues": "LIGAS", "circuits": "CIRCUITOS", "gp": "COSMOS PRIX",
-	"pass": "RACING PASS", "missions": "MISSÕES", "settings": "CONFIGURAÇÕES", "shop": "LOJA"}
+## Tema de cada tela: título, frase, ícone, cor de destaque e segunda cor da nebulosa.
+const THEME := {
+	"home": ["", "", "flag", Color("ffc02e"), Color("7a4dff")],
+	"garage": ["HANGAR", "Monte, funda e evolua sua nave", "wrench", Color("22c4f0"), Color("3a5cff")],
+	"drivers": ["PILOTOS", "Escolha quem assume o comando", "helmet", Color("ff7f45"), Color("c33dff")],
+	"leagues": ["LIGAS", "Suba do Bronze até o Campeão", "trophy", Color("ffb52e"), Color("e0457a")],
+	"circuits": ["CIRCUITOS", "24 pistas pela galáxia", "map", Color("1fcfb8"), Color("2f7bff")],
+	"gp": ["COSMOS PRIX", "16 pilotos, 4 rodadas, sem cartas", "cup", Color("ff4f72"), Color("8a4dff")],
+	"pass": ["RACING PASS", "Recompensas grátis da temporada", "ticket", Color("a06bff"), Color("ff4fb0")],
+	"missions": ["MISSÕES", "Objetivos do dia e conquistas", "target", Color("37d684"), Color("1f8fff")],
+	"settings": ["AJUSTES", "Som, controles e privacidade", "gear", Color("7d9be6"), Color("4d6bff")],
+	"shop": ["LOJA", "Diamantes, ofertas e pilotos", "shop", Color("ff58c4"), Color("7a4dff")],
+	"prerace": ["", "", "flag", Color("ffc02e"), Color("7a4dff")],
+}
+## Telas sem aba própria acendem a aba "Corrida".
+const DOCK_OF := {"shop": "shop", "garage": "garage", "drivers": "drivers", "leagues": "leagues"}
 
 var car: ShipVisual
 var turntable: Node3D
@@ -43,6 +57,12 @@ var current: Screen
 var current_name := ""
 var toast_box: VBoxContainer
 var backdrop: ColorRect
+var backdrop_mat: ShaderMaterial
+var dock: Dock
+var overlay: Control            ## janelas (acima do cabeçalho e das abas)
+var veil: ColorRect            ## clarão/escurecida ao trocar a cena 3D (pista ↔ hangar)
+var _slide := 0.0              ## posição das camadas do fundo (paralaxe entre abas)
+var _amounts: Dictionary = {}  ## moeda → {chip, lbl}
 var _touches := {}
 var _pinch0 := 0.0
 var _history: Array[String] = []
@@ -65,10 +85,18 @@ func _ready() -> void:
 	backdrop = ColorRect.new()
 	var bm := ShaderMaterial.new()
 	bm.shader = load("res://assets/shaders/space_backdrop.gdshader")
+	bm.set_shader_parameter("tex", load("res://assets/ui/tex/nebula.png"))
 	backdrop.material = bm
+	backdrop_mat = bm
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	backdrop.resized.connect(func(): bm.set_shader_parameter("aspect", backdrop.size.x / maxf(1.0, backdrop.size.y)))
+	veil = ColorRect.new()
+	veil.color = Color(0.01, 0.015, 0.05)
+	veil.modulate.a = 0.0
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_ui.add_child(veil)
 	root_ui.add_child(backdrop)
 	screen_holder = Control.new()
 	screen_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -79,14 +107,24 @@ func _ready() -> void:
 	topbar.custom_minimum_size = Vector2(0, 190)
 	topbar.mouse_filter = Control.MOUSE_FILTER_PASS
 	root_ui.add_child(topbar)
+	dock = Dock.new()
+	dock.picked.connect(func(id):
+		if id == current_name:
+			return
+		_on_screen(id, {}))
+	root_ui.add_child(dock)
+	overlay = Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_ui.add_child(overlay)
 	toast_box = UI.vbox(8)
-	UI.place(toast_box, Vector2(0.5, 1), Vector2(-320, -330), Vector2(640, 200))
+	UI.place(toast_box, Vector2(0.5, 1), Vector2(-320, -200 - Dock.H - 24), Vector2(640, 200))
 	toast_box.alignment = BoxContainer.ALIGNMENT_END
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_ui.add_child(toast_box)
 	Events.screen_requested.connect(_on_screen)
 	Events.toast.connect(_toast)
-	Events.currencies_changed.connect(_build_topbar)
+	Events.currencies_changed.connect(_update_currencies)
 	Events.profile_changed.connect(_on_profile)
 	Audio.music("music_menu")
 	GameManager.refresh_time_systems()
@@ -197,7 +235,7 @@ func _refresh_car() -> void:
 
 func _on_profile() -> void:
 	_refresh_car()
-	_build_topbar()
+	_build_topbar(false)
 
 
 ## Posição de câmera por tela. Na tela inicial a câmera fica atrás do carro, levemente de lado
@@ -205,9 +243,9 @@ func _on_profile() -> void:
 func set_camera_mode(mode: String) -> void:
 	match mode:
 		"home":
-			cam_target_dist = 8.0
-			cam_focus = Vector3(0, -1.7, 0)
-			yaw = 0.3
+			cam_target_dist = 6.5
+			cam_focus = Vector3(0, -0.45, 0)
+			yaw = 0.42
 			yaw_vel = 0.0
 		"garage":
 			cam_target_dist = 8.4
@@ -226,6 +264,10 @@ func _process(delta: float) -> void:
 		else:
 			yaw_vel = lerpf(yaw_vel, 0.0, delta * 3.0)
 			yaw += yaw_vel * delta
+	elif current_name == "home":
+		_spin_t += delta
+		yaw_vel = lerpf(yaw_vel, 0.0, delta * 3.0)
+		yaw += yaw_vel * delta + cos(_spin_t * 0.35) * 0.035 * delta
 	cam_dist = lerpf(cam_dist, cam_target_dist, minf(1.0, delta * 5.0))
 	# órbita no referencial do carro (+Z = atrás do carro)
 	var hk := 0.24 if current_name == "garage" else 0.4
@@ -283,48 +325,214 @@ func _on_screen(name: String, a: Dictionary) -> void:
 		name = "home"
 	var going_back := bool(a.get("no_history", false))
 	var old := current
-	if old:
-		_dismiss(old, going_back)
+	var old_name := current_name
 	if name == "home":
 		_history.clear()
-	elif current_name != "" and current_name != name and not going_back:
-		_history.append(current_name)
-	var first := current_name == ""
+	elif old_name != "" and old_name != name and not going_back:
+		_history.append(old_name)
+	var first := old_name == ""
+	# lado de onde a tela nova vem: segue a ordem das abas; fora delas, avança/volta
+	var from_i := Dock.index_of(DOCK_OF.get(old_name, "home"))
+	var to_i := Dock.index_of(DOCK_OF.get(name, "home"))
+	var dir := signi(to_i - from_i)
+	if dir == 0:
+		dir = -1 if going_back or name == "home" else 1
 	current_name = name
 	screen_focus_y = -1.0
 	var s: Screen = SCREENS[name].new()
 	s.main = self
 	s.args = a
-	s.title = TITLES.get(name, "")
+	s.title = THEME[name][0]
 	s.animate_entry = not first
+	UI.animate_bars = not first
 	screen_holder.add_child(s)
+	UI.animate_bars = false
 	current = s
 	auto_spin = name == "garage"
 	_spin_t = 0.0
 	set_camera_mode(name)
 	car.visible = name in ["home", "garage", "prerace"]
-	holo.visible = false
+	holo.visible = name == "home"
 	_place_ship(name == "garage")
-	backdrop.visible = not car.visible and name != "prerace"
 	topbar.visible = name != "prerace"
-	_build_topbar()
-	# entrada: desliza do lado de onde veio + fade
-	var dx := -70.0 if going_back else 70.0
-	s.modulate.a = 0.0
-	s.position.x = dx
-	var tw := s.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(s, "modulate:a", 1.0, 0.22)
-	tw.tween_property(s, "position:x", 0.0, 0.32)
+	dock.visible = name != "prerace"
+	dock.select(DOCK_OF.get(name, "home"), THEME[name][3], not first)
+	_refresh_badges()
+	_build_topbar(not first)
+	if not first:
+		Audio.play("swipe", -9.0, 1.0 + 0.05 * dir, 0.03)
+	_transition(old, old_name, s, name, dir, first)
 
 
-## Saída da tela anterior: desliza para o lado oposto e some (sem receber toques).
-func _dismiss(old: Screen, going_back: bool) -> void:
-	old.propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
-	old.set_process_input(false)
-	var tw := old.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_property(old, "modulate:a", 0.0, 0.16)
-	tw.tween_property(old, "position:x", 60.0 if going_back else -60.0, 0.16)
-	tw.chain().tween_callback(old.queue_free)
+## Troca de tela: a antiga sai inteira para um lado enquanto a nova entra pelo outro (mesma curva,
+## como páginas lado a lado); o fundo desliza em paralaxe e muda de cor.
+const TR := 0.36
+
+func _transition(old: Screen, old_name: String, s: Screen, name: String, dir: int, first: bool) -> void:
+	var th: Array = THEME[name]
+	var had_bd := old_name != "" and not old_name in ["home", "garage", "prerace"]
+	var has_bd := not name in ["home", "garage", "prerace"]
+	var w := maxf(root_ui.size.x, 720.0)
+	if first:
+		backdrop.visible = has_bd
+		_slide = Dock.index_of(DOCK_OF.get(name, "home"))
+		backdrop_mat.set_shader_parameter("slide", _slide)
+		_set_accents(th[3], th[4])
+		s.modulate.a = 0.0
+		s.create_tween().tween_property(s, "modulate:a", 1.0, 0.25)
+		return
+	if old:
+		old.propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
+		old.set_process_input(false)
+	s.position.x = dir * w
+	if (name == "garage") != (old_name == "garage"):
+		veil.modulate.a = 1.0
+		veil.create_tween().set_trans(Tween.TRANS_SINE).tween_property(veil, "modulate:a", 0.0, 0.5)
+	# montar a tela pode custar um quadro longo: o movimento só começa depois dele (sem salto)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(s) or s != current:
+		if is_instance_valid(old):
+			old.queue_free()
+		return
+	if is_instance_valid(old):
+		var x0 := old.position.x
+		var to := old.create_tween().set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+		to.tween_property(old, "position:x", -dir * w, TR * (1.0 - 0.35 * minf(absf(x0) / w, 1.0)))
+		to.tween_callback(old.queue_free)
+	s.create_tween().set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT).tween_property(s, "position:x", 0.0, TR)
+	# fundo: fica parado entre duas telas de lista; entra/sai junto quando a outra mostra o 3D
+	if _bd_tw:
+		_bd_tw.kill()
+	_bd_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	if has_bd:
+		var same := had_bd and backdrop.visible
+		if not same:
+			_set_accents(th[3], th[4])
+			backdrop.position.x = dir * w
+		backdrop.visible = true
+		_bd_tw.tween_property(backdrop, "position:x", 0.0, TR)
+		if same:
+			var c0: Color = _acc[0]
+			var c1: Color = _acc[1]
+			_bd_tw.tween_method(func(k: float): _set_accents(c0.lerp(th[3], k), c1.lerp(th[4], k)), 0.0, 1.0, 0.5).set_trans(Tween.TRANS_SINE)
+	elif backdrop.visible:
+		_bd_tw.tween_property(backdrop, "position:x", -dir * w, TR)
+		_bd_tw.chain().tween_callback(func(): backdrop.visible = false)
+	var target := _slide + dir
+	_bd_tw.tween_method(func(k: float):
+		_slide = k
+		backdrop_mat.set_shader_parameter("slide", k), _slide, target, 0.7)
+
+
+var _bd_tw: Tween
+var _acc := [Color("ffc02e"), Color("7a4dff")]
+
+func _set_accents(a: Color, b: Color) -> void:
+	_acc = [a, b]
+	backdrop_mat.set_shader_parameter("accent", a)
+	backdrop_mat.set_shader_parameter("accent2", b)
+
+
+func _refresh_badges() -> void:
+	var pr := Save.profile
+	dock.set_badge("shop", ShopSystem.free_count(pr, GameManager.now()))
+	var home_n := MissionSystem.claimable_count(pr) + PassSystem.claimable_count(pr)
+	dock.set_badge("home", home_n if current_name != "home" else 0)
+
+
+# ───────────────────────── deslizar o dedo entre abas ─────────────────────────
+# Um arrasto horizontal leva a tela junto com o dedo; ao soltar passado o limite (ou com
+# velocidade) troca para a aba vizinha, senão volta com mola.
+const SWIPE_START := 26.0
+const SWIPE_GO := 110.0
+var _sw_id := -1
+var _sw_p0 := Vector2.ZERO
+var _sw_on := false
+var _sw_v := 0.0
+
+
+func _swipe_allowed(pos: Vector2) -> bool:
+	if current == null or current_name == "prerace" or current.has_meta("modal"):
+		return false
+	if pos.y < 190.0 or pos.y > root_ui.size.y - Dock.H:
+		return false
+	if current_name == "settings":
+		return false      # controles deslizantes de volume
+	if current_name == "garage":
+		return pos.x < 44.0 or pos.x > root_ui.size.x - 44.0   # o hangar usa arrastar (girar nave, peças)
+	return true
+
+
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventScreenTouch:
+		if ev.pressed:
+			if _sw_id == -1 and _swipe_allowed(ev.position):
+				_sw_id = ev.index
+				_sw_p0 = ev.position
+				_sw_on = false
+				_sw_v = 0.0
+		elif ev.index == _sw_id:
+			_sw_id = -1
+			if _sw_on:
+				_sw_on = false
+				get_viewport().set_input_as_handled()
+				_swipe_end(ev.position.x - _sw_p0.x)
+	elif ev is InputEventScreenDrag and ev.index == _sw_id:
+		var d: Vector2 = ev.position - _sw_p0
+		_sw_v = lerpf(_sw_v, ev.velocity.x, 0.5)
+		if not _sw_on:
+			if absf(d.y) > SWIPE_START:
+				_sw_id = -1       # é rolagem vertical
+			elif absf(d.x) > SWIPE_START and absf(d.x) > absf(d.y) * 1.8:
+				_sw_on = true
+				_release_presses()
+		if _sw_on and current:
+			var x := d.x - signf(d.x) * SWIPE_START
+			if _swipe_target(-signi(int(d.x))) == "":
+				x *= 0.25          # fim das abas: resistência
+			current.position.x = x
+			get_viewport().set_input_as_handled()
+	elif ev is InputEventMouse and _sw_on and ev.device != -77:
+		get_viewport().set_input_as_handled()
+
+
+## Solta qualquer botão que já estava sob o dedo quando o gesto virou "deslizar".
+func _release_presses() -> void:
+	var far := Vector2(-5000, -5000)
+	var mv := InputEventMouseMotion.new()
+	mv.device = -77
+	mv.position = far
+	mv.global_position = far
+	mv.button_mask = MOUSE_BUTTON_MASK_LEFT
+	get_viewport().push_input(mv, true)
+	var up := InputEventMouseButton.new()
+	up.device = -77
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = far
+	up.global_position = far
+	get_viewport().push_input(up, true)
+
+
+func _swipe_target(dir: int) -> String:
+	var i := Dock.index_of(DOCK_OF.get(current_name, "home"))
+	if not DOCK_OF.has(current_name) and current_name != "home":
+		return "home" if dir < 0 else ""     # subtela: deslizar para a direita volta
+	i += dir
+	return Dock.TABS[i][0] if i >= 0 and i < Dock.TABS.size() else ""
+
+
+func _swipe_end(dx: float) -> void:
+	var dir := -signi(int(dx))
+	var to := _swipe_target(dir)
+	if to != "" and (absf(dx) > SWIPE_GO or (absf(_sw_v) > 650.0 and signf(_sw_v) == signf(dx))):
+		if to == "home" and not DOCK_OF.has(current_name):
+			back()
+		else:
+			_on_screen(to, {})
+	elif current:
+		current.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(current, "position:x", 0.0, 0.3)
 
 
 func back() -> void:
@@ -347,63 +555,14 @@ func _notification(what: int) -> void:
 			get_tree().quit()
 
 
-func _build_topbar() -> void:
+func _build_topbar(animate := true) -> void:
 	for c in topbar.get_children():
 		c.queue_free()
+	_amounts.clear()
 	var pr := Save.profile
-	if current_name != "home":
-		# vidro escuro com gradiente, filete âmbar e sombra projetada sobre o conteúdo
-		var grad := Gradient.new()
-		grad.set_color(0, Color(0.03, 0.05, 0.12, 0.98))
-		grad.set_color(1, Color(0.07, 0.1, 0.22, 0.94))
-		var gt := GradientTexture2D.new()
-		gt.gradient = grad
-		gt.fill_from = Vector2(0.5, 0.0)
-		gt.fill_to = Vector2(0.5, 1.0)
-		gt.width = 4
-		gt.height = 64
-		var bg := TextureRect.new()
-		bg.texture = gt
-		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		bg.stretch_mode = TextureRect.STRETCH_SCALE
-		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		topbar.add_child(bg)
-		var sg := Gradient.new()
-		sg.set_color(0, Color(0, 0, 0.03, 0.55))
-		sg.set_color(1, Color(0, 0, 0.03, 0.0))
-		var st := GradientTexture2D.new()
-		st.gradient = sg
-		st.fill_from = Vector2(0.5, 0.0)
-		st.fill_to = Vector2(0.5, 1.0)
-		st.width = 4
-		st.height = 32
-		var shadow := TextureRect.new()
-		shadow.texture = st
-		shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		shadow.stretch_mode = TextureRect.STRETCH_SCALE
-		shadow.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		shadow.offset_top = 0
-		shadow.offset_bottom = 26
-		shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		topbar.add_child(shadow)
-		var lg := Gradient.new()
-		lg.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-		lg.colors = PackedColorArray([UI.YELLOW, UI.ORANGE, Color(UI.ORANGE, 0.0)])
-		var lt := GradientTexture2D.new()
-		lt.gradient = lg
-		lt.width = 128
-		lt.height = 2
-		var line := TextureRect.new()
-		line.texture = lt
-		line.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		line.stretch_mode = TextureRect.STRETCH_SCALE
-		line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		line.offset_top = -4
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		topbar.add_child(line)
-		line.scale.x = 0.0
-		line.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(line, "scale:x", 1.0, 0.5)
+	if current_name != "home" and THEME[current_name][0] != "":
+		var th: Array = THEME[current_name]
+		topbar.add_child(HeaderBar.new().setup(th[0], th[1], th[2], th[3], animate))
 	var row := UI.hbox(10)
 	row.position = Vector2(18, 22)
 	row.size = Vector2(684, 64)
@@ -414,10 +573,11 @@ func _build_topbar() -> void:
 		b.custom_minimum_size = Vector2(72, 64)
 		b.add_theme_font_override("font", UI.font("Black"))
 		b.add_theme_font_size_override("font_size", 48)
-		var bn := SkinBox.make(UI.PANEL2, 18, UI.LINE, 2, 6.0, 5.0, 0.1, 0)
+		var bc: Color = Color("2a4088").lerp((THEME[current_name][3] as Color).darkened(0.35), 0.45)
+		var bn := SkinBox.make(bc, 20, Color(0, 0, 0, 0), 0, 6.0, 6.0, 0.14, 0)
 		b.add_theme_stylebox_override("normal", bn)
-		b.add_theme_stylebox_override("hover", bn.tinted(UI.GRAPHITE))
-		b.add_theme_stylebox_override("pressed", bn.tinted(UI.GRAPHITE, true))
+		b.add_theme_stylebox_override("hover", bn.tinted(bc.lightened(0.06)))
+		b.add_theme_stylebox_override("pressed", bn.tinted(bc.darkened(0.05), true))
 		b.pressed.connect(back)
 		UI.press_fx(b)
 		UI.button_icon(b, "back", Color.WHITE, 34.0)
@@ -492,7 +652,8 @@ func _build_topbar() -> void:
 		amt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		e.add_child(amt)
 		ph.add_child(e)
-		_animate_currency(k, int(pr.currencies.get(k, 0)), e, amt)
+		_amounts[k] = {"chip": e, "lbl": amt}
+		_shown_currency[k] = int(pr.currencies.get(k, 0))
 	row.add_child(pill)
 	if current_name == "home":
 		var gear := Button.new()
@@ -506,26 +667,14 @@ func _build_topbar() -> void:
 		gear.add_child(gi)
 		gear.pressed.connect(func(): _on_screen("settings", {}))
 		row.add_child(gear)
-	if current_name != "home" and current:
-		var acc := ColorRect.new()
-		acc.color = UI.YELLOW
-		acc.position = Vector2(26, 120)
-		acc.size = Vector2(8, 40)
-		acc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		topbar.add_child(acc)
-		var t := UI.label(current.title, 46, Color.WHITE, "Black")
-		t.position = Vector2(46, 106)
-		t.add_theme_constant_override("outline_size", 6)
-		t.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.1, 0.9))
-		t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
-		t.add_theme_constant_override("shadow_offset_y", 4)
-		t.add_theme_constant_override("shadow_offset_x", 0)
-		topbar.add_child(t)
-		t.modulate.a = 0.0
-		t.position.x = 80
-		var tw := t.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(t, "position:x", 46.0, 0.4)
-		tw.tween_property(t, "modulate:a", 1.0, 0.25)
+
+
+## Só os valores: o cabeçalho não é refeito quando uma moeda muda.
+func _update_currencies() -> void:
+	for k in _amounts:
+		if is_instance_valid(_amounts[k].lbl):
+			_animate_currency(k, int(Save.profile.currencies.get(k, 0)), _amounts[k].chip, _amounts[k].lbl)
+	_refresh_badges()
 
 
 var _shown_currency: Dictionary = {}
@@ -538,6 +687,8 @@ func _animate_currency(k: String, val: int, chip: Control, lbl: Label) -> void:
 	if prev == val or lbl == null:
 		return
 	lbl.text = UI.fmt_int(prev)
+	if val > prev:
+		Audio.play("coins", -7.0)
 	var tw := lbl.create_tween()
 	tw.tween_method(func(x: float): lbl.text = UI.fmt_int(int(round(x))), float(prev), float(val), 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	get_tree().process_frame.connect(func():
