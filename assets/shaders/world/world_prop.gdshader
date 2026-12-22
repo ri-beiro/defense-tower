@@ -2,7 +2,7 @@ shader_type spatial;
 // Construções, plantas, rochas e cristais dos mundos. Cor do vértice; UV2.x = brilho próprio;
 // UV2.y = tipo: 1 janelas acesas (UV em metros), 2 cristal, 3 folhagem que balança, 4 rocha.
 // Luz suave que envolve, base escurecida (contato com o chão) e contorno de luz do céu.
-render_mode diffuse_burley, specular_schlick_ggx, cull_back;
+render_mode specular_schlick_ggx, cull_back;
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 light_col : source_color = vec3(1.0, 0.82, 0.5);

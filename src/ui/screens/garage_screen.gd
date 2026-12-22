@@ -1,19 +1,25 @@
 extends Screen
-## Hangar: nave 3D numa plataforma holográfica com etiquetas das 5 peças equipadas (a cor de cada
-## etiqueta é a cor que a peça tem na nave), inventário em grade, fusão (toque em duas peças iguais ou arraste uma sobre
-## a outra), equipar (toque na peça e depois na etiqueta, ou arraste até ela), venda,
-## e sorteio de peças com nível de sorteio que melhora as chances.
+## Hangar: a nave 3D no meio do salão (gira com o dedo; tocar numa peça leva a câmera até ela),
+## fileira com as 5 peças instaladas (ícone e cor do nível, iguais aos da nave), inventário em
+## grade, fusão (toque em duas peças iguais ou arraste uma sobre a outra), equipar (toque na peça
+## e depois na instalada, ou arraste até ela), venda e sorteio de peças com nível de sorteio.
 
-## Onde cada etiqueta fica na tela e o ponto da peça na nave (espaço local).
-const CALLOUTS := {
-	"thruster": {"rect": Rect2(20, 200, 300, 92), "anchor": Vector3(0.0, 0.95, 1.65)},
-	"wings": {"rect": Rect2(400, 200, 300, 92), "anchor": Vector3(1.15, 0.85, 0.35)},
-	"hull": {"rect": Rect2(12, 498, 224, 92), "anchor": Vector3(-0.35, 1.0, -0.6)},
-	"shield": {"rect": Rect2(248, 498, 224, 92), "anchor": Vector3(0.0, 1.25, -1.2)},
-	"reactor": {"rect": Rect2(484, 498, 224, 92), "anchor": Vector3(0.0, 1.3, 0.55)},
+## Ponto de cada peça na nave (espaço local): onde o toque pega e onde os efeitos acontecem.
+const ANCHORS := {
+	"thruster": Vector3(0.0, 0.95, 1.65),
+	"hull": Vector3(-0.2, 1.0, -0.9),
+	"wings": Vector3(1.15, 0.85, 0.35),
+	"shield": Vector3(0.0, 1.35, -0.1),
+	"reactor": Vector3(0.0, 1.35, 0.75),
 }
+const DESC := {"thruster": "Velocidade máxima e aceleração.", "hull": "Resistência a batidas e estabilidade.",
+	"wings": "Curvas e agilidade nas trocas de faixa.", "shield": "Defesa contra ataques e estabilidade.",
+	"reactor": "Largada turbo mais forte e agilidade."}
+const TILE := Vector2(132, 146)
+const TILES_Y := 446.0        ## topo da fileira de peças instaladas em 720×1280
 
 var selected := -1
+var inspecting := ""      ## peça instalada em exame (câmera nela e ficha embaixo)
 var extra := 0.0          ## altura extra da janela 3D em telas mais altas que 720×1280
 var bottom: Control
 var _callout_nodes := {}
@@ -28,34 +34,35 @@ static func tier_color(level: int) -> Color:
 	return ShipStats.level_color(level)
 
 
-## Retângulo da etiqueta já ajustado à altura da tela (a fileira de baixo desce em telas altas).
-func callout_rect(cat: String) -> Rect2:
-	var r: Rect2 = CALLOUTS[cat].rect
-	if r.position.y > 400.0:
-		r.position.y += extra
-	return r
+## Lugar da peça instalada na fileira (desce em telas altas).
+func tile_rect(cat: String) -> Rect2:
+	var i := ShipStats.CATS.find(cat)
+	return Rect2(Vector2(14.0 + i * 140.0, TILES_Y + extra), TILE)
 
 
 func build() -> void:
 	var vis_h := get_viewport().get_visible_rect().size.y if get_viewport() else 1280.0
 	extra = clampf((vis_h - 1280.0) * 0.75, 0.0, 420.0)
-	# a nave fica centrada na janela entre as duas fileiras de etiquetas
-	main.screen_focus_y = (292.0 + 498.0 + extra) * 0.5 + 6.0
+	# a nave fica centrada na janela entre o cabeçalho e a fileira de peças
+	main.screen_focus_y = (212.0 + TILES_Y + extra) * 0.5 + 14.0
 	var drag := Control.new()
 	UI.place(drag, Vector2(0, 0), Vector2(0, 190), Vector2(720, 410 + extra))
-	drag.gui_input.connect(func(ev): main.showroom_input(ev))
+	drag.gui_input.connect(_on_view_input)
 	add_child(drag)
+	_view_hud()
 	var shade := Panel.new()
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.offset_top = 596 + extra
-	var sst := UI.box(Color(0.03, 0.05, 0.11, 0.94), 0, Color(0.2, 0.85, 1.0, 0.5), 0, 0)
-	sst.border_width_top = 2
+	var sst := UI.box(Color(0.035, 0.05, 0.12, 0.97), 0, Color(0.25, 0.85, 1.0, 0.55), 0, 0)
+	sst.border_width_top = 3
+	sst.shadow_color = Color(0.0, 0.02, 0.08, 0.55)
+	sst.shadow_size = 26
 	shade.add_theme_stylebox_override("panel", sst)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
 	_callout_nodes.clear()
 	for c in ShipStats.CATS:
-		var co := _callout(c)
+		var co := _tile(c)
 		add_child(co)
 		_callout_nodes[c] = co
 	var sc := ScrollContainer.new()
@@ -71,7 +78,6 @@ func build() -> void:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(v)
 	content = v
-	_info_row(v)
 	_inv_header(v)
 	_grid(v)
 	_history(v)
@@ -82,7 +88,11 @@ func build() -> void:
 	bottom.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(bottom)
 	if selected >= 0 and not PartInventory.find(p(), selected).is_empty():
+		inspecting = ""
 		_part_actions()
+	elif inspecting != "":
+		selected = -1
+		_equipped_panel(inspecting)
 	else:
 		selected = -1
 		_draw_bar()
@@ -95,74 +105,161 @@ func _levels() -> Dictionary:
 	return Profile.equipped_levels(p())
 
 
-# ───────────────────────── etiquetas das peças equipadas ─────────────────────────
+# ───────────────────────── vista 3D ─────────────────────────
 
-func _callout(cat: String) -> Control:
+var _tap0 := Vector2(-1, -1)
+var _tap_moved := false
+
+
+## Arrastar gira a nave, pinça aproxima; toque curto: peça da nave ou alguém da equipe.
+func _on_view_input(ev: InputEvent) -> void:
+	if ev is InputEventScreenTouch:
+		if ev.pressed:
+			_tap0 = ev.position
+			_tap_moved = ev.index > 0
+			main.touch_began(ev)
+			return
+		main.showroom_input(ev)
+		if not _tap_moved and _tap0.x >= 0.0:
+			_on_view_tap(ev.position + Vector2(0, 190))
+		_tap0 = Vector2(-1, -1)
+		return
+	if ev is InputEventScreenDrag:
+		if not _tap_moved and ev.position.distance_to(_tap0) < 14.0:
+			return
+		_tap_moved = true
+	main.showroom_input(ev)
+
+
+func _on_view_tap(pos: Vector2) -> void:
+	var best := ""
+	var bd := 86.0
+	for c: String in ANCHORS:
+		var d := anchor_screen_pos(c).distance_to(pos)
+		if d < bd:
+			bd = d
+			best = c
+	if best != "":
+		_inspect(best)
+		return
+	var vp := get_viewport().get_visible_rect().size
+	if main.hangar and main.hangar.root.tap(main.cam, pos, size / vp):
+		Audio.play("click", -8.0, 1.3)
+	elif inspecting != "":
+		_inspect("")
+
+
+## Potência e atributos, soltos sobre a vista.
+func _view_hud() -> void:
+	var lv := _levels()
+	var avg := 0.0
+	for c in ShipStats.CATS:
+		avg += float(lv[c])
+	avg /= ShipStats.CATS.size()
+	var pill := PanelContainer.new()
+	var st := UI.box(Color(0.04, 0.06, 0.15, 0.78), 26, Color(1, 1, 1, 0.12), 2, 6)
+	st.content_margin_left = 18
+	st.content_margin_right = 20
+	pill.add_theme_stylebox_override("panel", st)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.place(pill, Vector2.ZERO, Vector2(16, 206), Vector2(0, 54))
+	var h := UI.hbox(8)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(h)
+	var bolt := TextureRect.new()
+	bolt.texture = MenuIcon.image("high_voltage") if ResourceLoader.exists("res://assets/icons/fluent/high_voltage.png") else null
+	if bolt.texture:
+		bolt.custom_minimum_size = Vector2(30, 30)
+		bolt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bolt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		h.add_child(bolt)
+	h.add_child(UI.label("Potência", 20, UI.METAL, "Bold"))
+	h.add_child(UI.label(str(ShipStats.power(lv)), 30, UI.YELLOW, "Black"))
+	h.add_child(UI.label("·  nível médio %s" % ("%.1f" % avg).replace(".", ","), 19, UI.METAL, "Bold"))
+	add_child(pill)
+	var ab := UI.button("Atributos", "secondary", 20, 54)
+	UI.place(ab, Vector2(1, 0), Vector2(-160, 206), Vector2(144, 54))
+	ab.pressed.connect(_stats_modal)
+	add_child(ab)
+
+
+func anchor_screen_pos(cat: String) -> Vector2:
+	var w: Vector3 = main.car.global_transform * (ANCHORS[cat] as Vector3)
+	if main.cam.is_position_behind(w):
+		return Vector2(-999, -999)
+	var vp := get_viewport().get_visible_rect().size
+	return main.cam.unproject_position(w) * (size / vp) if vp.x > 0 else Vector2.ZERO
+
+
+# ───────────────────────── peças instaladas ─────────────────────────
+
+## Etiqueta de nível: pastilha na cor do nível com o número.
+func _level_pill(lv: int, col: Color, fs := 22) -> Control:
+	var pc := PanelContainer.new()
+	var st := UI.box(col.darkened(0.12), 13, Color(1, 1, 1, 0.55), 2, 0)
+	st.content_margin_left = 9
+	st.content_margin_right = 9
+	pc.add_theme_stylebox_override("panel", st)
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := UI.label(str(lv), fs, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+	l.custom_minimum_size.x = 16
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color(col.darkened(0.75), 0.9))
+	pc.add_child(l)
+	return pc
+
+
+func _tile(cat: String) -> Control:
 	var pr := p()
-	var eq := PartInventory.find(pr, int(pr.equipped[cat]))
-	var lv := int(eq.level)
+	var lv := int(PartInventory.find(pr, int(pr.equipped[cat])).level)
 	var col := tier_color(lv)
-	var r: Rect2 = callout_rect(cat)
+	var r := tile_rect(cat)
 	var sel := PartInventory.find(pr, selected)
 	var target: bool = not sel.is_empty() and sel.cat == cat
+	var focus := inspecting == cat
 	var b := CalloutButton.new()
 	b.screen = self
 	b.cat = cat
 	b.focus_mode = Control.FOCUS_NONE
 	UI.place(b, Vector2.ZERO, r.position, r.size)
-	var st := UI.box(Color(0.04, 0.07, 0.15, 0.86), 18, UI.YELLOW if target else col, 3 if target else 2, 10)
-	st.shadow_color = Color(col.r, col.g, col.b, 0.35)
-	st.shadow_size = 8
+	var bg := col.darkened(0.55).lerp(Color("18245a"), 0.5)
+	bg.a = 0.95
+	var edge := UI.YELLOW if target else (Color.WHITE if focus else col.lightened(0.1))
+	var st := SkinBox.make(bg, 22, edge, 4 if (target or focus) else 2, 6.0, 5.0, 0.12, 5)
 	b.add_theme_stylebox_override("normal", st)
 	b.add_theme_stylebox_override("hover", st)
-	var ps := st.duplicate()
-	ps.bg_color = Color(0.1, 0.14, 0.26, 0.95)
-	b.add_theme_stylebox_override("pressed", ps)
-	var h := UI.hbox(12)
-	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	h.offset_left = 12
-	h.offset_right = -8
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(h)
-	var ib := PanelContainer.new()
-	ib.add_theme_stylebox_override("panel", UI.box(col.darkened(0.7), 14, col, 2, 4))
-	ib.custom_minimum_size = Vector2(62, 62)
-	ib.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ib.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic := MenuIcon.new().setup(cat, col.lightened(0.35))
-	ic.custom_minimum_size = Vector2(50, 50)
-	ib.add_child(ic)
-	h.add_child(ib)
-	var tv := UI.vbox(0)
-	tv.alignment = BoxContainer.ALIGNMENT_CENTER
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(tv)
-	var nl := RichTextLabel.new()
-	nl.bbcode_enabled = true
-	nl.fit_content = true
-	nl.scroll_active = false
-	nl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	b.add_theme_stylebox_override("pressed", st.tinted(bg.lightened(0.12), true))
+	UI.press_fx(b)
+	var halo := TextureRect.new()
+	halo.texture = load("res://assets/textures/glow.png")
+	halo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	halo.modulate = Color(col.lightened(0.25), 0.55)
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.place(halo, Vector2.ZERO, Vector2(4, -18), Vector2(124, 124))
+	b.add_child(halo)
+	var ic := MenuIcon.new().part(cat, lv)
+	UI.place(ic, Vector2.ZERO, Vector2(18, -14), Vector2(96, 96))
+	ic.pivot_offset = Vector2(48, 48)
+	b.add_child(ic)
+	var pill := _level_pill(lv, col)
+	UI.place(pill, Vector2.ZERO, Vector2(8, 8), Vector2(0, 30))
+	b.add_child(pill)
+	var nl := UI.label(ShipStats.CAT_NAMES[cat], 20, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
 	nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	nl.add_theme_font_override("normal_font", UI.font("Bold"))
-	nl.add_theme_font_size_override("normal_font_size", 24 if r.size.x > 250 else 22)
-	nl.text = "%s [color=#%s]%d[/color]" % [ShipStats.CAT_NAMES[cat], col.lightened(0.25).to_html(false), lv]
-	tv.add_child(nl)
-	var bonus := ShipStats.part_bonus(cat, lv)
-	var bl := UI.label("+%s%%" % _pct(bonus), 28, Color.WHITE, "Black")
+	UI.place(nl, Vector2.ZERO, Vector2(0, 80), Vector2(r.size.x, 28))
+	b.add_child(nl)
+	var bl := UI.label("+%s%%" % _pct(ShipStats.part_bonus(cat, lv)), 21, col.lightened(0.45), "Black", HORIZONTAL_ALIGNMENT_CENTER)
 	bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if r.size.x > 250:
-		bl.text += "  " + ShipStats.BONUS_NAMES[cat].to_lower()
-		bl.add_theme_font_size_override("font_size", 26)
-	tv.add_child(bl)
-	b.pressed.connect(func(): _on_callout(cat))
+	UI.place(bl, Vector2.ZERO, Vector2(0, 105), Vector2(r.size.x, 28))
+	b.add_child(bl)
+	b.pressed.connect(func(): _on_tile(cat))
 	if _fresh_cats.has(cat):
 		_bounce(b, col)
-		_float_text(r.position + Vector2(r.size.x * 0.5, -6), String(_fresh_cats[cat]), col.lightened(0.35))
-	if target:
-		var tw := b.create_tween().set_loops()
-		tw.tween_property(b, "modulate", Color(1.25, 1.25, 1.0), 0.45)
-		tw.tween_property(b, "modulate", Color.WHITE, 0.45)
+		_float_text(Vector2(clampf(r.get_center().x, 180.0, 540.0), r.position.y - 20.0), String(_fresh_cats[cat]), col.lightened(0.35))
+	elif target or focus:
+		var tw := ic.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		tw.tween_property(ic, "scale", Vector2(1.1, 1.1), 0.45)
+		tw.tween_property(ic, "scale", Vector2.ONE, 0.45)
 	return b
 
 
@@ -170,76 +267,91 @@ static func _pct(v: float) -> String:
 	return ("%.1f" % v).replace(".", ",") if v < 10.0 else str(int(round(v)))
 
 
-func anchor_screen_pos(cat: String) -> Vector2:
-	var car: Node3D = main.car
-	var w: Vector3 = car.global_transform * (CALLOUTS[cat].anchor as Vector3)
-	if main.cam.is_position_behind(w):
-		return Vector2(-1, -1)
-	var vp := get_viewport().get_visible_rect().size
-	return main.cam.unproject_position(w) * (size / vp) if vp.x > 0 else Vector2.ZERO
-
-
-func _on_callout(cat: String) -> void:
+func _on_tile(cat: String) -> void:
 	var pr := p()
 	var sel := PartInventory.find(pr, selected)
 	if not sel.is_empty() and sel.cat == cat:
 		drop_on_slot(selected, int(pr.equipped[cat]))
 		return
-	_equipped_info(cat)
+	_inspect("" if inspecting == cat else cat)
 
 
-func _equipped_info(cat: String) -> void:
+## Leva a câmera até a peça e abre a ficha dela embaixo ("" volta à visão geral).
+func _inspect(cat: String) -> void:
+	Audio.play("click", -6.0)
+	selected = -1
+	inspecting = cat
+	main.focus_part(cat)
+	refresh()
+
+
+func _equipped_panel(cat: String) -> void:
 	var pr := p()
-	var eq := PartInventory.find(pr, int(pr.equipped[cat]))
-	var lv := int(eq.level)
-	var layer := _modal()
-	var pnl: PanelContainer = layer.get_meta("panel")
-	var v := UI.vbox(12)
-	pnl.add_child(v)
-	var h := UI.hbox(16)
-	var ic := MenuIcon.new().setup(cat, tier_color(lv).lightened(0.3))
-	ic.custom_minimum_size = Vector2(76, 76)
-	h.add_child(ic)
-	var tv := UI.vbox(2)
-	tv.add_child(UI.label("%s nível %d" % [ShipStats.CAT_NAMES[cat], lv], 34, Color.WHITE, "Black"))
-	tv.add_child(UI.label("Equipada · visual %d/5" % (ShipStats.visual_tier(lv) + 1), 22, tier_color(lv), "Bold"))
-	h.add_child(tv)
-	v.add_child(h)
-	var desc := {"thruster": "Velocidade máxima e aceleração.", "hull": "Resistência a batidas e estabilidade.", "wings": "Curvas e agilidade nas trocas de faixa.",
-		"shield": "Escudo defletor: estabilidade e defesa contra ataques.", "reactor": "Energia: largada turbo mais forte e agilidade."}
-	v.add_child(UI.label(desc[cat], 22, UI.MUTED, "SemiBold"))
-	v.add_child(UI.label("%s +%s%% em relação ao nível 1." % [ShipStats.BONUS_NAMES[cat], _pct(ShipStats.part_bonus(cat, lv))], 22, UI.TEXT, "Bold"))
+	var lv := int(PartInventory.find(pr, int(pr.equipped[cat])).level)
+	var v := _sheet(cat, lv, "Instalada · %s" % DESC[cat], UI.METAL)
+	var row := UI.hbox(10)
+	row.add_child(_bonus_box("Agora", lv, cat, false))
+	var ar := UI.label("›", 40, UI.MUTED, "Black")
+	ar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if lv < ShipStats.MAX_LEVEL:
-		v.add_child(UI.label("Funda com outra peça nível %d de %s para chegar ao nível %d (+%s%%)." % [lv, ShipStats.CAT_NAMES[cat], lv + 1, _pct(ShipStats.part_bonus(cat, lv + 1))], 21, UI.CYAN, "SemiBold"))
-	for l in v.get_children():
-		if l is Label:
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var ok := UI.button("OK", "secondary", 26, 76)
-	ok.pressed.connect(layer.queue_free)
-	v.add_child(ok)
-	UI.pop(pnl)
+		row.add_child(ar)
+		row.add_child(_bonus_box("Nível %d" % (lv + 1), lv + 1, cat, true))
+	v.add_child(row)
+	var tip := "Nível máximo!" if lv >= ShipStats.MAX_LEVEL else "Junte outra peça %s nível %d para evoluir." % [ShipStats.CAT_NAMES[cat], lv]
+	v.add_child(UI.label(tip, 18, UI.MUTED, "SemiBold"))
 
 
-# ───────────────────────── informação e inventário ─────────────────────────
+func _bonus_box(title: String, lv: int, cat: String, next: bool) -> Control:
+	var col := tier_color(lv)
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", UI.box(Color(col.darkened(0.6), 0.85), 16, Color(col, 0.8 if next else 0.4), 2, 8))
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h := UI.hbox(10)
+	pc.add_child(h)
+	var ic := MenuIcon.new().part(cat, lv)
+	ic.custom_minimum_size = Vector2(46, 46)
+	h.add_child(ic)
+	var tv := UI.vbox(-4)
+	tv.add_child(UI.label(title, 17, UI.METAL, "Bold"))
+	tv.add_child(UI.label("+%s%% %s" % [_pct(ShipStats.part_bonus(cat, lv)), ShipStats.BONUS_NAMES[cat].to_lower()], 22, UI.GREEN if next else Color.WHITE, "Black"))
+	h.add_child(tv)
+	return pc
 
-func _info_row(v: VBoxContainer) -> void:
+
+## Ficha da barra inferior: moldura na cor do nível, ícone grande, título, frase e fechar.
+func _sheet(cat: String, lv: int, sub: String, sub_col: Color) -> VBoxContainer:
+	var col := tier_color(lv)
+	var pnl := UI.panel(Color(0.05, 0.07, 0.17, 0.98), 24, col, 3, 14)
+	pnl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pnl.offset_left = 14
+	pnl.offset_right = -14
+	pnl.offset_bottom = -10
+	bottom.add_child(pnl)
+	var v := UI.vbox(8)
+	pnl.add_child(v)
 	var h := UI.hbox(12)
-	var lv := _levels()
-	var avg := 0.0
-	for c in ShipStats.CATS:
-		avg += float(lv[c])
-	avg /= ShipStats.CATS.size()
-	h.add_child(UI.label("Potência", 22, UI.MUTED, "SemiBold"))
-	h.add_child(UI.label(str(ShipStats.power(lv)), 28, UI.YELLOW, "Black"))
-	h.add_child(UI.label("  Nível médio", 22, UI.MUTED, "SemiBold"))
-	h.add_child(UI.label(("%.1f" % avg).replace(".", ","), 28, Color.WHITE, "Black"))
-	h.add_child(UI.spacer())
-	var ab := UI.button("Atributos", "secondary", 22, 60)
-	ab.custom_minimum_size.x = 150
-	ab.pressed.connect(_stats_modal)
-	h.add_child(ab)
+	var ic := MenuIcon.new().part(cat, lv)
+	ic.custom_minimum_size = Vector2(66, 66)
+	h.add_child(ic)
+	var tv := UI.vbox(-2)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.add_child(UI.label("%s nível %d" % [ShipStats.CAT_NAMES[cat], lv], 28, Color.WHITE, "Black"))
+	tv.add_child(UI.label(sub, 19, sub_col, "Bold"))
+	h.add_child(tv)
+	var x := UI.button("✕", "ghost", 24, 52)
+	x.custom_minimum_size.x = 56
+	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	x.pressed.connect(func():
+		selected = -1
+		_inspect(""))
+	h.add_child(x)
 	v.add_child(h)
+	pnl.modulate.a = 0.0
+	pnl.create_tween().tween_property(pnl, "modulate:a", 1.0, 0.16)
+	return v
 
+
+# ───────────────────────── inventário ─────────────────────────
 
 func _inv_header(v: VBoxContainer) -> void:
 	var pr := p()
@@ -247,14 +359,6 @@ func _inv_header(v: VBoxContainer) -> void:
 	var full := Economy.inv_full(pr)
 	h.add_child(UI.label("Inventário %d/%d" % [Economy.inv_count(pr), Economy.inv_slots(pr)], 26, Color("ff7070") if full else Color.WHITE, "Black"))
 	h.add_child(UI.spacer())
-	var any_pair := false
-	for c in ShipStats.CATS:
-		if not PartInventory.find_pair(pr, c).is_empty():
-			any_pair = true
-	var mb := UI.button("Fundir tudo", "gold" if any_pair else "disabled", 21, 56)
-	mb.custom_minimum_size.x = 160
-	mb.pressed.connect(_merge_all)
-	h.add_child(mb)
 	if Economy.inv_slots(pr) < Economy.INV_MAX_SLOTS:
 		var eb := UI.button("", "secondary", 20, 56)
 		eb.custom_minimum_size.x = 150
@@ -311,7 +415,7 @@ func _grid(v: VBoxContainer) -> void:
 		else:
 			var e := Panel.new()
 			e.custom_minimum_size = Vector2(126, 126)
-			e.add_theme_stylebox_override("panel", UI.box(Color(0.06, 0.09, 0.17, 0.85), 16, UI.LINE, 1, 0))
+			e.add_theme_stylebox_override("panel", UI.box(Color(0.07, 0.10, 0.20, 0.75), 20, Color(0.4, 0.55, 0.9, 0.16), 2, 0))
 			e.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			grid.add_child(e)
 	v.add_child(grid)
@@ -344,23 +448,20 @@ func _slot(part: Dictionary) -> Control:
 	b.uid = uid
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(126, 126)
-	var bg := col.darkened(0.72)
-	bg.a = 0.95
-	var st := SkinBox.make(bg, 16, UI.YELLOW if (is_sel or mergeable) else col.darkened(0.15), 4 if is_sel else (3 if mergeable else 2), 6.0, 5.0, 0.1, 4)
+	var bg := col.darkened(0.55).lerp(Color("18245a"), 0.5)
+	bg.a = 0.97
+	var st := SkinBox.make(bg, 20, UI.YELLOW if (is_sel or mergeable) else col.darkened(0.15), 4 if is_sel else (3 if mergeable else 2), 6.0, 5.0, 0.1, 4)
 	b.add_theme_stylebox_override("normal", st)
 	b.add_theme_stylebox_override("hover", st)
 	b.add_theme_stylebox_override("pressed", st.tinted(bg.lightened(0.12), true))
 	UI.press_fx(b)
-	var ic := MenuIcon.new().setup(String(part.cat), col.lightened(0.3))
-	UI.place(ic, Vector2.ZERO, Vector2(28, 22), Vector2(70, 70))
+	var ic := MenuIcon.new().part(String(part.cat), lv)
+	UI.place(ic, Vector2.ZERO, Vector2(20, 10), Vector2(86, 86))
 	b.add_child(ic)
-	var nl := UI.label(str(lv), 30, col.lightened(0.35), "Black")
-	UI.place(nl, Vector2.ZERO, Vector2(10, 2), Vector2(50, 36))
-	nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	nl.add_theme_constant_override("outline_size", 6)
-	nl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-	b.add_child(nl)
-	var cl := UI.label(ShipStats.CAT_NAMES[part.cat], 17, UI.METAL, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER)
+	var pill := _level_pill(lv, col, 20)
+	UI.place(pill, Vector2.ZERO, Vector2(7, 7), Vector2(0, 28))
+	b.add_child(pill)
+	var cl := UI.label(ShipStats.CAT_NAMES[part.cat], 17, Color("dbe4f7"), "Bold", HORIZONTAL_ALIGNMENT_CENTER)
 	UI.place(cl, Vector2.ZERO, Vector2(0, 94), Vector2(126, 26))
 	cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(cl)
@@ -414,10 +515,12 @@ func _on_slot(uid: int) -> void:
 		return
 	else:
 		selected = uid
+	inspecting = ""
+	main.focus_part(String(PartInventory.find(p(), selected).cat) if selected >= 0 else "")
 	refresh()
 
 
-## Arrastar/tocar uma peça sobre outra (ou sobre a etiqueta da equipada).
+## Arrastar/tocar uma peça sobre outra (ou sobre a instalada).
 func drop_on_slot(from_uid: int, to_uid: int) -> void:
 	var pr := p()
 	var a := PartInventory.find(pr, from_uid)
@@ -441,8 +544,8 @@ func _equip(uid: int) -> void:
 	var old := PartInventory.find(pr, int(pr.equipped[part.cat]))
 	PartInventory.equip(pr, uid)
 	selected = -1
-	main.car.flash(UI.CYAN, 1.5)
 	Audio.play("reward", -6.0)
+	_install_fx(String(part.cat), int(part.level))
 	var d := ShipStats.part_bonus(part.cat, int(part.level)) - ShipStats.part_bonus(part.cat, int(old.level))
 	_fresh_cats[part.cat] = "%s%s%% %s" % ["+" if d >= 0.0 else "−", _pct(absf(d)), ShipStats.BONUS_NAMES[part.cat].to_lower()]
 	_fresh_uids[int(old.uid)] = true
@@ -541,36 +644,13 @@ func _part_actions() -> void:
 	var cat: String = part.cat
 	var lv := int(part.level)
 	var eq := PartInventory.find(pr, int(pr.equipped[cat]))
-	var pnl := UI.panel(Color(0.05, 0.08, 0.16, 0.97), 20, tier_color(lv), 2, 14)
-	pnl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pnl.offset_left = 16
-	pnl.offset_right = -16
-	pnl.offset_bottom = -14
-	bottom.add_child(pnl)
-	var v := UI.vbox(10)
-	pnl.add_child(v)
-	var h := UI.hbox(12)
-	var ic := MenuIcon.new().setup(cat, tier_color(lv).lightened(0.3))
-	ic.custom_minimum_size = Vector2(56, 56)
-	h.add_child(ic)
-	var tv := UI.vbox(0)
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tv.add_child(UI.label("%s nível %d" % [ShipStats.CAT_NAMES[cat], lv], 28, Color.WHITE, "Black"))
 	var diff := ShipStats.part_bonus(cat, lv) - ShipStats.part_bonus(cat, int(eq.level))
 	var cmp := "igual à equipada"
 	var ccol := UI.MUTED
 	if lv != int(eq.level):
 		cmp = "%s %s%s%% vs equipada (nv %d)" % [ShipStats.BONUS_NAMES[cat], "+" if diff > 0 else "−", _pct(absf(diff)), int(eq.level)]
 		ccol = UI.GREEN if diff > 0 else Color("ff7070")
-	tv.add_child(UI.label(cmp, 20, ccol, "Bold"))
-	h.add_child(tv)
-	var x := UI.button("✕", "ghost", 24, 52)
-	x.custom_minimum_size.x = 56
-	x.pressed.connect(func():
-		selected = -1
-		refresh())
-	h.add_child(x)
-	v.add_child(h)
+	var v := _sheet(cat, lv, cmp, ccol)
 	var acts := UI.hbox(10)
 	var partner := -1
 	for o in pr.parts:
@@ -604,7 +684,7 @@ func _part_actions() -> void:
 			_changed("Peça vendida."), "VENDER"))
 	acts.add_child(sb)
 	v.add_child(acts)
-	v.add_child(UI.label("Toque numa peça igual para fundir ou na etiqueta da nave para equipar.", 17, UI.MUTED, "SemiBold"))
+	v.add_child(UI.label("Toque numa peça igual para fundir ou na peça instalada para equipar.", 17, UI.MUTED, "SemiBold"))
 	for l in v.get_children():
 		if l is Label:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -735,47 +815,6 @@ func _modal(border := UI.LINE) -> Control:
 	return layer
 
 
-func _merge_all() -> void:
-	var pr := p()
-	var n := 0
-	var best := {}
-	var guard := 0
-	var made: Array = []
-	while guard < 200:
-		guard += 1
-		var did := false
-		for c in ShipStats.CATS:
-			var pair := PartInventory.find_pair(pr, c)
-			if pair.is_empty():
-				continue
-			var r := PartInventory.merge(pr, pair[0], pair[1], int(Time.get_unix_time_from_system()))
-			if r.ok:
-				n += 1
-				did = true
-				made.erase(pair[0])
-				made.erase(pair[1])
-				made.append(int(r.uid))
-				Events.part_merged.emit(r.cat, r.to)
-				if best.is_empty() or int(r.to) > int(best.to):
-					best = r
-		if not did:
-			break
-	if n == 0:
-		toast("Nenhuma peça igual para fundir.", "warn")
-		return
-	selected = -1
-	Save.save_now()
-	main.car.flash(UI.GOLD, 2.5)
-	Audio.play("merge", 0.0, 1.0, 0.0)
-	for part in p().parts:
-		if int(part.uid) in made:
-			if PartInventory.is_equipped(p(), int(part.uid)):
-				_fresh_cats[part.cat] = "Nível %d" % int(part.level)
-			else:
-				_fresh_uids[int(part.uid)] = true
-	_changed("")
-
-
 func _history(v: VBoxContainer) -> void:
 	var hist: Array = p().merge_history
 	if hist.is_empty():
@@ -799,14 +838,25 @@ func _do_merge(a: int, b: int) -> void:
 	selected = -1
 	Save.save_now()
 	Events.part_merged.emit(r.cat, r.to)
-	main.car.flash(UI.GOLD, 2.5)
 	Audio.play("merge", 0.0, 1.0, 0.0)
 	if PartInventory.is_equipped(pr, int(r.uid)):
+		_install_fx(String(r.cat), int(r.to))
 		var d := ShipStats.part_bonus(r.cat, int(r.to)) - ShipStats.part_bonus(r.cat, int(r.from))
 		_fresh_cats[r.cat] = "+%s%% %s" % [_pct(d), ShipStats.BONUS_NAMES[r.cat].to_lower()]
 	else:
 		_fresh_uids[int(r.uid)] = true
+		main.focus_part("")
+		main.hangar.root.cheer()
 	_changed("")
+
+
+## Peça nova na nave: a câmera vai até ela, o braço solda, o aro varre e a equipe comemora.
+func _install_fx(cat: String, lv: int) -> void:
+	inspecting = ""
+	var col := tier_color(lv)
+	main.focus_part(cat, 2.9)
+	main.car.flash(col, 1.8)
+	main.hangar.root.work(main.part_point(ANCHORS[cat]), col)
 
 
 # ───────────────────────── widgets ─────────────────────────
@@ -833,7 +883,7 @@ class PartSlot extends Button:
 		screen.drop_on_slot(int(data.part_uid), uid)
 
 
-## Etiqueta da peça equipada: aceita peças arrastadas (equipar ou fundir).
+## Peça instalada: aceita peças arrastadas (equipar ou fundir).
 class CalloutButton extends Button:
 	var screen
 	var cat := ""

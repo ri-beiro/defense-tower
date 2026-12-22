@@ -96,7 +96,8 @@ func test_economy() -> void:
 	var w1 := Economy.race_reward(st, 1, 8, false, dc)
 	var w2 := Economy.race_reward(st, 2, 8, false, dc)
 	var w3 := Economy.race_reward(st, 3, 8, false, dc)
-	check(int(w1.credits) == dc, "vencedor ganha exatamente um sorteio de peça")
+	check(int(w1.credits) < dc * 0.55 and int(w1.credits) > dc * 0.35, "vencedor ganha menos de meio sorteio de peça")
+	check(int(Economy.race_reward(st, 1, 8, true, dc).credits) < int(w1.credits), "corrida livre paga menos que a liga")
 	check(int(w1.credits) > int(w2.credits) and int(w2.credits) > int(w3.credits), "2º e 3º ganham menos")
 	var prev := dc + 1
 	var ok := true
@@ -105,7 +106,19 @@ func test_economy() -> void:
 		ok = ok and c < prev and c > 0
 		prev = c
 	check(ok, "créditos caem a cada posição")
-	check(Economy.race_credits(dc, 1, 16) == dc and Economy.race_credits(dc, 16, 16) < Economy.race_credits(dc, 8, 16), "Cosmos Prix: mesma escala esticada")
+	check(Economy.race_credits(dc, 1, 16) == Economy.race_credits(dc, 1, 8) and Economy.race_credits(dc, 16, 16) < Economy.race_credits(dc, 8, 16), "Cosmos Prix: mesma escala esticada")
+	# peça no pódio é sorte (1º tem mais chance que o 3º; fora do pódio nunca)
+	var prng := RandomNumberGenerator.new()
+	prng.seed = 5
+	var hits := [0, 0, 0, 0, 0]
+	for i in 2000:
+		for q in 5:
+			if not Economy.podium_part(p, q + 1, prng).is_empty():
+				hits[q] += 1
+	check(hits[0] > hits[1] and hits[1] > hits[2] and hits[2] > 0 and hits[3] == 0 and hits[0] < 800, "peça do pódio é chance, não garantia %s" % [hits])
+	for l in range(1, ShipStats.MAX_LEVEL + 1):
+		check(PartInventory.sell_value(l) < Economy.part_price(l) * 0.3, "vender peça nível %d não paga outro sorteio" % l)
+	check(Economy.draws_value(p, 1.0) == dc and int(Economy.resolve(p, {"draws": 0.5}).credits) == Economy.draws_value(p, 0.5), "prêmio em fração de sorteio vira Moedas")
 	var lv0 := int(p.level)
 	Economy.add_xp(p, 5000)
 	check(int(p.level) > lv0, "XP sobe nível do jogador")
@@ -266,7 +279,8 @@ func test_pass() -> void:
 	var p := _p()
 	PassSystem.refresh(p, NOW)
 	check(int(p.pass.season) >= 1, "temporada calculada")
-	var ups := PassSystem.add_xp(p, 600)
+	var lvs := PassSystem.levels()
+	var ups := PassSystem.add_xp(p, int(lvs[0].xp) + int(lvs[1].xp))
 	check(ups == 2 and int(p.pass.level) == 2, "XP sobe níveis do passe")
 	check(PassSystem.can_claim(p, 1) and not PassSystem.can_claim(p, 3), "resgate só de níveis alcançados")
 	check(not PassSystem.claim(p, 1).is_empty() and not PassSystem.can_claim(p, 1), "resgate único")
@@ -276,6 +290,44 @@ func test_pass() -> void:
 	var s := int(p.pass.season)
 	PassSystem.refresh(p, PassSystem.season_end(s) + 10)
 	check(int(p.pass.season) == s + 1 and int(p.pass.level) == 0, "nova temporada reinicia o passe")
+
+
+## Passe premium: segunda trilha paga, retroativa, uma temporada por compra.
+func test_pass_premium() -> void:
+	var p := _p()
+	PassSystem.refresh(p, NOW)
+	for l in PassSystem.levels():
+		check(l.has("premium") and not l.reward.has("diamonds"), "nível %d: trilha paga existe e a grátis não dá diamantes" % int(l.level))
+	var f := PassSystem.track_total(p, false)
+	var g := PassSystem.track_total(p, true)
+	check(int(g.credits) > int(f.credits) * 2 and int(g.part_crate) > int(f.part_crate) and int(g.tokens) > int(f.tokens) and int(g.diamonds) > 0, "premium dá bem mais que o grátis")
+	p.pass.level = 5
+	check(not PassSystem.can_claim(p, 1, true) and PassSystem.claim(p, 1, true).is_empty(), "sem compra, trilha premium bloqueada")
+	check(ShopSystem.product_ids().has(PassSystem.PRODUCT), "produto do passe consultado na Play")
+	check(ShopSystem.grant_purchase(p, "pass-1", [PassSystem.PRODUCT]) == 0 and PassSystem.is_premium(p), "compra libera o premium")
+	ShopSystem.grant_purchase(p, "pass-1", [PassSystem.PRODUCT])
+	check(int(p.pass.queued) == 0, "mesma compra não vale duas vezes")
+	var d0 := int(p.currencies.diamonds)
+	check(PassSystem.claimable_count(p) == 10, "níveis já alcançados liberam na hora")
+	PassSystem.claim_all(p)
+	check(PassSystem.claimable_count(p) == 0 and int(p.currencies.diamonds) > d0, "resgatar tudo entrega as duas trilhas")
+	# save e volta: números viram float no JSON e não podem liberar resgate repetido
+	var back: Dictionary = JSON.parse_string(JSON.stringify(p))
+	check(PassSystem.claimable_count(back) == 0, "resgates sobrevivem ao save")
+	p.pass.level = 10
+	d0 = int(p.currencies.diamonds)
+	ShopSystem.grant_purchase(p, "pass-2", [PassSystem.PRODUCT])
+	var s := int(p.pass.season)
+	PassSystem.refresh(p, PassSystem.season_end(s) + 10)
+	check(int(p.currencies.diamonds) > d0, "prêmio pago esquecido é entregue na virada")
+	check(PassSystem.is_premium(p) and int(p.pass.queued) == 0 and p.pass.claimed_premium.is_empty(), "segunda compra vale para a temporada seguinte")
+	PassSystem.refresh(p, PassSystem.season_end(s + 1) + 10)
+	check(not PassSystem.is_premium(p), "premium termina com a temporada")
+	var old := _p()
+	for k in ["premium", "claimed_premium", "queued"]:
+		old.pass.erase(k)
+	old = Profile.migrate(old, NOW)
+	check(old.pass.premium == false and old.pass.claimed_premium == [], "save antigo ganha os campos do premium")
 
 
 func test_grand_prix() -> void:
@@ -313,7 +365,7 @@ func test_save_codec() -> void:
 	var text := SaveCodec.encode(p)
 	var back := SaveCodec.decode(text)
 	check(back.size() > 0 and int(back.currencies.credits) == int(p.currencies.credits), "ida e volta")
-	check(SaveCodec.decode(text.replace("\"credits\\\":1500", "\"credits\\\":999999")).is_empty(), "adulteração detectada (checksum)")
+	check(SaveCodec.decode(text.replace("\"credits\\\":600", "\"credits\\\":999999")).is_empty(), "adulteração detectada (checksum)")
 	check(SaveCodec.decode(text.substr(0, text.length() / 2)).is_empty(), "arquivo truncado rejeitado")
 	check(SaveCodec.decode("lixo{").is_empty(), "lixo rejeitado")
 
@@ -466,7 +518,7 @@ func test_monetization_config() -> void:
 	check(MonetizationConfig.privacy_url().begins_with("https://"), "link da política de privacidade")
 	check(FileAccess.file_exists("res://addons/GodotGooglePlayBilling/bin/release/GodotGooglePlayBilling-release.aar"), "plugin de compras (AAR release) no projeto")
 	check(FileAccess.file_exists("res://addons/AdmobPlugin/bin/release/AdmobPlugin-release.aar"), "plugin AdMob (AAR release) no projeto")
-	var ids := ShopSystem.diamond_ids()
+	var ids := ShopSystem.product_ids()
 	var re := RegEx.create_from_string("^[a-z0-9][a-z0-9_.]{0,138}$")
 	for id in ids:
 		check(re.search(String(id)) != null, "id de produto válido para a Play: %s" % id)

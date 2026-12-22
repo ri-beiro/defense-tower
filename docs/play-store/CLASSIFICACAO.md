@@ -14,7 +14,7 @@ Caminho: **Política › Conteúdo do app › Classificação do conteúdo › I
 | Drogas, álcool, tabaco | Não | |
 | Apostas / jogos de azar simulados | **Não** | Não há apostas nem cassino. A caixa de peças é item aleatório comprado com moeda do jogo, declarado na pergunta seguinte |
 | Itens aleatórios comprados (loot box) | **Sim** | Caixa de peças por 25 diamantes; probabilidades mostradas no Hangar |
-| Compras digitais | **Sim** | Pacotes de diamantes |
+| Compras digitais | **Sim** | Pacotes de diamantes e Passe Premium da temporada |
 | Usuários interagem / trocam conteúdo | **Não** | Não há chat nem perfis |
 | Compartilha localização do usuário | **Não** | O app não pede localização (a aproximada por IP do AdMob não conta aqui) |
 | Conteúdo gerado por usuários | Não | |

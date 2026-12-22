@@ -200,8 +200,7 @@ SILVER = lambda: mat("silver", srgb("dfe6f2"), metal=1.0, rough=0.18)
 WHITE = lambda: mat("white", srgb("c4cde0"), metal=0.0, rough=0.5, coat=0.0)
 CREAM = lambda: mat("cream", srgb("e8c98a"), metal=0.0, rough=0.5, coat=0.0)
 PEACH = lambda: mat("peach", srgb("ffa35c"), metal=0.0, rough=0.4, coat=0.3)
-## base cinza média para peças: guarda o sombreado depois de tingida com a cor do nível
-PARTW = lambda: mat("partw", srgb("b9c3d8"), metal=0.0, rough=0.32, coat=0.8)
+
 
 MENU = {
     # nome: (svg, face clara, face escura, material do glifo, aro)
@@ -218,15 +217,6 @@ MENU = {
     "flag": ("delapouite/checkered-flag", "4f6fd6", "16205a", WHITE, "silver"),
 }
 
-PARTS = {
-    "part_thruster": "lorc/jetpack",
-    "part_hull": "delapouite/starfighter",
-    "part_wings": "delapouite/spiky-wing",
-    "part_shield": "lorc/energy-shield",
-    "part_reactor": "sbed/reactor",
-}
-
-
 def menu_icon(name, out):
     svg, light, dark, gm, rim = MENU[name]
     reset(512)
@@ -237,13 +227,6 @@ def menu_icon(name, out):
     d = disc(0.95, 0.2, face, z=-0.12)
     r = disc(1.06, 0.2, rimm, z=-0.16)
     tilt([g, d, r], -12, 9)
-    render(out)
-
-
-def part_icon(name, out):
-    reset(512)
-    g = glyph(PARTS[name], depth=0.16, bevel=0.03, size=1.7, material=WHITE())
-    tilt([g], -16, 12)
     render(out)
 
 
@@ -351,174 +334,6 @@ def puzzle_icon(out, color="2ed66c", helmet=False):
 
 
 
-# ───────────── peças da nave: modelos 3D próprios, arredondados (recebem a cor do nível) ─────────────
-
-def _smooth(o, bevel=0.0, seg=5):
-    if bevel > 0:
-        m = o.modifiers.new("bv", 'BEVEL'); m.width = bevel; m.segments = seg; m.limit_method = 'ANGLE'
-    for p in o.data.polygons:
-        p.use_smooth = True
-    sub = o.modifiers.new("sub", 'SUBSURF'); sub.levels = 2; sub.render_levels = 2
-
-
-def _add(o, m):
-    o.data.materials.clear()
-    o.data.materials.append(m)
-    return o
-
-
-def _glow():
-    return mat("glow", srgb("ffffff"), rough=0.3, emit=srgb("fff2c8"), emit_str=4.0)
-
-
-def _group(objs, rot, loc=(0, 0, 0), scale=1.0):
-    grp = bpy.data.objects.new("grp", None)
-    bpy.context.scene.collection.objects.link(grp)
-    for o in objs:
-        o.parent = grp
-    grp.rotation_euler = tuple(math.radians(a) for a in rot)
-    grp.location = loc
-    grp.scale = (scale, scale, scale)
-    return grp
-
-
-def part_thruster(out):
-    reset(512)
-    body = PARTW()
-    dark = mat("dark", srgb("2a3350"), metal=1.0, rough=0.3)
-    # corpo cilíndrico arredondado
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.42, depth=0.9, location=(0, 0, 0.25))
-    c = _add(bpy.context.active_object, body); _smooth(c, 0.12)
-    # sino do bocal (cone aberto, liso)
-    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=0.62, radius2=0.36, depth=0.55, location=(0, 0, -0.45))
-    b = _add(bpy.context.active_object, body); _smooth(b, 0.08)
-    # anéis metálicos escuros
-    rings = []
-    for z in (0.5, 0.05):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.43, minor_radius=0.05, location=(0, 0, z), major_segments=64)
-        r = _add(bpy.context.active_object, dark); bpy.ops.object.shade_smooth(); rings.append(r)
-    # núcleo brilhante dentro do bocal
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.3, location=(0, 0, -0.62), segments=48, ring_count=24)
-    g = _add(bpy.context.active_object, _glow()); bpy.ops.object.shade_smooth()
-    g.scale.z = 0.45
-    _group([c, b, g] + rings, (-70, 0, -35), (0, 0.05, 0), 1.25)
-    render(out)
-
-
-def part_hull(out):
-    reset(512)
-    body = PARTW()
-    glass = mat("glass", srgb("7fdcff"), rough=0.03, coat=1.0, emit=srgb("2aa8ff"), emit_str=0.5)
-    dark = mat("dark", srgb("2a3350"), metal=1.0, rough=0.3)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.5, segments=64, ring_count=32)
-    h = _add(bpy.context.active_object, body)
-    h.scale = (1.0, 2.0, 0.62)
-    bpy.ops.object.shade_smooth()
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.3, location=(0, 0.25, 0.22), segments=64, ring_count=32)
-    d = _add(bpy.context.active_object, glass)
-    d.scale = (1.0, 1.45, 0.8)
-    bpy.ops.object.shade_smooth()
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.5, minor_radius=0.045, major_segments=96, location=(0, 0, 0))
-    r = _add(bpy.context.active_object, dark)
-    r.scale = (1.0, 2.0, 1.0)
-    bpy.ops.object.shade_smooth()
-    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=0.26, radius2=0.12, depth=0.35, location=(0, -1.0, 0))
-    n = _add(bpy.context.active_object, dark); _smooth(n, 0.05)
-    n.rotation_euler.x = math.radians(90)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.14, location=(0, -1.12, 0), segments=32, ring_count=16)
-    gl = _add(bpy.context.active_object, _glow()); bpy.ops.object.shade_smooth()
-    _group([h, d, r, n, gl], (-38, 0, -52), (0.05, 0.05, 0), 0.95)
-    render(out)
-
-
-def part_wings(out):
-    reset(512)
-    import bmesh
-    body = PARTW()
-    # perfil de asa curva (enflechada, pontas arredondadas pelo subsurf)
-    pts = [(0.0, 0.5), (0.4, 0.45), (1.0, 0.05), (1.08, -0.35), (0.75, -0.42), (0.0, -0.3)]
-    wings = []
-    for side in (1, -1):
-        me = bpy.data.meshes.new("w")
-        bm = bmesh.new()
-        vs = [bm.verts.new((x * side, y, 0)) for x, y in pts]
-        f = bm.faces.new(vs if side > 0 else list(reversed(vs)))
-        ext = bmesh.ops.extrude_face_region(bm, geom=[f])
-        for v in [e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)]:
-            v.co.z += 0.18
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.to_mesh(me)
-        o = bpy.data.objects.new("w", me)
-        bpy.context.scene.collection.objects.link(o)
-        _add(o, body)
-        _smooth(o, 0.05, 4)
-        wings.append(o)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.3, location=(0, 0.02, 0.07), segments=48, ring_count=24)
-    c = _add(bpy.context.active_object, mat("dark", srgb("2a3350"), metal=1.0, rough=0.3))
-    c.scale = (0.8, 1.5, 0.55)
-    bpy.ops.object.shade_smooth()
-    _group(wings + [c], (-38, 18, 28), (0, 0.02, 0), 1.08)
-    render(out)
-
-
-def part_shield(out):
-    reset(512)
-    import bmesh
-    body = PARTW()
-    bubble = mat("bubble", srgb("8fe9ff"), rough=0.05, coat=1.0, trans=0.0, emit=srgb("39c6ff"), emit_str=0.6)
-    # escudo arredondado (contorno suave) + bolha de energia na frente
-    pts = []
-    for i in range(40):
-        t = i / 40.0 * 2 * math.pi
-        x = math.sin(t) * 0.8
-        y = math.cos(t) * 0.75 if math.cos(t) > 0 else math.cos(t) * 1.05
-        x *= 1.0 if math.cos(t) > 0 else (0.75 + 0.25 * (1 + math.cos(t)))
-        pts.append((x, y + 0.1))
-    me = bpy.data.meshes.new("s")
-    bm = bmesh.new()
-    vs = [bm.verts.new((x, y, 0)) for x, y in pts]
-    f = bm.faces.new(vs)
-    ext = bmesh.ops.extrude_face_region(bm, geom=[f])
-    for v in [e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)]:
-        v.co.z += 0.22
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    s = bpy.data.objects.new("s", me)
-    bpy.context.scene.collection.objects.link(s)
-    _add(s, body)
-    m = s.modifiers.new("bv", 'BEVEL'); m.width = 0.09; m.segments = 6
-    for p in s.data.polygons:
-        p.use_smooth = True
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.42, location=(0, 0.05, 0.22), segments=64, ring_count=32)
-    b = _add(bpy.context.active_object, bubble)
-    b.scale = (0.75, 0.75, 0.4)
-    bpy.ops.object.shade_smooth()
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.34, minor_radius=0.05, major_segments=64, location=(0, 0.05, 0.26))
-    t = _add(bpy.context.active_object, mat("dark", srgb("2a3350"), metal=1.0, rough=0.3)); bpy.ops.object.shade_smooth()
-    _group([s, b, t], (-24, 14, 0), (0, 0, 0), 1.05)
-    render(out)
-
-
-def part_reactor(out):
-    reset(512)
-    body = PARTW()
-    core = mat("core", srgb("ffffff"), rough=0.2, emit=srgb("9fe8ff"), emit_str=5.0)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.42, segments=64, ring_count=32)
-    c = _add(bpy.context.active_object, core); bpy.ops.object.shade_smooth()
-    rings = []
-    for rot in ((0, 0, 0), (90, 0, 0), (0, 90, 0)):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.82, minor_radius=0.09, major_segments=96, minor_segments=24)
-        r = _add(bpy.context.active_object, body); bpy.ops.object.shade_smooth()
-        r.rotation_euler = tuple(math.radians(a) for a in rot)
-        rings.append(r)
-    _group([c] + rings, (-32, 24, 18), (0, 0, 0), 1.0)
-    render(out)
-
-
-PARTS_3D = {"part_thruster": part_thruster, "part_hull": part_hull, "part_wings": part_wings,
-            "part_shield": part_shield, "part_reactor": part_reactor}
-
-
 def pilot_piece_icon(out):
     puzzle_icon(out, color="ff4f1a", helmet=True)
 
@@ -534,8 +349,6 @@ if __name__ == "__main__":
         p = f"{out_dir}/{n}.png"
         if n in MENU:
             menu_icon(n, p)
-        elif n in PARTS_3D:
-            PARTS_3D[n](p)
         elif n in CURRENCY:
             CURRENCY[n](p)
         print("RENDERED", n)

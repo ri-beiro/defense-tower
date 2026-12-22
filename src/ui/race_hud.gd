@@ -1228,7 +1228,7 @@ func _rewards_page(s: Dictionary) -> void:
 		var col := Color("9aa3b5")
 		var lvl := int(part.level)
 		col = [Color("9aa3b5"), Color("3d9bff"), Color("2ed47a"), Color("b46bff"), Color("ffb020")][ShipStats.visual_tier(lvl)]
-		var pi := MenuIcon.new().setup(String(part.cat), col.lightened(0.3))
+		var pi := MenuIcon.new().part(String(part.cat), int(part.level))
 		cards.append(_reward_card("Nova peça", pi, "%s %d" % [ShipStats.CAT_NAMES[part.cat], lvl], col))
 	if cards.size() in [2, 4]:
 		grid.columns = 2      # 2×2 em vez de deixar um cartão sozinho na linha de baixo

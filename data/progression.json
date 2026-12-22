@@ -5,218 +5,308 @@
   "levels": [
    {
     "level": 1,
-    "xp": 250,
+    "xp": 292,
     "reward": {
-     "credits": 90
+     "draws": 0.1
+    },
+    "premium": {
+     "draws": 0.5
     }
    },
    {
     "level": 2,
-    "xp": 250,
+    "xp": 304,
     "reward": {
-     "credits": 680
+     "draws": 0.15
+    },
+    "premium": {
+     "draws": 0.5
     }
    },
    {
     "level": 3,
-    "xp": 250,
+    "xp": 316,
     "reward": {
-     "credits": 280
+     "draws": 0.1
+    },
+    "premium": {
+     "tokens": 2
     }
    },
    {
     "level": 4,
-    "xp": 250,
+    "xp": 328,
     "reward": {
-     "credits": 760
+     "draws": 0.15
+    },
+    "premium": {
+     "draws": 0.5
     }
    },
    {
     "level": 5,
-    "xp": 250,
+    "xp": 340,
     "reward": {
+     "draws": 0.2
+    },
+    "premium": {
      "part_crate": 1,
-     "credits": 1500
+     "diamonds": 15
     }
    },
    {
     "level": 6,
-    "xp": 250,
+    "xp": 352,
     "reward": {
-     "credits": 280
+     "draws": 0.15
+    },
+    "premium": {
+     "draws": 0.5
     }
    },
    {
     "level": 7,
-    "xp": 250,
+    "xp": 364,
     "reward": {
-     "credits": 120
+     "draws": 0.1
+    },
+    "premium": {
+     "draws": 0.5
     }
    },
    {
     "level": 8,
-    "xp": 250,
+    "xp": 376,
     "reward": {
-     "credits": 920
+     "draws": 0.15
+    },
+    "premium": {
+     "tokens": 2
     }
    },
    {
     "level": 9,
-    "xp": 250,
+    "xp": 388,
     "reward": {
-     "credits": 280
+     "draws": 0.1
+    },
+    "premium": {
+     "draws": 0.5
     }
    },
    {
     "level": 10,
-    "xp": 250,
+    "xp": 400,
     "reward": {
-     "tokens": 4,
-     "credits": 400
+     "tokens": 1
+    },
+    "premium": {
+     "part_crate": 1,
+     "diamonds": 20
     }
    },
    {
     "level": 11,
-    "xp": 250,
+    "xp": 412,
     "reward": {
-     "credits": 140
+     "draws": 0.1
+    },
+    "premium": {
+     "draws": 0.5
     }
    },
    {
     "level": 12,
-    "xp": 250,
+    "xp": 424,
     "reward": {
-     "credits": 280
+     "draws": 0.15
+    },
+    "premium": {
+     "draws": 0.5
     }
    },
    {
     "level": 13,
-    "xp": 250,
+    "xp": 436,
     "reward": {
-     "credits": 150
+     "draws": 0.1
+    },
+    "premium": {
+     "tokens": 2
     }
    },
    {
     "level": 14,
-    "xp": 250,
+    "xp": 448,
     "reward": {
-     "credits": 1160
+     "draws": 0.15
+    },
+    "premium": {
+     "draws": 0.5
     }
    },
    {
     "level": 15,
-    "xp": 250,
+    "xp": 460,
     "reward": {
+     "part_crate": 1
+    },
+    "premium": {
      "part_crate": 1,
-     "credits": 1500
+     "diamonds": 20
     }
    },
    {
     "level": 16,
-    "xp": 250,
+    "xp": 472,
     "reward": {
-     "credits": 1240
+     "draws": 0.15
+    },
+    "premium": {
+     "draws": 0.7
     }
    },
    {
     "level": 17,
-    "xp": 250,
+    "xp": 484,
     "reward": {
-     "credits": 160
+     "draws": 0.1
+    },
+    "premium": {
+     "draws": 0.7
     }
    },
    {
     "level": 18,
-    "xp": 250,
+    "xp": 496,
     "reward": {
-     "credits": 280
+     "draws": 0.15
+    },
+    "premium": {
+     "tokens": 2
     }
    },
    {
     "level": 19,
-    "xp": 250,
+    "xp": 508,
     "reward": {
-     "credits": 180
+     "draws": 0.1
+    },
+    "premium": {
+     "draws": 0.7
     }
    },
    {
     "level": 20,
-    "xp": 250,
+    "xp": 520,
     "reward": {
-     "tokens": 4,
-     "credits": 400
+     "tokens": 1
+    },
+    "premium": {
+     "part_crate": 1,
+     "diamonds": 25
     }
    },
    {
     "level": 21,
-    "xp": 250,
+    "xp": 532,
     "reward": {
-     "credits": 280
+     "draws": 0.1
+    },
+    "premium": {
+     "draws": 0.7
     }
    },
    {
     "level": 22,
-    "xp": 250,
+    "xp": 544,
     "reward": {
-     "credits": 1480
+     "draws": 0.15
+    },
+    "premium": {
+     "draws": 0.7
     }
    },
    {
     "level": 23,
-    "xp": 250,
+    "xp": 556,
     "reward": {
-     "credits": 200
+     "draws": 0.1
+    },
+    "premium": {
+     "tokens": 3
     }
    },
    {
     "level": 24,
-    "xp": 250,
+    "xp": 568,
     "reward": {
-     "credits": 280
+     "draws": 0.15
+    },
+    "premium": {
+     "draws": 0.7
     }
    },
    {
     "level": 25,
-    "xp": 250,
+    "xp": 580,
     "reward": {
+     "tokens": 1
+    },
+    "premium": {
      "part_crate": 1,
-     "credits": 1500
+     "diamonds": 30
     }
    },
    {
     "level": 26,
-    "xp": 250,
+    "xp": 592,
     "reward": {
-     "credits": 1640
+     "draws": 0.15
+    },
+    "premium": {
+     "draws": 0.7
     }
    },
    {
     "level": 27,
-    "xp": 250,
+    "xp": 604,
     "reward": {
-     "credits": 280
+     "draws": 0.1
+    },
+    "premium": {
+     "draws": 0.7
     }
    },
    {
     "level": 28,
-    "xp": 250,
+    "xp": 616,
     "reward": {
-     "credits": 1720
+     "draws": 0.15
+    },
+    "premium": {
+     "tokens": 3
     }
    },
    {
     "level": 29,
-    "xp": 250,
+    "xp": 628,
     "reward": {
-     "credits": 220
+     "draws": 0.1
+    },
+    "premium": {
+     "draws": 0.7
     }
    },
    {
     "level": 30,
-    "xp": 250,
+    "xp": 640,
     "reward": {
-     "tokens": 4,
-     "credits": 400
+     "part_crate": 1
+    },
+    "premium": {
+     "part_crate": 2,
+     "diamonds": 50
     }
    }
   ],
@@ -278,7 +368,7 @@
     ],
     "desc": "Complete {n} corridas",
     "reward": {
-     "credits": 500
+     "draws": 0.25
     }
    },
    {
@@ -291,7 +381,7 @@
     ],
     "desc": "Faça {n} ultrapassagens",
     "reward": {
-     "credits": 90
+     "draws": 0.2
     }
    },
    {
@@ -304,7 +394,7 @@
     ],
     "desc": "Consiga {n} largada(s) perfeita(s)",
     "reward": {
-     "credits": 120
+     "draws": 0.25
     }
    },
    {
@@ -317,7 +407,7 @@
     ],
     "desc": "Termine no pódio {n} vez(es)",
     "reward": {
-     "credits": 800
+     "draws": 0.35
     }
    },
    {
@@ -330,7 +420,7 @@
     ],
     "desc": "Use {n} cartas nos portões",
     "reward": {
-     "credits": 80
+     "draws": 0.2
     }
    },
    {
@@ -343,15 +433,15 @@
     ],
     "desc": "Faça {n} fusão(ões) de peças",
     "reward": {
-     "credits": 80
+     "draws": 0.2
     }
    },
    {
     "id": "m_wins",
     "stat": "wins",
     "targets": [
-     1,
-     2
+     2,
+     3
     ],
     "desc": "Vença {n} corrida(s)",
     "reward": {
@@ -367,7 +457,7 @@
     ],
     "desc": "Termine {n} corrida(s) sem colisões",
     "reward": {
-     "credits": 700
+     "draws": 0.3
     }
    }
   ]
@@ -379,7 +469,7 @@
    "stat": "races",
    "target": 1,
    "reward": {
-    "credits": 300
+    "draws": 0.5
    }
   },
   {
@@ -388,7 +478,7 @@
    "stat": "races",
    "target": 50,
    "reward": {
-    "tokens": 2
+    "tokens": 1
    }
   },
   {
@@ -397,7 +487,7 @@
    "stat": "races",
    "target": 200,
    "reward": {
-    "tokens": 5
+    "tokens": 3
    }
   },
   {
@@ -406,7 +496,7 @@
    "stat": "wins",
    "target": 1,
    "reward": {
-    "credits": 800
+    "draws": 0.75
    }
   },
   {
@@ -415,7 +505,7 @@
    "stat": "wins",
    "target": 25,
    "reward": {
-    "tokens": 3
+    "tokens": 2
    }
   },
   {
@@ -424,7 +514,7 @@
    "stat": "wins",
    "target": 100,
    "reward": {
-    "tokens": 8
+    "tokens": 5
    }
   },
   {
@@ -433,7 +523,7 @@
    "stat": "overtakes",
    "target": 100,
    "reward": {
-    "credits": 300
+    "draws": 0.5
    }
   },
   {
@@ -442,7 +532,7 @@
    "stat": "overtakes",
    "target": 1000,
    "reward": {
-    "tokens": 5
+    "tokens": 3
    }
   },
   {
@@ -451,7 +541,7 @@
    "stat": "perfect_starts",
    "target": 10,
    "reward": {
-    "credits": 320
+    "draws": 0.5
    }
   },
   {
@@ -460,7 +550,7 @@
    "stat": "perfect_starts",
    "target": 100,
    "reward": {
-    "tokens": 4
+    "tokens": 2
    }
   },
   {
@@ -469,7 +559,7 @@
    "stat": "merges",
    "target": 10,
    "reward": {
-    "credits": 1200
+    "draws": 1.0
    }
   },
   {
@@ -478,7 +568,7 @@
    "stat": "merges",
    "target": 100,
    "reward": {
-    "tokens": 4
+    "tokens": 2
    }
   },
   {
@@ -487,7 +577,7 @@
    "stat": "max_part_level",
    "target": 13,
    "reward": {
-    "tokens": 10
+    "tokens": 5
    }
   },
   {
@@ -496,7 +586,7 @@
    "stat": "max_part_level",
    "target": 7,
    "reward": {
-    "credits": 400
+    "draws": 1.0
    }
   },
   {
@@ -505,7 +595,7 @@
    "stat": "cards_used",
    "target": 100,
    "reward": {
-    "credits": 380
+    "draws": 0.5
    }
   },
   {
@@ -514,7 +604,7 @@
    "stat": "drivers_owned",
    "target": 6,
    "reward": {
-    "tokens": 3
+    "tokens": 2
    }
   },
   {
@@ -523,7 +613,7 @@
    "stat": "drivers_owned",
    "target": 20,
    "reward": {
-    "tokens": 10
+    "tokens": 5
    }
   },
   {
@@ -532,7 +622,7 @@
    "stat": "drivers_owned",
    "target": 26,
    "reward": {
-    "tokens": 20
+    "tokens": 10
    }
   },
   {
@@ -541,7 +631,7 @@
    "stat": "max_mastery",
    "target": 10,
    "reward": {
-    "tokens": 6
+    "tokens": 3
    }
   },
   {
@@ -550,7 +640,7 @@
    "stat": "stage_cleared",
    "target": 10,
    "reward": {
-    "tokens": 3
+    "tokens": 2
    }
   },
   {
@@ -559,7 +649,7 @@
    "stat": "stage_cleared",
    "target": 30,
    "reward": {
-    "tokens": 15
+    "tokens": 8
    }
   },
   {
@@ -568,7 +658,7 @@
    "stat": "gp_wins",
    "target": 1,
    "reward": {
-    "tokens": 5
+    "tokens": 3
    }
   },
   {
@@ -577,7 +667,7 @@
    "stat": "clean_races",
    "target": 20,
    "reward": {
-    "credits": 400
+    "draws": 0.75
    }
   }
  ]

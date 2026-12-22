@@ -15,24 +15,24 @@ const FLAME_CORE := Color("ffe066")
 const GLASS := Color("7fe3ff")
 
 ## Ícones de menu com arte pronta (Fluent Emoji 3D, licença MIT — ver ASSET_CREDITS.md).
-## Peças da nave continuam vetoriais para receber a cor do nível.
 const IMG := {"wrench": "hammer_and_wrench", "helmet": "astronaut", "trophy": "trophy", "cup": "1st_place_medal",
 	"flag": "chequered_flag", "ticket": "ticket", "target": "bullseye", "map": "ringed_planet", "gear": "gear",
 	"lock": "locked", "check": "check_mark_button", "star": "star", "medal": "sports_medal", "shop": "shopping_bags"}
 ## Ícones premium renderizados em 3D (Blender/Cycles, tools/blender/render_icons.py — ver
 ## assets/icons/premium/LICENSE.txt): medalhões com luz, reflexo e sombra. Têm prioridade sobre
-## os Fluent. As peças vêm em cinza neutro para receber a cor do nível por modulação.
+## os Fluent.
 const GAME := {"wrench": "hangar", "helmet": "pilots", "trophy": "leagues", "cup": "cosmos_prix",
 	"flag": "flag", "ticket": "pass", "target": "missions", "map": "circuits", "gear": "settings",
-	"lock": "lock", "shop": "shop", "thruster": "part_thruster", "hull": "part_hull",
-	"wings": "part_wings", "shield": "part_shield", "reactor": "part_reactor"}
-const PART_OWN := {"thruster": Color("ffc07a"), "hull": Color("e6eeff"), "wings": Color("a6e8ff"),
-	"shield": Color("9cf5c4"), "reactor": Color("ffe27a")}
+	"lock": "lock", "shop": "shop"}
+## Peças da nave: um render por nível (assets/icons/parts/<peça>_<nível>.png, gerados por
+## tools/blender/render_part_icons.py) — o modelo evolui a cada tier e já vem na cor do nível.
+const PARTS := ["thruster", "hull", "wings", "shield", "reactor"]
 static var _tex: Dictionary = {}
 
 var icon := "flag"
 var color := Color.WHITE
 var width := 3.5
+var level := 4
 
 
 static func image(name: String) -> Texture2D:
@@ -48,6 +48,19 @@ func setup(i: String, c := Color.WHITE) -> MenuIcon:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	queue_redraw()
 	return self
+
+
+## Ícone da peça da nave no nível dado.
+func part(cat: String, lv: int) -> MenuIcon:
+	level = clampi(lv, 1, ShipStats.MAX_LEVEL)
+	return setup(cat)
+
+
+static func part_image(cat: String, lv: int) -> Texture2D:
+	var key := "part/%s_%d" % [cat, lv]
+	if not _tex.has(key):
+		_tex[key] = load("res://assets/icons/parts/%s_%02d.png" % [cat, lv])
+	return _tex[key]
 
 
 ## Cor efetiva: paleta própria (branco), cinza (bloqueado) ou a tinta pedida.
@@ -69,6 +82,11 @@ static func game_image(name: String) -> Texture2D:
 
 
 func _draw() -> void:
+	if icon in PARTS:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var ps := minf(size.x, size.y)
+		draw_texture_rect(part_image(icon, level), Rect2((size - Vector2(ps, ps)) * 0.5, Vector2(ps, ps)), false, Color(1, 1, 1, color.a))
+		return
 	if GAME.has(icon):
 		var gt := game_image(GAME[icon])
 		if gt:
@@ -78,8 +96,6 @@ func _draw() -> void:
 			var mod := color
 			if own and color.a < 0.99:
 				mod = Color(0.62, 0.65, 0.74, color.a)  # bloqueado: cinza
-			elif own:
-				mod = PART_OWN.get(icon, Color.WHITE)
 			draw_texture_rect(gt, Rect2((size - Vector2(s, s)) * 0.5, Vector2(s, s)), false, mod)
 			return
 	if IMG.has(icon):

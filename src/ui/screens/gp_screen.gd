@@ -182,7 +182,7 @@ func _hero(title_txt: String, sub: String, locked: bool) -> PanelContainer:
 ## Prêmios em pódio (1º ao 3º) e pontos por rodada em fichas.
 func _rules(v: VBoxContainer, c: Dictionary) -> void:
 	section("Prêmios finais")
-	var rw: Array = c.reward_by_rank
+	var rw: Array = c.reward_by_rank.map(func(r): return Economy.resolve(p(), r))
 	var row := UI.hbox(12)
 	var medals := ["1st_place_medal", "2nd_place_medal", "3rd_place_medal"]
 	var cols := [Color("ffc83d"), Color("c3cbd6"), Color("cd7f45")]

@@ -23,7 +23,7 @@ Revise essa página antes de enviar: o desenvolvedor é o responsável final pel
 | Atividade no app › **Interações com o app** | Sim | Sim | Obrigatório* | Publicidade ou marketing · Análise · Prevenção de fraudes, segurança e conformidade |
 | Informações e desempenho do app › **Registros de falhas** e **Diagnóstico** | Sim | Sim | Obrigatório* | Publicidade ou marketing · Análise · Prevenção de fraudes, segurança e conformidade |
 | IDs do dispositivo ou outros IDs › **IDs do dispositivo ou outros IDs** (ID de publicidade) | Sim | Sim | Obrigatório* | Publicidade ou marketing · Análise · Prevenção de fraudes, segurança e conformidade |
-| Informações financeiras › **Histórico de compras** | Sim | Não | Opcional | Funcionalidade do app (entregar os diamantes comprados) |
+| Informações financeiras › **Histórico de compras** | Sim | Não | Opcional | Funcionalidade do app (entregar os diamantes e o Passe Premium comprados) |
 
 \* Os anúncios só aparecem quando o jogador toca em “Assistir”; mesmo assim o SDK do AdMob é inicializado
 na abertura do jogo para carregar o anúncio, então é mais seguro declarar como coleta obrigatória.

@@ -212,10 +212,10 @@ func _detail(v: VBoxContainer, id: String) -> void:
 			_saved("Maestria %d alcançada!" % int(st.mastery)))
 		acts.add_child(lb)
 	if cond < 99.5:
-		var rc := UI.button("RECUPERAR\n%s moedas" % UI.fmt_int(Economy.COND_RECOVER_COST), "secondary", 20, 76)
+		var rc := UI.button("RECUPERAR\n%s moedas" % UI.fmt_int(Economy.recover_cost(pr)), "secondary", 20, 76)
 		rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rc.pressed.connect(func():
-			var err := DriverSystem.recover(pr, id, GameManager.now(), Economy.COND_RECOVER_COST)
+			var err := DriverSystem.recover(pr, id, GameManager.now(), Economy.recover_cost(pr))
 			if err != "":
 				toast(err, "bad")
 				Audio.play("error")

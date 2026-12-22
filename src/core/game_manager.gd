@@ -178,6 +178,7 @@ func apply_result(sim: RaceSim) -> Dictionary:
 			s.gp = g
 			reward = {"credits": Economy.race_credits(Economy.draw_cost(pr), pos, field), "xp": 60 + 8 * (16 - pos)}
 			if g.finished:
+				g.reward = Economy.resolve(pr, g.reward)
 				for k in g.reward:
 					reward[k] = int(reward.get(k, 0)) + int(g.reward[k])
 	var granted := Economy.grant(pr, reward, rng)

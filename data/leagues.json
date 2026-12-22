@@ -149,7 +149,7 @@
    "reward": {
     "credits": 463,
     "xp": 130,
-    "tokens": 3
+    "tokens": 1
    },
    "final": true
   },
@@ -264,7 +264,7 @@
    "reward": {
     "credits": 799,
     "xp": 190,
-    "tokens": 5
+    "tokens": 2
    },
    "final": true
   },
@@ -356,7 +356,7 @@
    "reward": {
     "credits": 1235,
     "xp": 238,
-    "tokens": 7
+    "tokens": 3
    },
    "final": true
   },
@@ -448,7 +448,7 @@
    "reward": {
     "credits": 1908,
     "xp": 286,
-    "tokens": 9
+    "tokens": 4
    },
    "final": true
   },
@@ -540,7 +540,7 @@
    "reward": {
     "credits": 2950,
     "xp": 334,
-    "tokens": 11
+    "tokens": 5
    },
    "final": true
   },
@@ -632,7 +632,7 @@
    "reward": {
     "credits": 4560,
     "xp": 382,
-    "tokens": 13
+    "tokens": 6
    },
    "final": true
   },
@@ -724,7 +724,7 @@
    "reward": {
     "credits": 7048,
     "xp": 430,
-    "tokens": 15
+    "tokens": 7
    },
    "final": true
   }
@@ -748,27 +748,27 @@
   "unlock_stage": 5,
   "reward_by_rank": [
    {
-    "credits": 6000,
-    "tokens": 8,
+    "draws": 2.0,
+    "tokens": 3,
     "xp": 600
    },
    {
-    "credits": 4200,
-    "tokens": 5,
+    "draws": 1.3,
+    "tokens": 2,
     "xp": 450
    },
    {
-    "credits": 3000,
-    "tokens": 3,
+    "draws": 0.9,
+    "tokens": 1,
     "xp": 350
    },
    {
-    "credits": 1800,
-    "tokens": 1,
+    "draws": 0.6,
+    "tokens": 0,
     "xp": 250
    },
    {
-    "credits": 1000,
+    "draws": 0.4,
     "tokens": 0,
     "xp": 160
    }

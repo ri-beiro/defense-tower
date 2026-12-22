@@ -85,13 +85,13 @@ Nunca coloque esses arquivos no repositório (ele é público). Para o CI assina
    nos próprios anúncios reais, o que é proibido); só o AAB da Play Store usa os IDs reais.
 7. Depois que o jogo estiver publicado, volte em **Apps › Configurações do app** e vincule à página da Play Store.
 
-## 5. Produtos de diamantes (compras)
+## 5. Produtos: diamantes e Passe Premium (compras)
 
 O Play Console só libera a criação de produtos depois que um AAB com a permissão de faturamento foi enviado.
 Então **primeiro faça o passo 8 (teste interno)** e depois volte aqui.
 
 1. **Monetizar › Produtos › Produtos no app** (ou “Produtos de compra única”) › **Criar produto**.
-2. Crie os 6 abaixo como **consumíveis**, com o **ID exatamente igual** (o jogo procura por esses nomes):
+2. Crie os 7 abaixo como **consumíveis**, com o **ID exatamente igual** (o jogo procura por esses nomes):
 
    | ID do produto | Nome | Descrição | Preço (BRL) |
    |---|---|---|---|
@@ -101,6 +101,10 @@ Então **primeiro faça o passo 8 (teste interno)** e depois volte aqui.
    | `diamonds_550` | 550 Diamantes | 550 diamantes (+25% de bônus). | R$ 24,90 |
    | `diamonds_1200` | 1.200 Diamantes | 1.200 diamantes (+35% de bônus). | R$ 49,90 |
    | `diamonds_2600` | 2.600 Diamantes | 2.600 diamantes (+45% de bônus). | R$ 99,90 |
+   | `racing_pass` | Passe Premium | Trilha premium de recompensas da temporada atual. | R$ 14,90 |
+
+   O `racing_pass` também é **consumível**: cada compra vale só para a temporada em andamento, e o jogador pode
+   comprar de novo na próxima.
 
    Use “Definir preços para outros países” para converter automaticamente. **Ative** cada produto.
 3. **Chave de licenciamento:** **Monetizar › Configuração da monetização › Licenciamento** → copie a

@@ -15,6 +15,7 @@ const PACKS := [
 ]
 const CRATE_PRICE := Economy.CRATE_COST
 const PART_PRICE := 40
+const GIFT_DRAWS := 0.2  ## presente diário, em fração de sorteio
 
 ## Pacotes de diamantes vendidos por dinheiro real. Os ids precisam existir como
 ## "produtos no app" (consumíveis) no Google Play Console. "brl" é só o preço de referência
@@ -83,9 +84,8 @@ static func daily_offers(p: Dictionary, now: int) -> Array:
 	rng.seed = hash(key)
 	var cat: String = ShipStats.CATS[rng.randi() % ShipStats.CATS.size()]
 	var lv := Economy.draw_base(p)
-	var dc := Economy.draw_cost(p)
 	return [
-		{"id": "gift", "kind": "gift", "title": "Presente diário", "give": {"credits": maxi(100, int(round(dc * 0.5 / 10.0)) * 10)}, "cost": {}},
+		{"id": "gift", "kind": "gift", "title": "Presente diário", "give": {"credits": Economy.draws_value(p, GIFT_DRAWS)}, "cost": {}},
 		{"id": "crate", "kind": "crate", "title": "Caixa de peça", "give": {"part_crate": 1}, "cost": {"diamonds": CRATE_PRICE}},
 		{"id": "part", "kind": "part", "title": "%s nível %d" % [ShipStats.CAT_NAMES[cat], lv], "cat": cat, "level": lv,
 			"give": {"part": {"cat": cat, "level": lv}}, "cost": {"diamonds": PART_PRICE}},
@@ -132,22 +132,41 @@ static func diamond_ids() -> PackedStringArray:
 	return out
 
 
+## Todos os produtos vendidos por dinheiro real (pacotes de diamantes + passe premium).
+static func product_ids() -> PackedStringArray:
+	var out := diamond_ids()
+	out.append(PassSystem.PRODUCT)
+	return out
+
+
+## Preço de referência, mostrado enquanto a Play Store não responde.
+static func ref_price(id: String) -> String:
+	return PassSystem.PRICE_REF if id == PassSystem.PRODUCT else String(diamond_pack(id).get("brl", ""))
+
+
 ## Credita uma compra confirmada pela Play Store. O token da compra fica registrado para
 ## nunca creditar a mesma compra duas vezes (a Play Store pode reenviá-la).
-## Retorna quantos diamantes foram creditados (0 se já tinha sido creditada).
+## Retorna quantos diamantes foram creditados (0 se já tinha sido creditada). O passe premium é
+## liberado aqui também (não soma diamantes).
 static func grant_purchase(p: Dictionary, token: String, product_ids: Array) -> int:
 	var granted: Array = p.shop.granted
 	if token == "" or granted.has(token):
 		return 0
 	var total := 0
+	var passes := 0
 	for id in product_ids:
 		total += int(diamond_pack(String(id)).get("diamonds", 0))
-	if total <= 0:
+		if String(id) == PassSystem.PRODUCT:
+			passes += 1
+	if total <= 0 and passes == 0:
 		return 0
 	granted.append(token)
 	if granted.size() > 200:
 		granted.pop_front()
-	Economy.grant(p, {"diamonds": total})
+	for i in passes:
+		PassSystem.activate(p)
+	if total > 0:
+		Economy.grant(p, {"diamonds": total})
 	return total
 
 

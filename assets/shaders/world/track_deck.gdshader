@@ -4,7 +4,7 @@ shader_type spatial;
 // setas de curva pintadas no deque e um desenho central diferente por tipo de mundo.
 // Linhas em SDF com fwidth(): nítidas em qualquer distância.
 // COLOR.r = força da curva (0..1) · COLOR.g = lado da curva (0 esquerda, 1 direita)
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode specular_schlick_ggx;
 
 uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 road_a : source_color = vec3(0.23, 0.3, 0.58);

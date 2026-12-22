@@ -23,7 +23,7 @@ const THEME := {
 	"leagues": ["LIGAS", "Suba do Bronze até o Campeão", "trophy", Color("ffb52e"), Color("e0457a")],
 	"circuits": ["CIRCUITOS", "24 pistas pela galáxia", "map", Color("1fcfb8"), Color("2f7bff")],
 	"gp": ["COSMOS PRIX", "16 pilotos, 4 rodadas, sem cartas", "cup", Color("ff4f72"), Color("8a4dff")],
-	"pass": ["RACING PASS", "Recompensas grátis da temporada", "ticket", Color("a06bff"), Color("ff4fb0")],
+	"pass": ["RACING PASS", "Suba de nível e resgate prêmios", "ticket", Color("a06bff"), Color("ff4fb0")],
 	"missions": ["MISSÕES", "Objetivos do dia e conquistas", "target", Color("37d684"), Color("1f8fff")],
 	"settings": ["AJUSTES", "Som, controles e privacidade", "gear", Color("7d9be6"), Color("4d6bff")],
 	"shop": ["LOJA", "Diamantes, ofertas e pilotos", "shop", Color("ff58c4"), Color("7a4dff")],
@@ -47,6 +47,21 @@ var auto_spin := true
 var _spin_t := 0.0
 ## centro do arco da câmera automática no Hangar: 3/4 dianteiro da nave (+Z = traseira)
 const GARAGE_YAW := PI - 0.6
+## Enquadramento de cada peça no Hangar: giro, altura (fração da distância), distância e ponto.
+const PART_VIEW := {
+	"thruster": {"yaw": 0.72, "h": 0.30, "dist": 4.5, "at": Vector3(0.0, 0.62, 1.35)},
+	"wings": {"yaw": 2.0, "h": 0.46, "dist": 4.5, "at": Vector3(0.7, 0.55, 0.3)},
+	"hull": {"yaw": PI - 0.5, "h": 0.24, "dist": 4.5, "at": Vector3(0.0, 0.6, -0.75)},
+	"shield": {"yaw": PI - 1.0, "h": 0.40, "dist": 4.2, "at": Vector3(0.0, 0.92, 0.0)},
+	"reactor": {"yaw": 1.2, "h": 0.62, "dist": 4.2, "at": Vector3(0.0, 1.0, 0.75)},
+}
+const GARAGE_DIST := 6.7
+var focus_cat := ""        ## peça em foco no Hangar ("" = visão geral)
+var _focus_left := 0.0     ## tempo até voltar sozinho à visão geral (0 = fica)
+var _idle_t := 0.0
+var _g := {"yaw": 0.0, "h": 0.28, "dist": 7.3, "at": Vector3.ZERO}   ## câmera do Hangar (suavizada)
+var _gv := {"yaw": 0.0, "h": 0.0, "dist": 0.0, "at": Vector3.ZERO}   ## velocidades
+var _track_sun: DirectionalLight3D
 var cam_focus := Vector3(0, 0.55, 0)
 var screen_focus_y := -1.0   ## y (px de interface) onde o centro da nave deve aparecer; <0 = centro da tela
 var ui_layer: CanvasLayer
@@ -146,12 +161,14 @@ func _build_showroom() -> void:
 	builder.build(track, self)
 	var envb := EnvironmentBuilder.new()
 	envb.build(track, builder, self, "medium" if OS.has_feature("mobile") else "high")
+	_track_sun = envb.sun
 	builder.set_start_lights(0)
 	turntable = Node3D.new()
 	turntable.transform = track.transform_at(-7.0, 0.0)
 	_track_xf = turntable.transform
 	add_child(turntable)
 	car = ShipVisual.new()
+	car.showroom = true
 	turntable.add_child(car)
 	_refresh_car()
 	holo = _holo_platform()
@@ -173,12 +190,90 @@ func _place_ship(in_hangar: bool) -> void:
 		if hangar == null:
 			hangar = HangarBuilder.new()
 			hangar.build(self, HANGAR_ORIGIN, "medium" if OS.has_feature("mobile") else "high")
+			_hangar_env = hangar.environment()
 		hangar.root.visible = true
 		turntable.global_transform = hangar.lift_transform()
+		cam.environment = _hangar_env
+		_track_sun.visible = false
+		# entrada: a câmera chega de longe, girando até a frente da nave
+		focus_cat = ""
+		_g = {"yaw": GARAGE_YAW + 0.95, "h": 0.46, "dist": 12.0, "at": Vector3(0, 0.6, 0)}
+		_gv = {"yaw": 0.0, "h": 0.0, "dist": 0.0, "at": Vector3.ZERO}
+		cam_target_dist = GARAGE_DIST
 	else:
 		if hangar:
 			hangar.root.visible = false
+		cam.environment = null
+		_track_sun.visible = true
 		turntable.transform = _track_xf
+
+
+var _hangar_env: Environment
+
+
+## Amortecimento crítico: parte e chega devagar, sem passar do ponto.
+static func damp(cur, vel, to, time: float, dt: float) -> Array:
+	var w := 2.0 / time
+	var x := w * dt
+	var ex := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var ch = cur - to
+	var tmp = (vel + ch * w) * dt
+	return [to + (ch + tmp) * ex, (vel - tmp * w) * ex]
+
+
+## Hangar: a câmera viaja até a peça; hold > 0 volta sozinha à visão geral depois desse tempo.
+func focus_part(cat: String, hold := 0.0) -> void:
+	focus_cat = cat
+	_focus_left = hold
+	auto_spin = true
+	_spin_t = 0.0
+	if cat != "":
+		car.highlight(cat)
+
+
+## Ponto da peça na nave, no espaço do hangar.
+func part_point(anchor: Vector3) -> Vector3:
+	return hangar.root.to_local(car.global_transform * anchor)
+
+
+func _garage_camera(delta: float) -> void:
+	var dt := minf(delta, 0.05)
+	_spin_t += dt
+	if focus_cat != "" and _focus_left > 0.0:
+		_focus_left -= dt
+		if _focus_left <= 0.0:
+			focus_cat = ""
+			_spin_t = 0.0
+	if not auto_spin and _touches.is_empty():
+		_idle_t += dt
+		if _idle_t > 5.0:
+			auto_spin = true
+			_spin_t = 0.0
+			cam_target_dist = GARAGE_DIST
+	else:
+		_idle_t = 0.0
+	if not auto_spin:
+		# dedo no comando: gira com inércia
+		if _touches.is_empty():
+			yaw_vel = lerpf(yaw_vel, 0.0, minf(1.0, dt * 3.0))
+			_g.yaw += yaw_vel * dt
+		_gv.yaw = 0.0
+		focus_cat = ""
+	else:
+		var v: Dictionary = PART_VIEW.get(focus_cat, {})
+		var ty: float = float(v.yaw) + sin(_spin_t * 0.5) * 0.10 if not v.is_empty() else GARAGE_YAW + sin(_spin_t * 0.24) * 0.62
+		var to: float = float(_g.yaw) + angle_difference(float(_g.yaw), ty)
+		var r := damp(float(_g.yaw), float(_gv.yaw), to, 0.75, dt)
+		_g.yaw = r[0]
+		_gv.yaw = r[1]
+	var fv: Dictionary = PART_VIEW.get(focus_cat, {"h": 0.27, "dist": cam_target_dist, "at": Vector3(0, 0.36, 0)})
+	for key: String in ["h", "dist", "at"]:
+		var r := damp(_g[key], _gv[key], fv[key], 0.62, dt)
+		_g[key] = r[0]
+		_gv[key] = r[1]
+	yaw = _g.yaw
+	cam_dist = _g.dist
+	cam_focus = _g.at
 
 
 ## Plataforma holográfica do Hangar: anéis luminosos girando sob a nave.
@@ -246,8 +341,7 @@ func set_camera_mode(mode: String) -> void:
 			yaw = 0.42
 			yaw_vel = 0.0
 		"garage":
-			cam_target_dist = 8.4
-			cam_focus = Vector3(0, 0.3, 0)
+			cam_target_dist = GARAGE_DIST
 		_:
 			cam_target_dist = 9.5
 			cam_focus = Vector3(0, -1.0, 0)
@@ -255,20 +349,15 @@ func set_camera_mode(mode: String) -> void:
 
 func _process(delta: float) -> void:
 	if current_name == "garage":
-		if auto_spin:
-			# vaivém suave pelo arco da frente do hangar (a equipe trabalha atrás da nave)
-			_spin_t += delta
-			yaw = lerpf(yaw, GARAGE_YAW + sin(_spin_t * 0.21) * 0.75, minf(1.0, delta * 1.6))
-		else:
-			yaw_vel = lerpf(yaw_vel, 0.0, delta * 3.0)
-			yaw += yaw_vel * delta
+		_garage_camera(delta)
 	elif current_name == "home":
 		_spin_t += delta
 		yaw_vel = lerpf(yaw_vel, 0.0, delta * 3.0)
 		yaw += yaw_vel * delta + cos(_spin_t * 0.35) * 0.035 * delta
-	cam_dist = lerpf(cam_dist, cam_target_dist, minf(1.0, delta * 5.0))
+	if current_name != "garage":
+		cam_dist = lerpf(cam_dist, cam_target_dist, minf(1.0, delta * 5.0))
 	# órbita no referencial do carro (+Z = atrás do carro)
-	var hk := 0.24 if current_name == "garage" else 0.4
+	var hk: float = float(_g.h) if current_name == "garage" else 0.4
 	var local := Vector3(sin(yaw), 0.0, cos(yaw)) * cam_dist * 0.92 + Vector3(0, cam_dist * hk, 0)
 	var focus := cam_focus + Vector3(0, 0.6, 0)
 	var xf := turntable.global_transform
@@ -288,6 +377,14 @@ func _process(delta: float) -> void:
 
 
 ## Gestos no showroom (garagem): arrastar gira, pinça aproxima.
+## Dedo encostou: só registra; a câmera automática continua até virar arrasto (toque curto escolhe).
+func touch_began(ev: InputEventScreenTouch) -> void:
+	_touches[ev.index] = ev.position
+	if _touches.size() == 2:
+		var pts: Array = _touches.values()
+		_pinch0 = (pts[0] as Vector2).distance_to(pts[1])
+
+
 func showroom_input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
@@ -297,25 +394,28 @@ func showroom_input(ev: InputEvent) -> void:
 		if _touches.size() == 2:
 			var pts: Array = _touches.values()
 			_pinch0 = (pts[0] as Vector2).distance_to(pts[1])
-		auto_spin = false
 	elif ev is InputEventScreenDrag:
 		_touches[ev.index] = ev.position
+		if auto_spin:
+			auto_spin = false
+			yaw_vel = 0.0
+			cam_target_dist = clampf(float(_g.dist), 4.4, 9.2)
 		if _touches.size() == 1:
-			yaw += ev.relative.x * 0.008
+			_g.yaw += ev.relative.x * 0.008
 			yaw_vel = ev.velocity.x * 0.004
 		elif _touches.size() == 2:
 			var pts: Array = _touches.values()
 			var d := (pts[0] as Vector2).distance_to(pts[1])
 			if _pinch0 > 0.0:
-				cam_target_dist = clampf(cam_target_dist * _pinch0 / d, 4.2, 11.0)
+				cam_target_dist = clampf(cam_target_dist * _pinch0 / d, 4.4, 9.2)
 			_pinch0 = d
 	elif ev is InputEventMagnifyGesture:
-		cam_target_dist = clampf(cam_target_dist / ev.factor, 4.2, 11.0)
+		cam_target_dist = clampf(cam_target_dist / ev.factor, 4.4, 9.2)
 	elif ev is InputEventMouseButton and ev.pressed:
 		if ev.button_index == MOUSE_BUTTON_WHEEL_UP:
-			cam_target_dist = clampf(cam_target_dist - 0.5, 4.2, 11.0)
+			cam_target_dist = clampf(cam_target_dist - 0.5, 4.4, 9.2)
 		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			cam_target_dist = clampf(cam_target_dist + 0.5, 4.2, 11.0)
+			cam_target_dist = clampf(cam_target_dist + 0.5, 4.4, 9.2)
 
 
 func _on_screen(name: String, a: Dictionary) -> void:

@@ -16,7 +16,10 @@ const USES := {"credits": "Moedas: sorteiam e compram peças da nave.", "tokens"
 const COLORS := {"credits": Color("ffc83d"), "tokens": Color("ff6a2a"), "diamonds": Color("5ee7ff")}
 const POS_MULT: Array[float] = [1.0, 0.8, 0.68, 0.58, 0.5, 0.44, 0.38, 0.33, 0.3, 0.28, 0.26, 0.24, 0.22, 0.21, 0.2, 0.2]
 const CRATE_COST := 25  ## diamantes
-const COND_RECOVER_COST := 400
+## Quanto vale cada ganho fora das corridas, em "sorteios" (fração do custo de um sorteio de peça).
+## Assim o prêmio acompanha o avanço nas ligas sem nunca encher o bolso do jogador.
+const LEVEL_UP_DRAWS := 0.25
+const COND_RECOVER_DRAWS := 0.5
 const DRAW_MAX_LEVEL := 10
 const INV_BASE_SLOTS := 20
 const INV_MAX_SLOTS := 40
@@ -38,9 +41,29 @@ static func spend(p: Dictionary, cost: Dictionary) -> bool:
 	return true
 
 
+## Moedas equivalentes a `f` sorteios no nível atual do jogador (arredonda de 5 em 5).
+static func draws_value(p: Dictionary, f: float) -> int:
+	return maxi(5, int(round(draw_cost(p) * f / 5.0)) * 5)
+
+
+## Converte "draws" (fração de sorteio) em Moedas para mostrar ou conceder.
+static func resolve(p: Dictionary, reward: Dictionary) -> Dictionary:
+	if not reward.has("draws"):
+		return reward
+	var r := reward.duplicate()
+	r.erase("draws")
+	r.credits = int(r.get("credits", 0)) + draws_value(p, float(reward.draws))
+	return r
+
+
+static func recover_cost(p: Dictionary) -> int:
+	return draws_value(p, COND_RECOVER_DRAWS)
+
+
 ## Aplica uma recompensa. Retorna a lista de itens concedidos (inclui peças de caixas).
 static func grant(p: Dictionary, reward: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
 	var out := {"parts": [], "level_ups": 0}
+	reward = resolve(p, reward)
 	for k in reward:
 		if k in CURRENCIES:
 			p.currencies[k] = int(p.currencies.get(k, 0)) + int(reward[k])
@@ -73,9 +96,9 @@ static func add_xp(p: Dictionary, xp: int) -> int:
 		p.xp = int(p.xp) - xp_needed(int(p.level))
 		p.level = int(p.level) + 1
 		ups += 1
-		p.currencies.credits = int(p.currencies.credits) + 250 * int(p.level)
+		p.currencies.credits = int(p.currencies.credits) + draws_value(p, LEVEL_UP_DRAWS)
 		if int(p.level) % 5 == 0:
-			p.currencies.tokens = int(p.currencies.tokens) + 2
+			p.currencies.tokens = int(p.currencies.tokens) + 1
 	return ups
 
 
@@ -186,19 +209,19 @@ static func buy_crate(p: Dictionary, rng: RandomNumberGenerator = null) -> Dicti
 	return open_crate(p, rng)
 
 
-## Parte do custo de um sorteio paga em créditos por posição (1º = um sorteio inteiro).
-const CREDIT_SHARE: Array[float] = [1.0, 0.75, 0.6, 0.48, 0.38, 0.3, 0.24, 0.18]
+## Parte do custo de um sorteio paga em Moedas por posição (1º = quase meio sorteio).
+const CREDIT_SHARE: Array[float] = [0.45, 0.33, 0.25, 0.19, 0.14, 0.1, 0.07, 0.04]
+const FREE_RACE_MULT := 0.5
+## Chance de o pódio trazer uma peça de bônus (1º, 2º, 3º).
+const PODIUM_PART_CHANCE: Array[float] = [0.3, 0.15, 0.08]
 
 
-## Créditos da corrida: o vencedor recebe exatamente o custo de um sorteio de peça no
-## Hangar; cada posição abaixo recebe menos (campos de 16 usam a escala de 8 esticada).
+## Moedas da corrida: uma fração do custo de um sorteio no Hangar; cada posição abaixo recebe menos (campos de 16 usam a escala de 8 esticada).
 static func race_credits(draw_price: int, pos: int, field: int) -> int:
 	var i := clampi(pos - 1, 0, CREDIT_SHARE.size() - 1)
 	if field > CREDIT_SHARE.size():
 		i = clampi(int((pos - 1) * float(CREDIT_SHARE.size()) / field), 0, CREDIT_SHARE.size() - 1)
-	if i == 0:
-		return draw_price
-	return maxi(10, int(round(draw_price * CREDIT_SHARE[i] / 10.0)) * 10)
+	return maxi(5, int(round(draw_price * CREDIT_SHARE[i] / 5.0)) * 5)
 
 
 ## Recompensa de uma corrida de liga/livre conforme posição.
@@ -207,16 +230,15 @@ static func race_reward(stage: Dictionary, pos: int, field: int, free_race: bool
 	if field > 8:
 		m = POS_MULT[clampi(int((pos - 1) * 8.0 / field), 0, 7)]
 	var r: Dictionary = stage.reward
-	var f := 0.6 if free_race else 1.0
-	var cr := int(round(float(r.credits) * m * f / 10.0)) * 10
-	if draw_price > 0:
-		cr = race_credits(draw_price, pos, field)
+	var f := FREE_RACE_MULT if free_race else 1.0
+	var base := draw_price if draw_price > 0 else int(r.credits)
+	var cr := maxi(5, int(round(race_credits(base, pos, field) * f / 5.0)) * 5)
 	return {"credits": cr, "xp": int(round(float(r.xp) * (0.5 + 0.5 * m)))}
 
 
-## Peça bônus para pódio (nível da Oficina − 1, mínimo 1).
+## Peça bônus do pódio: é sorte, não garantia (nível da Oficina para o 1º; um abaixo para 2º e 3º).
 static func podium_part(p: Dictionary, pos: int, rng: RandomNumberGenerator) -> Dictionary:
-	if pos > 3:
+	if pos > 3 or rng.randf() >= PODIUM_PART_CHANCE[pos - 1]:
 		return {}
 	var lv := maxi(1, shop_level(p) - (0 if pos == 1 else 1))
 	return {"cat": ShipStats.CATS[rng.randi() % 5], "level": lv}

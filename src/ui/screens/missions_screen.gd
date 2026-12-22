@@ -198,7 +198,7 @@ func _mission_row(i: int) -> Control:
 	if m.claimed:
 		right.add_child(ListKit.done_mark(44.0))
 	else:
-		var rc := ListKit.reward_chips(m.reward, 22)
+		var rc := ListKit.reward_chips(Economy.resolve(p(), m.reward), 22)
 		rc.alignment = BoxContainer.ALIGNMENT_CENTER
 		right.add_child(rc)
 		if ready:
@@ -273,7 +273,7 @@ func _ach_row(a: Dictionary) -> Control:
 	if state == "claimed":
 		right.add_child(ListKit.done_mark(40.0))
 	else:
-		var rc := ListKit.reward_chips(a.reward, 20)
+		var rc := ListKit.reward_chips(Economy.resolve(p(), a.reward), 20)
 		rc.alignment = BoxContainer.ALIGNMENT_CENTER
 		right.add_child(rc)
 		if state == "ready":

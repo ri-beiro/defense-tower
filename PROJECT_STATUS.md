@@ -370,9 +370,26 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Desempenho** (qualidade média): montagem do mundo em menos de 0,5 s, 55–105 draw calls, ~250 mil triângulos.
 - **Testes**: `test_worlds_are_unique_and_clear` e `test_meshes_face_outward`.
 
+### Revisão 29 — economia mais justa, Passe Premium e hangar refeito
+- **Menos moedas** em todas as fontes: vencer paga até 45% de um sorteio (corrida livre, metade); peça no pódio é
+  por chance (30/15/8%); começo com 600 moedas; missões, passe, conquistas, Cosmos Prix e venda de peças reduzidos.
+  Na simulação de 30 etapas o jogador faz 35–39 sorteios (antes, cerca de 110).
+- **Passe em duas trilhas**: grátis e **Premium** (produto `racing_pass`, R$ 14,90, consumível, vale a temporada em
+  andamento): 30 prêmios maiores, +20% de XP do passe e entrega na hora dos níveis já alcançados.
+- **"Fundir tudo" removido**: fundir é só tocando em duas peças iguais ou arrastando uma sobre a outra.
+- **Hangar novo** (`HangarBuilder`, `HangarKit`): salão redondo com janela panorâmica, plataforma, braço robótico
+  com cinemática, telas holográficas, tanques, bancadas e anel de luz. 138 draw calls, ~267 mil triângulos.
+- **Equipe nova** (`MechanicNPC`): 4 mecânicos originais (solda, chave, prancheta, carrinho) e um robô ajudante;
+  piscam, comemoram, acenam ao toque e saem da frente da câmera.
+- **Foco da nave** (`main_menu.gd`): câmera amortecida com um enquadramento por peça (`PART_VIEW`); tocar na peça na
+  nave ou no cartão foca; instalar aproxima, o braço trabalha e a equipe comemora; volta sozinha após 5 s.
+- **Ícones das melhorias**: 65 modelos 3D (5 peças × 13 níveis) em `assets/icons/parts/`.
+- **Luz**: `diffuse_burley` saiu dos shaders do mundo (dava difusa preta no renderizador de teste por software; em aparelho não foi medido).
+- **Testes**: `test_hangar.gd` e `test_pass_premium`. QA: `--qa-call=inspect_<peça>|install_<peça>|tap_<x>_<y>`.
+
 ## Testes
 
-`godot --headless --path . -s res://tests/run_tests.gd` (≈1530 asserções; `-- <filtro> <parte>/<total>` roda só uma parte): pista/curvatura, troca de faixa, limites, turbo e
+`godot --headless --path . -s res://tests/run_tests.gd` (≈1820 asserções; `-- <filtro> <parte>/<total>` roda só uma parte): pista/curvatura, troca de faixa, limites, turbo e
 superaquecimento, portões/cartas (6 tipos × 4 raridades)/mísseis/escudos/impulso/saída de curva, batida traseira, IA, colisões, ultrapassagens, determinismo, corrida completa,
 merge (válido, 12+12=13, nível 13 não funde, categorias diferentes, mesma peça), pilotos/maestria/condição, economia, desbloqueios,
 save/load, save corrompido → backup, variedade dos traçados, portões e placas de turbo, migração, GP completo, passe, missões e relógio voltando, conquistas, e simulação de

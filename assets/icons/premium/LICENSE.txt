@@ -1,7 +1,6 @@
 Ícones premium do COSMO RACERS — renderizados em 3D (Blender/Cycles) por tools/blender/render_icons.py.
 
-Modelos próprios do projeto (sem terceiros): moeda, diamante, peça de quebra-cabeça (peça de piloto),
-peças da nave (propulsor, casco, asas, escudo, reator), medalhões de fundo.
+Modelos próprios do projeto (sem terceiros): moeda, diamante, peça de quebra-cabeça (peça de piloto), medalhões de fundo.
 
 Silhuetas extrudadas em 3D a partir de game-icons.net — Creative Commons Attribution 3.0 (CC BY 3.0)
 https://creativecommons.org/licenses/by/3.0/

@@ -28,7 +28,7 @@
    "desc": "Menu, HUD da corrida, tema, ícones, pop-ups",
    "path": "src/ui",
    "files": 23,
-   "lines": 4864,
+   "lines": 4980,
    "skills": [
     {
      "skill": "visual-critique:critique-screen",
@@ -55,7 +55,7 @@
    "desc": "Hangar, pilotos, ligas, loja, passe, missões, ajustes",
    "path": "src/ui/screens",
    "files": 11,
-   "lines": 3217,
+   "lines": 3570,
    "skills": [
     {
      "skill": "visual-critique:critique-ux",
@@ -82,7 +82,7 @@
    "desc": "GameManager, eventos, banco de dados, QA",
    "path": "src/core",
    "files": 4,
-   "lines": 569,
+   "lines": 599,
    "skills": [
     {
      "skill": "ponytail",
@@ -128,7 +128,7 @@
    "desc": "Modelo e visual da nave",
    "path": "src/vehicles",
    "files": 3,
-   "lines": 761,
+   "lines": 797,
    "skills": [
     {
      "skill": "ponytail",
@@ -142,8 +142,8 @@
    "layer": 2,
    "desc": "Oficina e mecânicos",
    "path": "src/world",
-   "files": 2,
-   "lines": 940,
+   "files": 3,
+   "lines": 1498,
    "skills": [
     {
      "skill": "ponytail",
@@ -173,7 +173,7 @@
    "desc": "Moedas, loja, compras Google Play, anúncios",
    "path": "src/economy",
    "files": 5,
-   "lines": 853,
+   "lines": 912,
    "skills": [
     {
      "skill": "security-review",
@@ -196,7 +196,7 @@
    "desc": "Ligas e Racing Pass",
    "path": "src/progression",
    "files": 2,
-   "lines": 156,
+   "lines": 225,
    "skills": [
     {
      "skill": "orch-change-feature",
@@ -264,7 +264,7 @@
    "desc": "Peças da nave, sorteio, fusão",
    "path": "src/upgrades",
    "files": 1,
-   "lines": 142,
+   "lines": 143,
    "skills": [
     {
      "skill": "tdd-workflow",
@@ -313,7 +313,7 @@
    "desc": "Cartas, circuitos, pilotos, ligas, progressão",
    "path": "data",
    "files": 6,
-   "lines": 22196,
+   "lines": 22284,
    "skills": [
     {
      "skill": "plan-prd",
@@ -350,8 +350,8 @@
    "layer": 5,
    "desc": "Bateria automática (CI)",
    "path": "tests",
-   "files": 5,
-   "lines": 1433,
+   "files": 6,
+   "lines": 1583,
    "skills": [
     {
      "skill": "tdd-workflow",
@@ -372,7 +372,7 @@
   {
    "from": "telas",
    "to": "ui",
-   "count": 62,
+   "count": 64,
    "kinds": [
     "usa classe"
    ]
@@ -391,6 +391,15 @@
    "to": "corrida",
    "count": 15,
    "kinds": [
+    "usa classe"
+   ]
+  },
+  {
+   "from": "telas",
+   "to": "economia",
+   "count": 12,
+   "kinds": [
+    "autoload",
     "usa classe"
    ]
   },
@@ -421,15 +430,6 @@
   {
    "from": "ui",
    "to": "core",
-   "count": 8,
-   "kinds": [
-    "autoload",
-    "usa classe"
-   ]
-  },
-  {
-   "from": "telas",
-   "to": "economia",
    "count": 8,
    "kinds": [
     "autoload",
@@ -504,6 +504,14 @@
    ]
   },
   {
+   "from": "ui",
+   "to": "naves",
+   "count": 4,
+   "kinds": [
+    "usa classe"
+   ]
+  },
+  {
    "from": "telas",
    "to": "missoes",
    "count": 4,
@@ -521,11 +529,28 @@
    ]
   },
   {
+   "from": "core",
+   "to": "progressao",
+   "count": 3,
+   "kinds": [
+    "usa classe"
+   ]
+  },
+  {
    "from": "economia",
    "to": "plugins",
    "count": 3,
    "kinds": [
     "plugin Android"
+   ]
+  },
+  {
+   "from": "economia",
+   "to": "core",
+   "count": 3,
+   "kinds": [
+    "autoload",
+    "usa classe"
    ]
   },
   {
@@ -546,6 +571,15 @@
   },
   {
    "from": "ui",
+   "to": "save",
+   "count": 3,
+   "kinds": [
+    "autoload",
+    "usa classe"
+   ]
+  },
+  {
+   "from": "telas",
    "to": "naves",
    "count": 3,
    "kinds": [
@@ -553,11 +587,26 @@
    ]
   },
   {
-   "from": "ui",
-   "to": "save",
+   "from": "mundo",
+   "to": "corrida",
    "count": 3,
    "kinds": [
-    "autoload",
+    "usa classe"
+   ]
+  },
+  {
+   "from": "testes",
+   "to": "mundo",
+   "count": 3,
+   "kinds": [
+    "usa classe"
+   ]
+  },
+  {
+   "from": "testes",
+   "to": "naves",
+   "count": 3,
+   "kinds": [
     "usa classe"
    ]
   },
@@ -579,7 +628,7 @@
   },
   {
    "from": "core",
-   "to": "progressao",
+   "to": "naves",
    "count": 2,
    "kinds": [
     "usa classe"
@@ -587,10 +636,9 @@
   },
   {
    "from": "economia",
-   "to": "core",
+   "to": "progressao",
    "count": 2,
    "kinds": [
-    "autoload",
     "usa classe"
    ]
   },
@@ -628,14 +676,6 @@
   },
   {
    "from": "telas",
-   "to": "naves",
-   "count": 2,
-   "kinds": [
-    "usa classe"
-   ]
-  },
-  {
-   "from": "telas",
    "to": "corrida",
    "count": 2,
    "kinds": [
@@ -644,15 +684,16 @@
   },
   {
    "from": "testes",
-   "to": "save",
+   "to": "ui",
    "count": 2,
    "kinds": [
+    "carrega",
     "usa classe"
    ]
   },
   {
    "from": "testes",
-   "to": "naves",
+   "to": "save",
    "count": 2,
    "kinds": [
     "usa classe"
@@ -716,14 +757,6 @@
   },
   {
    "from": "core",
-   "to": "naves",
-   "count": 1,
-   "kinds": [
-    "usa classe"
-   ]
-  },
-  {
-   "from": "core",
    "to": "gp",
    "count": 1,
    "kinds": [
@@ -741,6 +774,14 @@
   {
    "from": "core",
    "to": "economia",
+   "count": 1,
+   "kinds": [
+    "usa classe"
+   ]
+  },
+  {
+   "from": "core",
+   "to": "pecas",
    "count": 1,
    "kinds": [
     "usa classe"
@@ -1019,6 +1060,14 @@
    ]
   },
   {
+   "from": "pecas",
+   "to": "economia",
+   "count": 1,
+   "kinds": [
+    "usa classe"
+   ]
+  },
+  {
    "from": "testes",
    "to": "pecas",
    "count": 1,
@@ -1116,7 +1165,7 @@
    "kind": "dados",
    "class": "",
    "autoload": "",
-   "lines": 778,
+   "lines": 777,
    "in": 1,
    "out": 0
   },
@@ -1126,7 +1175,7 @@
    "kind": "dados",
    "class": "",
    "autoload": "",
-   "lines": 585,
+   "lines": 674,
    "in": 1,
    "out": 0
   },
@@ -1193,22 +1242,22 @@
   {
    "id": "src/core/game_manager.gd",
    "module": "core",
-   "lines": 202,
+   "lines": 203,
    "class": "",
    "autoload": "GameManager",
    "kind": "script",
-   "in": 14,
+   "in": 15,
    "out": 15
   },
   {
    "id": "src/core/qa_autoplay.gd",
    "module": "core",
-   "lines": 208,
+   "lines": 237,
    "class": "QAAutoplay",
    "autoload": "",
    "kind": "script",
    "in": 2,
-   "out": 7
+   "out": 10
   },
   {
    "id": "src/drivers/driver_system.gd",
@@ -1233,21 +1282,21 @@
   {
    "id": "src/economy/billing.gd",
    "module": "economia",
-   "lines": 195,
+   "lines": 213,
    "class": "",
    "autoload": "Billing",
    "kind": "script",
-   "in": 2,
-   "out": 7
+   "in": 3,
+   "out": 9
   },
   {
    "id": "src/economy/economy.gd",
    "module": "economia",
-   "lines": 223,
+   "lines": 245,
    "class": "Economy",
    "autoload": "",
    "kind": "script",
-   "in": 13,
+   "in": 17,
    "out": 3
   },
   {
@@ -1263,12 +1312,12 @@
   {
    "id": "src/economy/shop_system.gd",
    "module": "economia",
-   "lines": 168,
+   "lines": 187,
    "class": "ShopSystem",
    "autoload": "",
    "kind": "script",
    "in": 4,
-   "out": 3
+   "out": 4
   },
   {
    "id": "src/grandprix/grand_prix.gd",
@@ -1303,11 +1352,11 @@
   {
    "id": "src/progression/pass_system.gd",
    "module": "progressao",
-   "lines": 89,
+   "lines": 158,
    "class": "PassSystem",
    "autoload": "",
    "kind": "script",
-   "in": 5,
+   "in": 8,
    "out": 3
   },
   {
@@ -1367,7 +1416,7 @@
    "class": "MeshKit",
    "autoload": "",
    "kind": "script",
-   "in": 4,
+   "in": 7,
    "out": 0
   },
   {
@@ -1567,7 +1616,7 @@
    "class": "CurrencyIcon",
    "autoload": "",
    "kind": "script",
-   "in": 5,
+   "in": 6,
    "out": 3
   },
   {
@@ -1633,22 +1682,22 @@
   {
    "id": "src/ui/main_menu.gd",
    "module": "ui",
-   "lines": 723,
+   "lines": 823,
    "class": "",
    "autoload": "",
    "kind": "script",
-   "in": 1,
+   "in": 2,
    "out": 34
   },
   {
    "id": "src/ui/menu_icon.gd",
    "module": "ui",
-   "lines": 279,
+   "lines": 295,
    "class": "MenuIcon",
    "autoload": "",
    "kind": "script",
-   "in": 18,
-   "out": 1
+   "in": 19,
+   "out": 2
   },
   {
    "id": "src/ui/race_dash.gd",
@@ -1713,7 +1762,7 @@
   {
    "id": "src/ui/screens/garage_screen.gd",
    "module": "telas",
-   "lines": 861,
+   "lines": 911,
    "class": "",
    "autoload": "",
    "kind": "script",
@@ -1728,7 +1777,7 @@
    "autoload": "",
    "kind": "script",
    "in": 1,
-   "out": 11
+   "out": 12
   },
   {
    "id": "src/ui/screens/home_screen.gd",
@@ -1758,17 +1807,17 @@
    "autoload": "",
    "kind": "script",
    "in": 1,
-   "out": 11
+   "out": 12
   },
   {
    "id": "src/ui/screens/pass_screen.gd",
    "module": "telas",
-   "lines": 170,
+   "lines": 473,
    "class": "",
    "autoload": "",
    "kind": "script",
    "in": 1,
-   "out": 10
+   "out": 15
   },
   {
    "id": "src/ui/screens/prerace_screen.gd",
@@ -1817,7 +1866,7 @@
    "class": "SkinBox",
    "autoload": "",
    "kind": "script",
-   "in": 12,
+   "in": 13,
    "out": 0
   },
   {
@@ -1873,12 +1922,12 @@
   {
    "id": "src/upgrades/part_inventory.gd",
    "module": "pecas",
-   "lines": 142,
+   "lines": 143,
    "class": "PartInventory",
    "autoload": "",
    "kind": "script",
-   "in": 5,
-   "out": 1
+   "in": 6,
+   "out": 2
   },
   {
    "id": "src/vehicles/ribbon_trail.gd",
@@ -1897,13 +1946,13 @@
    "class": "ShipStats",
    "autoload": "",
    "kind": "script",
-   "in": 13,
+   "in": 17,
    "out": 0
   },
   {
    "id": "src/vehicles/ship_visual.gd",
    "module": "naves",
-   "lines": 559,
+   "lines": 595,
    "class": "ShipVisual",
    "autoload": "",
    "kind": "script",
@@ -1913,32 +1962,42 @@
   {
    "id": "src/world/hangar_builder.gd",
    "module": "mundo",
-   "lines": 532,
+   "lines": 778,
    "class": "HangarBuilder",
    "autoload": "",
    "kind": "script",
-   "in": 1,
+   "in": 2,
+   "out": 3
+  },
+  {
+   "id": "src/world/hangar_kit.gd",
+   "module": "mundo",
+   "lines": 86,
+   "class": "HangarKit",
+   "autoload": "",
+   "kind": "script",
+   "in": 3,
    "out": 1
   },
   {
    "id": "src/world/mechanic_npc.gd",
    "module": "mundo",
-   "lines": 408,
+   "lines": 634,
    "class": "MechanicNPC",
    "autoload": "",
    "kind": "script",
-   "in": 1,
-   "out": 0
+   "in": 2,
+   "out": 2
   },
   {
    "id": "tests/run_tests.gd",
    "module": "testes",
-   "lines": 42,
+   "lines": 43,
    "class": "",
    "autoload": "",
    "kind": "script",
    "in": 0,
-   "out": 4
+   "out": 5
   },
   {
    "id": "tests/test_base.gd",
@@ -1947,13 +2006,23 @@
    "class": "TestBase",
    "autoload": "",
    "kind": "script",
-   "in": 4,
+   "in": 5,
    "out": 0
+  },
+  {
+   "id": "tests/test_hangar.gd",
+   "module": "testes",
+   "lines": 97,
+   "class": "",
+   "autoload": "",
+   "kind": "script",
+   "in": 1,
+   "out": 7
   },
   {
    "id": "tests/test_progression.gd",
    "module": "testes",
-   "lines": 500,
+   "lines": 552,
    "class": "",
    "autoload": "",
    "kind": "script",
@@ -2084,7 +2153,7 @@
    "from": "src/core/game_manager.gd",
    "to": "src/economy/economy.gd",
    "kind": "usa classe",
-   "count": 6,
+   "count": 7,
    "example": "reward = Economy.race_reward(stage, pos, field, req.mode == \"free\", Economy.draw_cost(pr))"
   },
   {
@@ -2161,8 +2230,15 @@
    "from": "src/core/qa_autoplay.gd",
    "to": "src/core/game_manager.gd",
    "kind": "autoload",
-   "count": 1,
+   "count": 2,
    "example": "GameManager.call_deferred(\"start_league\", int(Save.profile.leagues.unlocked))"
+  },
+  {
+   "from": "src/core/qa_autoplay.gd",
+   "to": "src/progression/pass_system.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "PassSystem.refresh(Save.profile, GameManager.now())"
   },
   {
    "from": "src/core/qa_autoplay.gd",
@@ -2189,7 +2265,7 @@
    "from": "src/core/qa_autoplay.gd",
    "to": "src/save/save_system.gd",
    "kind": "autoload",
-   "count": 1,
+   "count": 9,
    "example": "GameManager.call_deferred(\"start_league\", int(Save.profile.leagues.unlocked))"
   },
   {
@@ -2198,6 +2274,20 @@
    "kind": "usa classe",
    "count": 1,
    "example": "sim.events.append_array(CardSystem.apply(sim, sim.player, id))"
+  },
+  {
+   "from": "src/core/qa_autoplay.gd",
+   "to": "src/upgrades/part_inventory.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "PartInventory.find(Save.profile, int(Save.profile.equipped[ShipStats.CATS[i]])).level = int(lvs[mini(i, lvs.size() - 1)]"
+  },
+  {
+   "from": "src/core/qa_autoplay.gd",
+   "to": "src/vehicles/ship_stats.gd",
+   "kind": "usa classe",
+   "count": 2,
+   "example": "for i in ShipStats.CATS.size():"
   },
   {
    "from": "src/drivers/driver_system.gd",
@@ -2238,15 +2328,22 @@
    "from": "src/economy/billing.gd",
    "to": "src/audio/audio_manager.gd",
    "kind": "autoload",
-   "count": 1,
-   "example": "Audio.play(\"reward\")"
+   "count": 2,
+   "example": "Audio.play(\"win\", -4.0)"
   },
   {
    "from": "src/economy/billing.gd",
    "to": "src/core/events.gd",
    "kind": "autoload",
-   "count": 3,
-   "example": "Events.toast.emit(\"Pagamento pendente: os diamantes chegam quando ele for aprovado.\", \"info\")"
+   "count": 5,
+   "example": "Events.toast.emit(\"Pagamento pendente: a compra chega quando ele for aprovado.\", \"info\")"
+  },
+  {
+   "from": "src/economy/billing.gd",
+   "to": "src/core/game_manager.gd",
+   "kind": "autoload",
+   "count": 1,
+   "example": "PassSystem.refresh(Save.profile, GameManager.now())  # vale para a temporada atual"
   },
   {
    "from": "src/economy/billing.gd",
@@ -2260,14 +2357,21 @@
    "to": "src/economy/shop_system.gd",
    "kind": "usa classe",
    "count": 3,
-   "example": "return String(_prices.get(id, ShopSystem.diamond_pack(id).get(\"brl\", \"\")))"
+   "example": "return String(_prices.get(id, ShopSystem.ref_price(id)))"
+  },
+  {
+   "from": "src/economy/billing.gd",
+   "to": "src/progression/pass_system.gd",
+   "kind": "usa classe",
+   "count": 3,
+   "example": "if ids.has(PassSystem.PRODUCT):"
   },
   {
    "from": "src/economy/billing.gd",
    "to": "src/save/save_system.gd",
    "kind": "autoload",
-   "count": 2,
-   "example": "total += ShopSystem.grant_purchase(Save.profile, token, Array(pu.get(\"product_ids\", [])))"
+   "count": 4,
+   "example": "var fresh: bool = not (Save.profile.shop.granted as Array).has(token)"
   },
   {
    "from": "src/economy/billing.gd",
@@ -2317,6 +2421,13 @@
    "kind": "usa classe",
    "count": 2,
    "example": "return MissionSystem.day_key(int(MissionSystem.effective_now(p, now).now))"
+  },
+  {
+   "from": "src/economy/shop_system.gd",
+   "to": "src/progression/pass_system.gd",
+   "kind": "usa classe",
+   "count": 5,
+   "example": "out.append(PassSystem.PRODUCT)"
   },
   {
    "from": "src/economy/shop_system.gd",
@@ -2385,8 +2496,8 @@
    "from": "src/progression/pass_system.gd",
    "to": "src/economy/economy.gd",
    "kind": "usa classe",
-   "count": 1,
-   "example": "return Economy.grant(p, levels()[level - 1].reward)"
+   "count": 3,
+   "example": "return Economy.grant(p, reward(level, premium))"
   },
   {
    "from": "src/progression/pass_system.gd",
@@ -3299,6 +3410,13 @@
    "example": "var a := IconArt.new(self, size)"
   },
   {
+   "from": "src/ui/menu_icon.gd",
+   "to": "src/vehicles/ship_stats.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "level = clampi(lv, 1, ShipStats.MAX_LEVEL)"
+  },
+  {
    "from": "src/ui/race_dash.gd",
    "to": "src/ui/menu_icon.gd",
    "kind": "usa classe",
@@ -3597,7 +3715,7 @@
    "to": "src/economy/economy.gd",
    "kind": "usa classe",
    "count": 2,
-   "example": "var rc := UI.button(\"RECUPERAR\\n%s moedas\" % UI.fmt_int(Economy.COND_RECOVER_COST), \"secondary\", 20, 76)"
+   "example": "var rc := UI.button(\"RECUPERAR\\n%s moedas\" % UI.fmt_int(Economy.recover_cost(pr)), \"secondary\", 20, 76)"
   },
   {
    "from": "src/ui/screens/drivers_screen.gd",
@@ -3645,14 +3763,14 @@
    "from": "src/ui/screens/garage_screen.gd",
    "to": "src/audio/audio_manager.gd",
    "kind": "autoload",
-   "count": 13,
-   "example": "Audio.play(\"error\"), \"AMPLIAR\"))"
+   "count": 14,
+   "example": "Audio.play(\"click\", -8.0, 1.3)"
   },
   {
    "from": "src/ui/screens/garage_screen.gd",
    "to": "src/core/events.gd",
    "kind": "autoload",
-   "count": 3,
+   "count": 2,
    "example": "Events.currencies_changed.emit()"
   },
   {
@@ -3673,7 +3791,7 @@
    "from": "src/ui/screens/garage_screen.gd",
    "to": "src/save/save_system.gd",
    "kind": "autoload",
-   "count": 7,
+   "count": 6,
    "example": "Save.mark_dirty()"
   },
   {
@@ -3687,8 +3805,8 @@
    "from": "src/ui/screens/garage_screen.gd",
    "to": "src/ui/menu_icon.gd",
    "kind": "usa classe",
-   "count": 4,
-   "example": "var ic := MenuIcon.new().setup(cat, col.lightened(0.35))"
+   "count": 5,
+   "example": "bolt.texture = MenuIcon.image(\"high_voltage\") if ResourceLoader.exists(\"res://assets/icons/fluent/high_voltage.png\") els"
   },
   {
    "from": "src/ui/screens/garage_screen.gd",
@@ -3701,28 +3819,28 @@
    "from": "src/ui/screens/garage_screen.gd",
    "to": "src/ui/skin_box.gd",
    "kind": "usa classe",
-   "count": 1,
-   "example": "var st := SkinBox.make(bg, 16, UI.YELLOW if (is_sel or mergeable) else col.darkened(0.15), 4 if is_sel else (3 if mergea"
+   "count": 2,
+   "example": "var st := SkinBox.make(bg, 22, edge, 4 if (target or focus) else 2, 6.0, 5.0, 0.12, 5)"
   },
   {
    "from": "src/ui/screens/garage_screen.gd",
    "to": "src/ui/ui.gd",
    "kind": "usa classe",
-   "count": 138,
+   "count": 136,
    "example": "UI.place(drag, Vector2(0, 0), Vector2(0, 190), Vector2(720, 410 + extra))"
   },
   {
    "from": "src/ui/screens/garage_screen.gd",
    "to": "src/upgrades/part_inventory.gd",
    "kind": "usa classe",
-   "count": 31,
+   "count": 28,
    "example": "if selected >= 0 and not PartInventory.find(p(), selected).is_empty():"
   },
   {
    "from": "src/ui/screens/garage_screen.gd",
    "to": "src/vehicles/ship_stats.gd",
    "kind": "usa classe",
-   "count": 38,
+   "count": 34,
    "example": "return ShipStats.level_color(level)"
   },
   {
@@ -3738,6 +3856,13 @@
    "kind": "autoload",
    "count": 2,
    "example": "GrandPrix.start(pr, GameManager.now())"
+  },
+  {
+   "from": "src/ui/screens/gp_screen.gd",
+   "to": "src/economy/economy.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "var rw: Array = c.reward_by_rank.map(func(r): return Economy.resolve(p(), r))"
   },
   {
    "from": "src/ui/screens/gp_screen.gd",
@@ -4021,6 +4146,13 @@
   },
   {
    "from": "src/ui/screens/missions_screen.gd",
+   "to": "src/economy/economy.gd",
+   "kind": "usa classe",
+   "count": 2,
+   "example": "var rc := ListKit.reward_chips(Economy.resolve(p(), m.reward), 22)"
+  },
+  {
+   "from": "src/ui/screens/missions_screen.gd",
    "to": "src/missions/mission_system.gd",
    "kind": "usa classe",
    "count": 15,
@@ -4079,8 +4211,8 @@
    "from": "src/ui/screens/pass_screen.gd",
    "to": "src/core/data_db.gd",
    "kind": "usa classe",
-   "count": 2,
-   "example": "for c in DataDB.progression().pass.challenges:"
+   "count": 1,
+   "example": "var list: Array = DataDB.progression().pass.challenges.duplicate()"
   },
   {
    "from": "src/ui/screens/pass_screen.gd",
@@ -4093,22 +4225,43 @@
    "from": "src/ui/screens/pass_screen.gd",
    "to": "src/core/game_manager.gd",
    "kind": "autoload",
-   "count": 1,
+   "count": 2,
    "example": "var now := GameManager.now()"
+  },
+  {
+   "from": "src/ui/screens/pass_screen.gd",
+   "to": "src/economy/billing.gd",
+   "kind": "autoload",
+   "count": 8,
+   "example": "if not Billing.changed.is_connected(_on_billing):"
+  },
+  {
+   "from": "src/ui/screens/pass_screen.gd",
+   "to": "src/economy/economy.gd",
+   "kind": "usa classe",
+   "count": 2,
+   "example": "var r := Economy.resolve(pr, PassSystem.reward(n, prem))"
   },
   {
    "from": "src/ui/screens/pass_screen.gd",
    "to": "src/progression/pass_system.gd",
    "kind": "usa classe",
-   "count": 11,
-   "example": "PassSystem.refresh(pr, now)"
+   "count": 21,
+   "example": "if PassSystem.refresh(pr, now):"
   },
   {
    "from": "src/ui/screens/pass_screen.gd",
    "to": "src/save/save_system.gd",
    "kind": "autoload",
+   "count": 2,
+   "example": "Save.mark_dirty()"
+  },
+  {
+   "from": "src/ui/screens/pass_screen.gd",
+   "to": "src/ui/currency_icon.gd",
+   "kind": "usa classe",
    "count": 1,
-   "example": "Save.save_now()"
+   "example": "var ic := CurrencyIcon.new()"
   },
   {
    "from": "src/ui/screens/pass_screen.gd",
@@ -4122,7 +4275,7 @@
    "to": "src/ui/menu_icon.gd",
    "kind": "usa classe",
    "count": 1,
-   "example": "var lk := MenuIcon.new().setup(\"lock\", Color(1, 1, 1, 0.55))"
+   "example": "var lk := MenuIcon.new().setup(\"lock\", Color.WHITE if locked_buy else Color(1, 1, 1, 0.5))"
   },
   {
    "from": "src/ui/screens/pass_screen.gd",
@@ -4133,10 +4286,24 @@
   },
   {
    "from": "src/ui/screens/pass_screen.gd",
+   "to": "src/ui/skin_box.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "var st := SkinBox.make(bg, 20, UI.GREEN if ready else (col if not claimed else col.darkened(0.55)), 3 if ready else 2, 8"
+  },
+  {
+   "from": "src/ui/screens/pass_screen.gd",
    "to": "src/ui/ui.gd",
    "kind": "usa classe",
-   "count": 46,
-   "example": "var note := UI.label(\"%d desafio%s em aberto nesta temporada\" % [ch_left, \"\" if ch_left == 1 else \"s\"], 19, UI.MUTED, \"B"
+   "count": 65,
+   "example": "v.add_child(UI.spacer(20))"
+  },
+  {
+   "from": "src/ui/screens/pass_screen.gd",
+   "to": "src/vehicles/ship_stats.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "t.append(\"%s nível %d\" % [ShipStats.CAT_NAMES[pt.cat], int(pt.level)])"
   },
   {
    "from": "src/ui/screens/prerace_screen.gd",
@@ -4374,7 +4541,7 @@
    "to": "src/ui/menu_icon.gd",
    "kind": "usa classe",
    "count": 1,
-   "example": "var mi := MenuIcon.new().setup(String(o.cat), ShipStats.level_color(int(o.level)))"
+   "example": "var mi := MenuIcon.new().part(String(o.cat), int(o.level))"
   },
   {
    "from": "src/ui/screens/shop_screen.gd",
@@ -4394,8 +4561,8 @@
    "from": "src/ui/screens/shop_screen.gd",
    "to": "src/vehicles/ship_stats.gd",
    "kind": "usa classe",
-   "count": 2,
-   "example": "var mi := MenuIcon.new().setup(String(o.cat), ShipStats.level_color(int(o.level)))"
+   "count": 1,
+   "example": "msg = \"Nova peça: %s nível %d\" % [ShipStats.CAT_NAMES[pt.cat], int(pt.level)]"
   },
   {
    "from": "src/ui/shine.gd",
@@ -4518,6 +4685,13 @@
   },
   {
    "from": "src/upgrades/part_inventory.gd",
+   "to": "src/economy/economy.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "return maxi(10, int(round(Economy.part_price(level) * 0.15 / 5.0)) * 5)"
+  },
+  {
+   "from": "src/upgrades/part_inventory.gd",
    "to": "src/vehicles/ship_stats.gd",
    "kind": "usa classe",
    "count": 3,
@@ -4539,10 +4713,45 @@
   },
   {
    "from": "src/world/hangar_builder.gd",
+   "to": "src/racing/mesh_kit.gd",
+   "kind": "usa classe",
+   "count": 61,
+   "example": "func _arc(k: MeshKit, prof: Array, a0: float, a1: float, seg: int, col: Color, g := Vector2.ZERO) -> void:"
+  },
+  {
+   "from": "src/world/hangar_builder.gd",
+   "to": "src/world/hangar_kit.gd",
+   "kind": "usa classe",
+   "count": 105,
+   "example": "_m = HangarKit.mat(0.0, 1.0, \"room\")"
+  },
+  {
+   "from": "src/world/hangar_builder.gd",
    "to": "src/world/mechanic_npc.gd",
    "kind": "usa classe",
-   "count": 5,
-   "example": "var welder := MechanicNPC.new()"
+   "count": 10,
+   "example": "var m := HangarKit.mat(MechanicNPC.FADE, 0.4, \"arm\")"
+  },
+  {
+   "from": "src/world/hangar_kit.gd",
+   "to": "src/racing/mesh_kit.gd",
+   "kind": "usa classe",
+   "count": 2,
+   "example": "static func node(k: MeshKit, parent: Node3D, m: Material, shadow := true, pos := Vector3.ZERO) -> MeshInstance3D:"
+  },
+  {
+   "from": "src/world/mechanic_npc.gd",
+   "to": "src/racing/mesh_kit.gd",
+   "kind": "usa classe",
+   "count": 51,
+   "example": "var k := MeshKit.new()"
+  },
+  {
+   "from": "src/world/mechanic_npc.gd",
+   "to": "src/world/hangar_kit.gd",
+   "kind": "usa classe",
+   "count": 81,
+   "example": "return HangarKit.mat(FADE, 0.35, \"crew\")"
   },
   {
    "from": "tests/run_tests.gd",
@@ -4550,6 +4759,13 @@
    "kind": "usa classe",
    "count": 1,
    "example": "var s: TestBase = scr.new()"
+  },
+  {
+   "from": "tests/run_tests.gd",
+   "to": "tests/test_hangar.gd",
+   "kind": "carrega",
+   "count": 1,
+   "example": "\"res://tests/test_hangar.gd\","
   },
   {
    "from": "tests/run_tests.gd",
@@ -4571,6 +4787,55 @@
    "kind": "carrega",
    "count": 1,
    "example": "\"res://tests/test_track.gd\","
+  },
+  {
+   "from": "tests/test_hangar.gd",
+   "to": "src/ui/main_menu.gd",
+   "kind": "carrega",
+   "count": 1,
+   "example": "var menu: GDScript = load(\"res://src/ui/main_menu.gd\")"
+  },
+  {
+   "from": "tests/test_hangar.gd",
+   "to": "src/ui/menu_icon.gd",
+   "kind": "usa classe",
+   "count": 2,
+   "example": "var t := MenuIcon.part_image(c, lv)"
+  },
+  {
+   "from": "tests/test_hangar.gd",
+   "to": "src/vehicles/ship_stats.gd",
+   "kind": "usa classe",
+   "count": 4,
+   "example": "for c in ShipStats.CATS:"
+  },
+  {
+   "from": "tests/test_hangar.gd",
+   "to": "src/world/hangar_builder.gd",
+   "kind": "usa classe",
+   "count": 2,
+   "example": "func _hangar() -> HangarBuilder:"
+  },
+  {
+   "from": "tests/test_hangar.gd",
+   "to": "src/world/hangar_kit.gd",
+   "kind": "usa classe",
+   "count": 3,
+   "example": "var b := HangarKit.reach(a, a + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.8, 0.5, 0.4)"
+  },
+  {
+   "from": "tests/test_hangar.gd",
+   "to": "src/world/mechanic_npc.gd",
+   "kind": "usa classe",
+   "count": 3,
+   "example": "var tablet: MechanicNPC = r.crew[2]"
+  },
+  {
+   "from": "tests/test_hangar.gd",
+   "to": "tests/test_base.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "extends TestBase"
   },
   {
    "from": "tests/test_progression.gd",
@@ -4618,7 +4883,7 @@
    "from": "tests/test_progression.gd",
    "to": "src/economy/economy.gd",
    "kind": "usa classe",
-   "count": 41,
+   "count": 48,
    "example": "check(not Economy.spend(p, {\"credits\": c0 + 1}), \"não gasta além do saldo\")"
   },
   {
@@ -4632,8 +4897,8 @@
    "from": "tests/test_progression.gd",
    "to": "src/economy/shop_system.gd",
    "kind": "usa classe",
-   "count": 30,
-   "example": "for k in ShopSystem.PACKS:"
+   "count": 34,
+   "example": "check(ShopSystem.product_ids().has(PassSystem.PRODUCT), \"produto do passe consultado na Play\")"
   },
   {
    "from": "tests/test_progression.gd",
@@ -4660,7 +4925,7 @@
    "from": "tests/test_progression.gd",
    "to": "src/progression/pass_system.gd",
    "kind": "usa classe",
-   "count": 10,
+   "count": 32,
    "example": "PassSystem.refresh(p, NOW)"
   },
   {
@@ -4688,7 +4953,7 @@
    "from": "tests/test_progression.gd",
    "to": "src/save/profile.gd",
    "kind": "usa classe",
-   "count": 13,
+   "count": 14,
    "example": "return Profile.create(NOW)"
   },
   {
@@ -4702,14 +4967,14 @@
    "from": "tests/test_progression.gd",
    "to": "src/upgrades/part_inventory.gd",
    "kind": "usa classe",
-   "count": 27,
+   "count": 28,
    "example": "check(not PartInventory.find(p, int(p.equipped[c])).is_empty(), \"equipada válida: %s\" % c)"
   },
   {
    "from": "tests/test_progression.gd",
    "to": "src/vehicles/ship_stats.gd",
    "kind": "usa classe",
-   "count": 11,
+   "count": 12,
    "example": "for c in ShipStats.CATS:"
   },
   {

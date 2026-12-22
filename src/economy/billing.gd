@@ -1,5 +1,5 @@
 extends Node
-## Autoload "Billing": compra de diamantes com dinheiro real pelo Google Play Billing.
+## Autoload "Billing": compra de diamantes e do passe premium com dinheiro real (Google Play Billing).
 ##
 ## Usa o plugin oficial GodotGooglePlayBilling (singleton Java "GodotGooglePlayBilling").
 ## Sem o plugin (editor, PC, APK de teste sem build Gradle) nada é cobrado: available()
@@ -16,6 +16,7 @@ extends Node
 
 signal changed  ## conexão ou preços mudaram (a loja redesenha)
 signal purchased(diamonds: int)
+signal pass_unlocked  ## passe premium liberado
 signal failed(message: String)
 
 const SINGLETON := "GodotGooglePlayBilling"
@@ -62,7 +63,7 @@ func busy() -> bool:
 
 ## Preço do pacote: o da Play Store quando disponível, senão o de referência.
 func price_text(id: String) -> String:
-	return String(_prices.get(id, ShopSystem.diamond_pack(id).get("brl", "")))
+	return String(_prices.get(id, ShopSystem.ref_price(id)))
 
 
 func buy(id: String) -> void:
@@ -87,7 +88,7 @@ func buy(id: String) -> void:
 
 func _on_connected() -> void:
 	_connected = true
-	_bp.queryProductDetails(ShopSystem.diamond_ids(), "inapp")
+	_bp.queryProductDetails(ShopSystem.product_ids(), "inapp")
 	_bp.queryPurchases("inapp", false)
 	changed.emit()
 
@@ -134,23 +135,40 @@ func _on_purchase_updated(r: Dictionary) -> void:
 ## Credita (uma vez por token) e consome cada compra concluída.
 func _handle_purchases(purchases: Array) -> void:
 	var total := 0
+	var got_pass := false
+	var tokens: Array[String] = []
 	for pu in purchases:
 		if not pu is Dictionary:
 			continue
 		var state := int(pu.get("purchase_state", 0))
 		var token := String(pu.get("purchase_token", ""))
 		if state == PENDING:
-			Events.toast.emit("Pagamento pendente: os diamantes chegam quando ele for aprovado.", "info")
+			Events.toast.emit("Pagamento pendente: a compra chega quando ele for aprovado.", "info")
 			continue
 		if state != PURCHASED or token == "":
 			continue
 		if not verify_signature(String(pu.get("original_json", "")), String(pu.get("signature", "")), MonetizationConfig.license_key()):
 			failed.emit("Não foi possível confirmar esta compra com a Play Store. Fale com o suporte se foi cobrado.")
 			continue
-		total += ShopSystem.grant_purchase(Save.profile, token, Array(pu.get("product_ids", [])))
-		_bp.consumePurchase(token)
+		var ids := Array(pu.get("product_ids", []))
+		var fresh: bool = not (Save.profile.shop.granted as Array).has(token)
+		if ids.has(PassSystem.PRODUCT):
+			PassSystem.refresh(Save.profile, GameManager.now())  # vale para a temporada atual
+		total += ShopSystem.grant_purchase(Save.profile, token, ids)
+		got_pass = got_pass or (fresh and ids.has(PassSystem.PRODUCT))
+		tokens.append(token)
+	if tokens.is_empty():
+		return
+	# grava antes de consumir: se o app cair aqui, a Play reenvia a compra e o token evita duplicar
+	Save.save_now()
+	for t in tokens:
+		_bp.consumePurchase(t)
+	if got_pass:
+		Audio.play("win", -4.0)
+		Events.toast.emit("Passe Premium liberado!", "good")
+		Events.currencies_changed.emit()
+		pass_unlocked.emit()
 	if total > 0:
-		Save.save_now()
 		Events.currencies_changed.emit()
 		Audio.play("reward")
 		Events.toast.emit("+%s diamantes!" % UI.fmt_int(total), "good")

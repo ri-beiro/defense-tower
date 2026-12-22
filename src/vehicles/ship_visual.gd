@@ -40,6 +40,7 @@ var boost := 0.0             # 0..1: turbo ativo (chamas maiores e azuladas)
 var power_trail := 0.0       # 0..1: carta de reta ativa (rastros dourados, largos e intensos)
 var _trail_col := Color.WHITE
 var _mats: Dictionary = {}
+var showroom := false          ## acabamento de vitrine (menus)
 var _pmats: Dictionary = {}   # cat → {nome do material → material na cor do nível da peça}
 var _addons: Dictionary = {}  # cat → Node3D com os detalhes extras do nível
 var _spin: Array[Node3D] = []
@@ -197,8 +198,17 @@ func _toon(col: Color, rough := 0.5, rim := 0.35) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
 	m.roughness = rough
-	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	if showroom:
+		# vitrine dos menus: pintura automotiva, com verniz refletindo o ambiente
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+		m.roughness = rough * 0.8
+		rim *= 0.35
+		m.clearcoat_enabled = true
+		m.clearcoat = 0.55
+		m.clearcoat_roughness = 0.08
+	else:
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		m.specular_mode = BaseMaterial3D.SPECULAR_TOON
 	m.rim_enabled = true
 	m.rim = rim
 	m.rim_tint = 0.4
@@ -209,7 +219,7 @@ func _make_mats() -> void:
 	_mats.clear()
 	var ol: StandardMaterial3D = null
 	_ol = null
-	if outline:
+	if outline and not showroom:
 		ol = StandardMaterial3D.new()
 		ol.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		ol.cull_mode = BaseMaterial3D.CULL_FRONT
@@ -533,6 +543,32 @@ func _animate_jets(steer: float, lean: float, speed: float, dt: float) -> void:
 func jolt(strength := 1.0) -> void:
 	_jolt = strength
 	_jolt_t = 0.0
+
+
+## Hangar: só a peça escolhida pulsa duas vezes na cor do nível.
+func highlight(cat: String) -> void:
+	var m: StandardMaterial3D = _pmats.get(cat, {}).get("Paint")
+	if m == null:
+		return
+	if _hl_tw and _hl_tw.is_valid():
+		_hl_tw.custom_step(10.0)
+	var on := m.emission_enabled
+	var e0 := m.emission_energy_multiplier
+	var c0 := m.emission
+	m.emission_enabled = true
+	m.emission = m.albedo_color.lightened(0.35)
+	m.emission_energy_multiplier = 0.0
+	_hl_tw = create_tween().set_trans(Tween.TRANS_SINE)
+	for i in 2:
+		_hl_tw.tween_property(m, "emission_energy_multiplier", 0.9, 0.26)
+		_hl_tw.tween_property(m, "emission_energy_multiplier", 0.0, 0.38)
+	_hl_tw.tween_callback(func():
+		m.emission_enabled = on
+		m.emission = c0
+		m.emission_energy_multiplier = e0)
+
+
+var _hl_tw: Tween
 
 
 ## Brilho temporário (efeitos de carta / escudo) via emissão da pintura.

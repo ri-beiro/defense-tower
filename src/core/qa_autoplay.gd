@@ -44,6 +44,23 @@ static func attach_if_requested(parent: Node) -> QAAutoplay:
 		else:
 			# --qa-id=<id>: abre a tela já com esse item selecionado (ex.: piloto)
 			parent.call_deferred("_on_screen", String(a.screen), {"id": String(a.id)} if a.has("id") else {})
+	if a.has("pass"):
+		# --qa-pass=<nível>[,premium]: estado do passe para capturas
+		PassSystem.refresh(Save.profile, GameManager.now())
+		var pv := String(a.pass).split(",")
+		Save.profile.pass.level = int(pv[0])
+		Save.profile.pass.xp = 180
+		Save.profile.pass.claimed = range(1, maxi(1, int(pv[0]) - 1))
+		if pv.size() > 1:
+			Save.profile.pass.premium = true
+			Save.profile.pass.claimed_premium = range(1, maxi(1, int(pv[0]) - 2))
+	if a.has("levels"):
+		# --qa-levels=<n>[,n2..n5]: nível das peças equipadas (propulsor, casco, asas, escudo, reator)
+		var lvs := String(a.levels).split(",")
+		for i in ShipStats.CATS.size():
+			PartInventory.find(Save.profile, int(Save.profile.equipped[ShipStats.CATS[i]])).level = int(lvs[mini(i, lvs.size() - 1)])
+		if parent.has_method("_refresh_car"):
+			parent.call_deferred("_refresh_car")
 	if a.has("noui") and parent.get("ui_layer") != null:
 		parent.ui_layer.visible = false
 	if a.has("yaw") and parent.get("yaw") != null:
@@ -77,7 +94,8 @@ func _process(delta: float) -> void:
 	if a.has("pause") and t >= float(a.pause) and not has_meta("paused") and scene.get("hud") != null:
 		set_meta("paused", true)
 		scene.get("hud").show_pause(true)
-	# --qa-call=metodo[:metodo2]: chama métodos da tela atual (verificação de pop-ups)
+	# --qa-call=metodo[:metodo2]: chama métodos da tela atual (verificação de pop-ups);
+	# no Hangar: inspect_<peça> foca a peça, install_<peça> toca o efeito, tap_<x>_<y> toca na tela
 	if a.has("call") and t >= 0.8 and not has_meta("called"):
 		set_meta("called", true)
 		var cur = scene.get("current")
@@ -88,6 +106,17 @@ func _process(delta: float) -> void:
 					if not parts.is_empty():
 						cur.set("selected", int(parts[0].uid))
 						cur.call("refresh")
+				elif m.begins_with("inspect_"):
+					cur.call("_inspect", m.trim_prefix("inspect_"))
+				elif m.begins_with("install_"):
+					cur.call("_install_fx", m.trim_prefix("install_"), int(cur.call("_levels")[m.trim_prefix("install_")]))
+				elif m.begins_with("tap_"):
+					# tap_<x>_<y>: toque curto de verdade (px de interface)
+					for down in [true, false]:
+						var te := InputEventScreenTouch.new()
+						te.position = Vector2(float(m.get_slice("_", 1)), float(m.get_slice("_", 2)))
+						te.pressed = down
+						get_viewport().push_input(te, true)
 				elif m == "scroll_end":
 					for sc in cur.find_children("*", "ScrollContainer", true, false):
 						(sc as ScrollContainer).scroll_vertical = 100000

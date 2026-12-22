@@ -1,7 +1,7 @@
 shader_type spatial;
 // Material das peças-assinatura: cor do vértice; UV2.x = brilho fixo; UV2.y = janelas acesas
 // (grade de luzes que piscam devagar) ou pulso de energia correndo pela peça (UV2.y > 1.5).
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode specular_schlick_ggx;
 
 uniform vec3 light_col : source_color = vec3(1.0, 0.85, 0.5);
 uniform float glow_energy = 2.0;

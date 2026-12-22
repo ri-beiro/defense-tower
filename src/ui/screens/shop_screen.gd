@@ -111,7 +111,7 @@ func _offer_tile(o: Dictionary, now: int) -> Control:
 		"crate":
 			art = ListKit.img("package", 84, done)
 		_:
-			var mi := MenuIcon.new().setup(String(o.cat), ShipStats.level_color(int(o.level)))
+			var mi := MenuIcon.new().part(String(o.cat), int(o.level))
 			mi.custom_minimum_size = Vector2(84, 84)
 			art = mi
 	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

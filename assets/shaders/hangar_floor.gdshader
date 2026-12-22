@@ -1,56 +1,59 @@
 shader_type spatial;
-render_mode diffuse_toon, specular_toon;
-// Piso do hangar: placas de aço com juntas, desgaste leve, faixa zebrada amarela/preta em volta
-// do elevador e linhas de guia pintadas.
-uniform vec4 plate : source_color = vec4(0.23, 0.26, 0.36, 1.0);
-uniform vec4 plate2 : source_color = vec4(0.27, 0.3, 0.41, 1.0);
-uniform vec4 seam : source_color = vec4(0.1, 0.11, 0.17, 1.0);
-uniform vec4 hazard_a : source_color = vec4(1.0, 0.78, 0.16, 1.0);
-uniform vec4 hazard_b : source_color = vec4(0.08, 0.08, 0.1, 1.0);
-uniform vec4 paint : source_color = vec4(0.2, 0.85, 1.0, 1.0);
-uniform float ring_in = 4.1;
-uniform float ring_out = 4.7;
-varying vec3 wpos;
+// Piso do hangar: placas polidas em anéis, linhas de luz em volta da plataforma, trilho do
+// carrinho e o reflexo comprido da janela para o espaço.
+render_mode specular_schlick_ggx;
+uniform vec3 base : source_color = vec3(0.17, 0.21, 0.37);
+uniform vec3 base2 : source_color = vec3(0.22, 0.27, 0.46);
+uniform vec3 line_col : source_color = vec3(0.25, 0.85, 1.0);
+uniform vec3 warm_col : source_color = vec3(1.0, 0.62, 0.25);
+uniform vec3 window_col : source_color = vec3(0.62, 0.45, 1.0);
+uniform vec2 window_dir = vec2(-0.56, 0.83);
+uniform vec3 power_col : source_color = vec3(1.0);
+uniform float power = 0.0;
+uniform float room = 13.0;
+varying vec3 lp;
 
-float hash(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
+float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+float line(float d, float w) { float a = fwidth(d) * 1.2; return 1.0 - smoothstep(w - a, w + a, abs(d)); }
 
-void vertex() {
-	wpos = VERTEX;
-}
+void vertex() { lp = VERTEX; }
 
 void fragment() {
-	vec2 p = wpos.xz;
-	vec2 cell = floor(p / 3.0);
-	vec2 f = fract(p / 3.0);
-	float h = hash(cell);
-	vec3 col = mix(plate.rgb, plate2.rgb, h * 0.8);
-	// rebites nos cantos
-	vec2 q = abs(f - 0.5);
-	float rivet = smoothstep(0.035, 0.02, length(q - vec2(0.42)));
-	col = mix(col, plate2.rgb * 1.25, rivet);
-	// juntas
-	float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
-	col = mix(seam.rgb, col, smoothstep(0.006, 0.02, e));
-	// sujeira suave
-	col *= 0.9 + 0.1 * hash(floor(p * 2.0));
+	vec2 p = lp.xz;
 	float r = length(p);
-	// faixa zebrada em volta do elevador
-	if (r > ring_in && r < ring_out) {
-		float a = atan(p.y, p.x);
-		float stripe = step(0.5, fract(a * 9.0 / 3.14159 + r * 0.4));
-		col = mix(hazard_b.rgb, hazard_a.rgb, stripe);
-	}
-	// linhas de guia (cruz) e círculo externo
-	float lx = smoothstep(0.09, 0.05, abs(p.x)) * step(ring_out + 0.6, abs(p.y)) * step(abs(p.y), 15.0);
-	float lz = smoothstep(0.09, 0.05, abs(p.y)) * step(ring_out + 0.6, abs(p.x)) * step(abs(p.x), 15.0);
-	float circ = smoothstep(0.08, 0.03, abs(r - 7.0));
-	float dash = step(0.35, fract(atan(p.y, p.x) * 12.0 / 3.14159));
-	col = mix(col, paint.rgb * 0.9, max(max(lx, lz) * 0.8, circ * dash * 0.7));
-	ALBEDO = col;
-	ROUGHNESS = 0.55;
-	SPECULAR = 0.3;
+	float a = atan(p.y, p.x);
+	// placas: anéis de 1,9 m, cada anel com seu número de gomos
+	float ring = floor(r / 1.9);
+	float n = max(6.0, floor(ring * 5.0));
+	float sec = a / 6.2831853 * n + ring * 0.5;
+	vec3 c = mix(base, base2, hash(vec2(ring, floor(sec))));
+	float arc = abs(fract(sec) - 0.5) * 6.2831853 * r / n;
+	float half_w = 0.5 * 6.2831853 * r / n;
+	float dr = abs(fract(r / 1.9) - 0.5) * 1.9;
+	float aa = fwidth(r) + 0.004;
+	float gap = max(smoothstep(half_w - 0.02 - aa, half_w - 0.008 + aa, arc), smoothstep(0.95 - 0.02 - aa, 0.95 - 0.008 + aa, dr));
+	c *= 1.0 - 0.5 * gap;
+	// luzes embutidas
+	float l1 = line(r - 4.75, 0.035);
+	float l2 = line(r - 10.4, 0.03);
+	float seg = smoothstep(0.02, 0.03, abs(fract(a * 24.0 / 6.2831853) - 0.5));
+	float track = line(abs(r - 8.6) - 0.62, 0.025) * smoothstep(0.12, 0.16, abs(fract(a * 40.0 / 6.2831853) - 0.5));
+	vec3 e = line_col * (l1 * 1.5 * seg + l2 * 0.8) + warm_col * track * 0.7;
+	e += line_col * 0.10 * exp(-abs(r - 4.75) * 2.6);
+	e = mix(e, power_col * 2.4, power * l1);
+	// ondas de luz do pulso correndo para fora
+	float wv = (1.0 - power) * 9.0 + 3.2;
+	e += power_col * power * 0.7 * exp(-pow((r - wv) * 1.6, 2.0));
+	// reflexo da janela no piso polido
+	float along = dot(p, normalize(window_dir));
+	float side = abs(dot(p, vec2(-normalize(window_dir).y, normalize(window_dir).x)));
+	float refl = smoothstep(-2.0, 12.0, along) * (1.0 - smoothstep(1.5, 8.0, side));
+	e += window_col * refl * 0.16 * (1.0 - 0.6 * gap);
+	c *= 1.0 - 0.55 * smoothstep(room - 3.0, room, r);
+	c *= 0.45 + 0.55 * smoothstep(3.9, 5.6, r);
+	ALBEDO = c;
+	EMISSION = e;
+	ROUGHNESS = 0.24 + 0.1 * hash(vec2(ring, floor(sec) + 7.0));
+	SPECULAR = 0.55;
+	METALLIC = 0.1;
 }

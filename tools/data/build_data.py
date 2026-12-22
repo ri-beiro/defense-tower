@@ -148,8 +148,8 @@ def leagues():
                 "player_grid": (3 if n == 30 else 6) if n > 2 else 3,  # grande final: largada um pouco mais à frente
                 "objective": {"type": "position", "max": objective_pos},
                 "recommended_power": int(10 + (ai_level - 1) * 7) * 5,
-                "reward": {"credits": int(300 * 1.115 ** (n - 1)), "fragments": 3 + n // 3, "materials": 1 + n // 4, "xp": 70 + n * 12,
-                           "tokens": (3 + ti * 2) if final else 0},
+                "reward": {"credits": int(300 * 1.115 ** (n - 1)), "xp": 70 + n * 12,
+                           "tokens": (1 + ti) if final else 0},
                 "final": final,
             })
     return stages
@@ -160,29 +160,34 @@ GP = {
     "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
     "unlock_stage": 5,
     "reward_by_rank": [
-        {"credits": 6000, "tokens": 8, "materials": 12, "xp": 600},
-        {"credits": 4200, "tokens": 5, "materials": 8, "xp": 450},
-        {"credits": 3000, "tokens": 3, "materials": 6, "xp": 350},
-        {"credits": 1800, "tokens": 1, "materials": 4, "xp": 250},
-        {"credits": 1000, "tokens": 0, "materials": 2, "xp": 160},
+        {"draws": 2.0, "tokens": 3, "xp": 600},
+        {"draws": 1.3, "tokens": 2, "xp": 450},
+        {"draws": 0.9, "tokens": 1, "xp": 350},
+        {"draws": 0.6, "tokens": 0, "xp": 250},
+        {"draws": 0.4, "tokens": 0, "xp": 160},
     ],
 }
 
 # ───────────────────────────── PASSE / MISSÕES / CONQUISTAS ─────────────────────────────
+# "draws" = fração do custo de um sorteio de peça no nível atual do jogador (Economy.resolve).
 def pass_levels():
     out = []
     for lv in range(1, 31):
-        if lv % 10 == 0:
-            r = {"tokens": 4, "materials": 10}
-        elif lv % 5 == 0:
-            r = {"part_crate": 1, "credits": 1500}
-        elif lv % 3 == 0:
-            r = {"materials": 4, "fragments": 8}
-        elif lv % 2 == 0:
-            r = {"credits": 600 + lv * 40}
+        # trilha grátis: um agrado pequeno por nível; caixas só na metade e no fim
+        if lv in (15, 30):
+            free = {"part_crate": 1}
+        elif lv in (10, 20, 25):
+            free = {"tokens": 1}
         else:
-            r = {"fragments": 6 + lv // 3}
-        out.append({"level": lv, "xp": 250, "reward": r})
+            free = {"draws": 0.2 if lv % 5 == 0 else (0.15 if lv % 2 == 0 else 0.1)}
+        # trilha premium: caixas, peças de piloto, diamantes e bem mais Moedas
+        if lv % 5 == 0:
+            prem = {"part_crate": 2 if lv == 30 else 1, "diamonds": {5: 15, 10: 20, 15: 20, 20: 25, 25: 30, 30: 50}[lv]}
+        elif lv % 5 == 3:
+            prem = {"tokens": 2 if lv < 20 else 3}
+        else:
+            prem = {"draws": 0.5 if lv < 16 else 0.7}
+        out.append({"level": lv, "xp": 280 + 12 * lv, "reward": free, "premium": prem})
     return out
 
 
@@ -196,40 +201,40 @@ PASS_CHALLENGES = [
 ]
 
 MISSION_TEMPLATES = [
-    {"id": "m_races", "stat": "races", "targets": [2, 3, 4], "desc": "Complete {n} corridas", "reward": {"credits": 500}},
-    {"id": "m_overtakes", "stat": "overtakes", "targets": [6, 10, 15], "desc": "Faça {n} ultrapassagens", "reward": {"fragments": 6}},
-    {"id": "m_perfect", "stat": "perfect_starts", "targets": [1, 2, 3], "desc": "Consiga {n} largada(s) perfeita(s)", "reward": {"materials": 3}},
-    {"id": "m_podiums", "stat": "podiums", "targets": [1, 2, 3], "desc": "Termine no pódio {n} vez(es)", "reward": {"credits": 800}},
-    {"id": "m_cards", "stat": "cards_used", "targets": [4, 6, 9], "desc": "Use {n} cartas nos portões", "reward": {"fragments": 5}},
-    {"id": "m_merge", "stat": "merges", "targets": [1, 2, 3], "desc": "Faça {n} fusão(ões) de peças", "reward": {"materials": 2}},
-    {"id": "m_wins", "stat": "wins", "targets": [1, 2], "desc": "Vença {n} corrida(s)", "reward": {"tokens": 1}},
-    {"id": "m_clean", "stat": "clean_races", "targets": [1, 2], "desc": "Termine {n} corrida(s) sem colisões", "reward": {"credits": 700}},
+    {"id": "m_races", "stat": "races", "targets": [2, 3, 4], "desc": "Complete {n} corridas", "reward": {"draws": 0.25}},
+    {"id": "m_overtakes", "stat": "overtakes", "targets": [6, 10, 15], "desc": "Faça {n} ultrapassagens", "reward": {"draws": 0.2}},
+    {"id": "m_perfect", "stat": "perfect_starts", "targets": [1, 2, 3], "desc": "Consiga {n} largada(s) perfeita(s)", "reward": {"draws": 0.25}},
+    {"id": "m_podiums", "stat": "podiums", "targets": [1, 2, 3], "desc": "Termine no pódio {n} vez(es)", "reward": {"draws": 0.35}},
+    {"id": "m_cards", "stat": "cards_used", "targets": [4, 6, 9], "desc": "Use {n} cartas nos portões", "reward": {"draws": 0.2}},
+    {"id": "m_merge", "stat": "merges", "targets": [1, 2, 3], "desc": "Faça {n} fusão(ões) de peças", "reward": {"draws": 0.2}},
+    {"id": "m_wins", "stat": "wins", "targets": [2, 3], "desc": "Vença {n} corrida(s)", "reward": {"tokens": 1}},
+    {"id": "m_clean", "stat": "clean_races", "targets": [1, 2], "desc": "Termine {n} corrida(s) sem colisões", "reward": {"draws": 0.3}},
 ]
 
 ACHIEVEMENTS = [
-    ("a_first_race", "Primeira Bandeirada", "races", 1, {"credits": 300}),
-    ("a_races_50", "Rodagem", "races", 50, {"tokens": 2}),
-    ("a_races_200", "Anos-Luz", "races", 200, {"tokens": 5}),
-    ("a_first_win", "Primeira Vitória", "wins", 1, {"credits": 800}),
-    ("a_wins_25", "Vencedor Nato", "wins", 25, {"tokens": 3}),
-    ("a_wins_100", "Lenda das Galáxias", "wins", 100, {"tokens": 8}),
-    ("a_overtakes_100", "Ultrapassador", "overtakes", 100, {"fragments": 20}),
-    ("a_overtakes_1000", "Sem Retrovisor", "overtakes", 1000, {"tokens": 5}),
-    ("a_perfect_10", "Reflexo Puro", "perfect_starts", 10, {"materials": 8}),
-    ("a_perfect_100", "Mestre da Largada", "perfect_starts", 100, {"tokens": 4}),
-    ("a_merge_10", "Mecânico de Hangar", "merges", 10, {"credits": 1200}),
-    ("a_merge_100", "Engenheiro-Chefe", "merges", 100, {"tokens": 4}),
-    ("a_level13", "Peça Suprema", "max_part_level", 13, {"tokens": 10}),
-    ("a_level7", "Peça de Elite", "max_part_level", 7, {"materials": 10}),
-    ("a_cards_100", "Estrategista", "cards_used", 100, {"fragments": 25}),
-    ("a_drivers_6", "Equipe Montada", "drivers_owned", 6, {"tokens": 3}),
-    ("a_drivers_20", "Todos a Bordo", "drivers_owned", 20, {"tokens": 10}),
-    ("a_drivers_26", "Panteão Mítico", "drivers_owned", 26, {"tokens": 20}),
-    ("a_mastery_10", "Maestria Total", "max_mastery", 10, {"tokens": 6}),
-    ("a_stage_10", "Prata Conquistada", "stage_cleared", 10, {"tokens": 3}),
-    ("a_stage_30", "Campeão Cósmico", "stage_cleared", 30, {"tokens": 15}),
-    ("a_gp_win", "Rei do Grand Prix", "gp_wins", 1, {"tokens": 5}),
-    ("a_clean_20", "Pilotagem Limpa", "clean_races", 20, {"materials": 10}),
+    ("a_first_race", "Primeira Bandeirada", "races", 1, {"draws": 0.5}),
+    ("a_races_50", "Rodagem", "races", 50, {"tokens": 1}),
+    ("a_races_200", "Anos-Luz", "races", 200, {"tokens": 3}),
+    ("a_first_win", "Primeira Vitória", "wins", 1, {"draws": 0.75}),
+    ("a_wins_25", "Vencedor Nato", "wins", 25, {"tokens": 2}),
+    ("a_wins_100", "Lenda das Galáxias", "wins", 100, {"tokens": 5}),
+    ("a_overtakes_100", "Ultrapassador", "overtakes", 100, {"draws": 0.5}),
+    ("a_overtakes_1000", "Sem Retrovisor", "overtakes", 1000, {"tokens": 3}),
+    ("a_perfect_10", "Reflexo Puro", "perfect_starts", 10, {"draws": 0.5}),
+    ("a_perfect_100", "Mestre da Largada", "perfect_starts", 100, {"tokens": 2}),
+    ("a_merge_10", "Mecânico de Hangar", "merges", 10, {"draws": 1.0}),
+    ("a_merge_100", "Engenheiro-Chefe", "merges", 100, {"tokens": 2}),
+    ("a_level13", "Peça Suprema", "max_part_level", 13, {"tokens": 5}),
+    ("a_level7", "Peça de Elite", "max_part_level", 7, {"draws": 1.0}),
+    ("a_cards_100", "Estrategista", "cards_used", 100, {"draws": 0.5}),
+    ("a_drivers_6", "Equipe Montada", "drivers_owned", 6, {"tokens": 2}),
+    ("a_drivers_20", "Todos a Bordo", "drivers_owned", 20, {"tokens": 5}),
+    ("a_drivers_26", "Panteão Mítico", "drivers_owned", 26, {"tokens": 10}),
+    ("a_mastery_10", "Maestria Total", "max_mastery", 10, {"tokens": 3}),
+    ("a_stage_10", "Prata Conquistada", "stage_cleared", 10, {"tokens": 2}),
+    ("a_stage_30", "Campeão Cósmico", "stage_cleared", 30, {"tokens": 8}),
+    ("a_gp_win", "Rei do Cosmos Prix", "gp_wins", 1, {"tokens": 3}),
+    ("a_clean_20", "Pilotagem Limpa", "clean_races", 20, {"draws": 0.75}),
 ]
 
 

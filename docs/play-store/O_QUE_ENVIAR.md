@@ -125,7 +125,7 @@ A Play Store e o AdMob exigem um link público da política de privacidade. Ela 
 6. Aba **Testadores** › **Criar lista de e-mails** › coloque o seu e-mail › salve.
    Copie o **link de participação**, abra no celular, aceite e instale pela Play Store.
 
-## A7. Criar os 6 pacotes de diamantes (15 minutos, depois do A6)
+## A7. Criar os 6 pacotes de diamantes e o Passe Premium (15 minutos, depois do A6)
 
 1. Play Console › **Monetizar com o Google Play** › **Produtos** › **Produtos no app**
    (em algumas contas aparece como “Produtos de compra única”).
@@ -140,6 +140,10 @@ A Play Store e o AdMob exigem um link público da política de privacidade. Ela 
    | `diamonds_550` | 550 Diamantes | 550 diamantes (+25% de bônus). | R$ 24,90 |
    | `diamonds_1200` | 1.200 Diamantes | 1.200 diamantes (+35% de bônus). | R$ 49,90 |
    | `diamonds_2600` | 2.600 Diamantes | 2.600 diamantes (+45% de bônus). | R$ 99,90 |
+   | `racing_pass` | Passe Premium | Trilha premium de recompensas da temporada atual. | R$ 14,90 |
+
+   O `racing_pass` também é **consumível**: cada compra vale só para a temporada em andamento, e o jogador pode
+   comprar de novo na próxima.
 
    - Tipo/compra: **consumível** (pode comprar várias vezes). Se o console pedir uma “opção de compra”,
      crie uma do tipo **Comprar** com o preço da tabela.

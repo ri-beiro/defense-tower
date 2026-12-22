@@ -119,7 +119,8 @@ static func equip(p: Dictionary, uid: int) -> bool:
 
 
 static func sell_value(level: int) -> int:
-	return int(60 * pow(1.7, level - 1))
+	# sempre bem abaixo do preço de um sorteio do mesmo nível: vender peça não vira fonte de renda
+	return maxi(10, int(round(Economy.part_price(level) * 0.15 / 5.0)) * 5)
 
 
 static func sell(p: Dictionary, uid: int) -> int:

@@ -38,7 +38,7 @@ Acelere por pistas flutuantes no meio do espaço em COSMO RACERS, uma corrida 3D
 🎁 TODO DIA TEM ALGO NOVO
 • Presente diário, ofertas do dia e missões que renovam
 
-Jogo gratuito com compras opcionais de diamantes e anúncios premiados opcionais (você escolhe quando assistir).
+Jogo gratuito com compras opcionais de diamantes, Passe Premium por temporada e anúncios premiados opcionais (você escolhe quando assistir).
 As chances de cada item da caixa de peças são mostradas no jogo antes da compra.
 ```
 

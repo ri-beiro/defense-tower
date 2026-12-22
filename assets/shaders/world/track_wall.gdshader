@@ -2,7 +2,7 @@ shader_type spatial;
 // Barreiras e casco da pista. UV = (metros no perfil, metros ao longo). UV2.x = tipo da faixa:
 // 0 liso · 1 parede interna (painéis com friso e cor alternada) · 2 LED · 3 casco externo (nervuras).
 // COLOR = cor base; COLOR.a = força da curva (0..1)
-render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
+render_mode specular_schlick_ggx, cull_disabled;
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 edge_col : source_color = vec3(0.3, 0.9, 1.0);

@@ -1,0 +1,3 @@
+Ícones das melhorias da nave (propulsor, casco, asas, escudo e reator, níveis 1 a 13) do COSMO RACERS.
+Modelos próprios do projeto, renderizados em 3D (Blender/Cycles) por tools/blender/render_part_icons.py.
+Sem material de terceiros.

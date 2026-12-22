@@ -75,7 +75,7 @@ static func record_round(p: Dictionary, results: Array) -> Dictionary:
 		out.finished = true
 		var rank := rank_of(p, "player")
 		var rw: Array = cfg().reward_by_rank
-		out.reward = rw[rank - 1] if rank <= rw.size() else {"credits": 600, "xp": 100}
+		out.reward = rw[rank - 1] if rank <= rw.size() else {"draws": 0.2, "xp": 100}
 		if rank == 1:
 			p.gp.wins = int(p.gp.wins) + 1
 			p.stats.gp_wins = int(p.stats.gp_wins) + 1
