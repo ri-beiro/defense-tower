@@ -101,3 +101,46 @@ func test_track_life_signatures() -> void:
 		check(life.root.get_node_or_null("finish_fireworks") != null, "%s solta fogos na chegada" % c.id)
 		holder.free()
 	check(combos.size() >= 22, "assinaturas variadas entre circuitos (%d combinações)" % combos.size())
+
+
+## Cada circuito tem um mundo próprio: ficha completa, céu exclusivo, relevo que nunca invade o vão da
+## pista, túneis longe da largada e dos portões, e a inclinação das curvas é contínua e suave.
+func test_worlds_are_unique_and_clear() -> void:
+	var skies := {}
+	var palettes := {}
+	for c in DataDB.circuits():
+		check(WorldData.all().has(c.id), "%s tem ficha de mundo" % c.id)
+		var w := WorldData.of(c.id)
+		check(ResourceLoader.exists("res://assets/textures/sky/%s.jpg" % c.id), "%s tem céu próprio" % c.id)
+		skies[str(w.sky)] = true
+		palettes[str(w.road)] = true
+		var t := DataDB.track(c.id)
+		var holder := Node3D.new()
+		var tb := TrackBuilder.new()
+		tb.build(t, holder)
+		var env := EnvironmentBuilder.new()
+		env.build(t, tb, holder, "low")
+		var gap := INF
+		var d := 0.0
+		while d < t.length:
+			var f := t.frame(d)
+			for x in [-9.0, 0.0, 9.0]:
+				var p := f * Vector3(x, 0, 0)
+				gap = minf(gap, p.y - env.ter.surface(p.x, p.z))
+			d += 15.0
+		check(gap > 3.0, "%s: relevo livre sob a pista (folga mínima %.1f m)" % [c.id, gap])
+		check(env.scenery.count >= 20, "%s: cenário montado (%d peças)" % [c.id, env.scenery.count])
+		for tn in tb.tunnels:
+			var mid := (tn.x + tn.y) * 0.5
+			var ds := absf(wrapf(mid - t.start_offset, -t.length * 0.5, t.length * 0.5))
+			check(ds > (tn.y - tn.x) * 0.5 + 100.0, "%s: túnel longe da largada" % c.id)
+			for g in t.gate_fracs():
+				var gd := absf(wrapf(mid - t.curve_dist(g * t.length), -t.length * 0.5, t.length * 0.5))
+				check(gd > (tn.y - tn.x) * 0.5 + 20.0, "%s: túnel longe dos portões" % c.id)
+		var jump := 0.0
+		for i in t.bank.size():
+			jump = maxf(jump, absf(t.bank[i] - t.bank[(i + 1) % t.bank.size()]))
+		check(jump < 0.02, "%s: inclinação contínua (%.4f rad)" % [c.id, jump])
+		holder.free()
+	check(skies.size() == DataDB.circuits().size(), "céus todos diferentes")
+	check(palettes.size() == DataDB.circuits().size(), "paletas de pista todas diferentes")

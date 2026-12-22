@@ -1,7 +1,7 @@
 shader_type spatial;
 // Material das peças-assinatura: cor do vértice; UV2.x = brilho fixo; UV2.y = janelas acesas
 // (grade de luzes que piscam devagar) ou pulso de energia correndo pela peça (UV2.y > 1.5).
-render_mode diffuse_toon, specular_toon;
+render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform vec3 light_col : source_color = vec3(1.0, 0.85, 0.5);
 uniform float glow_energy = 2.0;
@@ -20,9 +20,9 @@ void vertex() {
 void fragment() {
 	ALBEDO = COLOR.rgb * tint;
 	ROUGHNESS = 0.45;
-	RIM = 0.35;
+	RIM = 0.2;
 	RIM_TINT = 0.5;
-	vec3 e = ALBEDO * UV2.x * glow_energy;
+	vec3 e = ALBEDO * (0.14 + UV2.x * glow_energy);
 	if (UV2.y > 0.5 && UV2.y < 1.5) {
 		vec2 g = UV * window_grid;
 		vec2 id = floor(g);

@@ -12,7 +12,7 @@ void fragment() {
 	// luz volumétrica: some na silhueta do cone, nas duas pontas e perto da câmera
 	float across = pow(abs(dot(normalize(NORMAL), VIEW)), 1.8);
 	float along = pow(1.0 - UV.y, 1.4) * smoothstep(0.0, 0.10, UV.y);
-	across *= smoothstep(4.0, 60.0, length(VERTEX));
+	across *= smoothstep(22.0, 150.0, length(VERTEX));
 	float p = 1.0 + pulse * sin(TIME * 3.0 + phase - UV.y * 6.0);
 	ALBEDO = col * across * along * energy * p;
 }

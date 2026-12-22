@@ -1,38 +1,7 @@
 class_name EnvironmentBuilder
 extends RefCounted
-## Ambiente espacial de cada setor: céu panorâmico do tema, luz da estrela, planetas com anéis,
-## sol/buraco negro, asteroides, ilhas flutuantes, cristais, estações e boias (MultiMesh:
-## uma draw call por tipo). Estilo cartoon (materiais toon com borda iluminada).
-
-const LIGHTING := {
-	# elevação/azimute da estrela, cor, energia, energia do céu, ambiente
-	"manha": {"elev": 32.0, "az": 60.0, "sun": Color("f2f6ff"), "e": 1.25, "sky": 0.92, "amb": 0.72},
-	"meio_dia": {"elev": 60.0, "az": 20.0, "sun": Color("ffffff"), "e": 1.35, "sky": 0.95, "amb": 0.75},
-	"tarde": {"elev": 34.0, "az": -50.0, "sun": Color("ffe9cf"), "e": 1.3, "sky": 0.92, "amb": 0.72},
-	"por_do_sol": {"elev": 14.0, "az": -80.0, "sun": Color("ffb27a"), "e": 1.25, "sky": 0.95, "amb": 0.7},
-	"nublado": {"elev": 45.0, "az": 30.0, "sun": Color("e6dcff"), "e": 1.0, "sky": 0.95, "amb": 0.8},
-	"noite": {"elev": 40.0, "az": 120.0, "sun": Color("b9c6ff"), "e": 0.9, "sky": 0.85, "amb": 0.7},
-}
-
-## Por tema: planetas [textura, raio, distância, azimute, elevação, anel?, tinta], objetos e cor da névoa
-const THEMES := {
-	"urbano": {"planets": [["ice", 420.0, 2000.0, 40.0, 14.0, false, "9fc8ff"], ["rock", 90.0, 1400.0, -70.0, 22.0, false, "c0c8ff"]],
-		"props": {"station_0": 3, "rock": 80, "buoy_0": 24}, "rock": "8a86b8", "fog": "2f58b8"},
-	"costeiro": {"planets": [["ice", 520.0, 2200.0, -30.0, 10.0, true, "8ff0ff"], ["candy", 70.0, 1300.0, 80.0, 25.0, false, "ffffff"]],
-		"props": {"island": 16, "rock": 50, "buoy_0": 16}, "rock": "8fa8c8", "fog": "1f9fc0"},
-	"montanha": {"planets": [["rock", 480.0, 2100.0, 20.0, 18.0, false, "ffffff"], ["gas", 140.0, 1700.0, -110.0, 30.0, true, "e0c0ff"]],
-		"props": {"rock": 320, "island": 6}, "rock": "9a84c8", "fog": "6a4290"},
-	"deserto": {"planets": [["gas", 560.0, 2200.0, 50.0, 12.0, true, "ffffff"]], "sun": ["ffd27a", 260.0, 2300.0, -60.0, 16.0],
-		"props": {"rock": 110, "crystal_0": 10, "buoy_0": 12}, "rock": "c88a6a", "crystal": "ffc070", "fog": "ff7a4a"},
-	"moderno": {"planets": [["candy", 380.0, 2000.0, -40.0, 16.0, true, "ffffff"], ["ice", 80.0, 1300.0, 70.0, 28.0, false, "ffb0f0"]],
-		"props": {"station_0": 2, "island": 8, "hoop": 14, "rock": 50}, "rock": "a08ac8", "fog": "c84dc8"},
-	"noturno": {"planets": [["lava", 120.0, 1500.0, 70.0, 20.0, false, "ffffff"]], "hole": [420.0, 2300.0, -20.0, 14.0],
-		"props": {"rock": 90, "crystal_0": 8, "buoy_0": 20}, "rock": "5a4a7a", "crystal": "b38aff", "fog": "22144a"},
-	"tecnico": {"planets": [["rock", 420.0, 2100.0, 30.0, 16.0, true, "8fffe0"], ["candy", 60.0, 1300.0, -80.0, 26.0, false, "ffffff"]],
-		"props": {"crystal_0": 26, "island": 6, "rock": 60}, "rock": "6aa8a0", "crystal": "7dffe0", "fog": "2bc3a0"},
-	"velocidade": {"planets": [["gas", 500.0, 2200.0, -20.0, 12.0, true, "9fc0ff"], ["ice", 90.0, 1400.0, 90.0, 26.0, false, "ffffff"]],
-		"props": {"hoop": 18, "rock": 70, "island": 6, "buoy_0": 20}, "rock": "8a9ac8", "fog": "4a8cff"},
-}
+## Ambiente de cada um dos 24 mundos (data/worlds.json): céu próprio com estrelas nítidas, luz e
+## névoa combinando, planetas com atmosfera, sol ou buraco negro, relevo, água e construções.
 
 const PROP_COLS := {"Rock": "8a86b8", "RockDark": "5d5888", "Grass": "6fe07a", "Leaf": "4ccf7e", "Leaf2": "ff9ccf",
 	"Trunk": "a8714f", "Crystal": "8ff0ff", "Metal": "e6eaf6", "Panel": "3d6bff", "Light": "ffe27a", "Paint": "ff6b6b"}
@@ -45,7 +14,11 @@ var env: Environment
 var rng := RandomNumberGenerator.new()
 var quality := "medium"
 var bounds := Rect2()
+var world: Dictionary = {}
+var ter: TerrainBuilder
+var scenery: SceneryBuilder
 var th: Dictionary = {}
+var sun_dir := Vector3.UP
 static var _mesh_cache: Dictionary = {}
 
 
@@ -54,35 +27,23 @@ func build(t: TrackData, builder: TrackBuilder, parent: Node3D, q := "medium") -
 	tb = builder
 	quality = q
 	rng.seed = hash(t.id)
-	th = THEMES.get(t.style, THEMES.urbano)
+	world = WorldData.of(t.id)
+	var cs: Array = world.ground.get("cols", ["", String(world.get("rocks", {}).get("col", "8a86b8"))])
+	th = {"rock": String(cs[1]), "crystal": String(world.road[3])}
 	root = Node3D.new()
 	root.name = "Environment"
 	parent.add_child(root)
 	_bounds()
 	_sky_and_light(parent)
-	for p in th.planets:
+	for p in world.planets:
 		_planet(p)
-	if th.has("sun"):
-		_star(th.sun)
-	if th.has("hole"):
-		_black_hole(th.hole)
-	var mult := 1.0 if quality == "high" else (0.75 if quality == "medium" else 0.45)
-	var props: Dictionary = th.props
-	for k in props:
-		var n := int(ceil(float(props[k]) * (mult if k in ["rock", "buoy_0"] else 1.0)))
-		match k:
-			"rock":
-				_scatter(["rock_0", "rock_1", "rock_2"], n, 22.0, Vector2(1.2, 7.0), Vector2(-55, 45), true)
-			"island":
-				_scatter(["island_0", "island_1"], n, 40.0, Vector2(1.6, 3.2), Vector2(-40, 18), false)
-			"crystal_0":
-				_scatter(["crystal_0"], n, 26.0, Vector2(1.5, 4.0), Vector2(-35, 15), true)
-			"station_0":
-				_scatter(["station_0"], n, 120.0, Vector2(1.4, 2.4), Vector2(-20, 60), false, 500.0)
-			"buoy_0":
-				_buoys(n)
-			"hoop":
-				_hoops(n)
+	if world.has("hole"):
+		_black_hole(world.hole)
+	ter = TerrainBuilder.new()
+	ter.build(t, world, bounds, root, quality)
+	tb.add_supports(ter)
+	scenery = SceneryBuilder.new()
+	scenery.build(t, tb, ter, world, root, quality)
 
 
 func _bounds() -> void:
@@ -98,43 +59,60 @@ func _bounds() -> void:
 
 
 func _sky_and_light(parent: Node3D) -> void:
-	var L: Dictionary = LIGHTING.get(track.lighting, LIGHTING.tarde)
-	var sky_mat := PanoramaSkyMaterial.new()
-	sky_mat.panorama = load("res://assets/textures/space/sky_%s.jpg" % track.style)
-	sky_mat.energy_multiplier = L.sky
+	var L: Dictionary = world.light
+	var S: Dictionary = world.sky
+	var F: Dictionary = world.fog
+	var az := deg_to_rad(float(L.az))
+	var el := deg_to_rad(float(L.elev))
+	sun_dir = Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el))
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://assets/shaders/world/space_sky.gdshader")
+	sm.set_shader_parameter("panorama", load("res://assets/textures/sky/%s.jpg" % track.id))
+	sm.set_shader_parameter("stars", float(S.stars))
+	var sc := Color(String(L.col))
+	var size := 0.026
+	if world.has("sun"):
+		sc = Color(String(world.sun[0]))
+		size = float(world.sun[1]) / float(world.sun[2])
+	sm.set_shader_parameter("sun_col", sc)
+	sm.set_shader_parameter("sun_size", size)
+	sm.set_shader_parameter("sun_dir", sun_dir)
 	var sky := Sky.new()
-	sky.sky_material = sky_mat
+	sky.sky_material = sm
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = L.amb
-	env.ambient_light_sky_contribution = 0.6
-	env.ambient_light_color = Color("c8d0ff")
+	env.ambient_light_energy = float(L.amb) * 0.62
+	env.ambient_light_sky_contribution = 0.45
+	env.ambient_light_color = Color(String(L.amb_col))
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 6.0
-	env.tonemap_exposure = 0.98
+	env.tonemap_white = 5.0
+	env.tonemap_exposure = 1.02
 	env.fog_enabled = true
-	env.fog_light_color = Color(String(th.fog)).lerp(Color("0b1030"), 0.35)
-	env.fog_density = 0.0006
+	env.fog_light_color = Color(String(F.col))
+	env.fog_density = float(F.density)
 	env.fog_sky_affect = 0.0
-	env.fog_aerial_perspective = 0.2
+	env.fog_aerial_perspective = 0.35
+	env.fog_sun_scatter = 0.12
 	env.glow_enabled = quality != "low"
-	env.glow_intensity = 0.4
-	env.glow_bloom = 0.04
-	env.glow_hdr_threshold = 1.25
+	env.glow_intensity = 0.5
+	env.glow_bloom = 0.03
+	env.glow_hdr_threshold = 1.15
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.15
-	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.16
+	env.adjustment_contrast = 1.12
 	var we := WorldEnvironment.new()
 	we.environment = env
 	parent.add_child(we)
 	sun = DirectionalLight3D.new()
-	sun.light_color = L.sun
-	sun.light_energy = L.e
-	sun.rotation_degrees = Vector3(-float(L.elev), float(L.az), 0)
+	sun.light_color = Color(String(L.col))
+	sun.light_energy = float(L.e)
+	sun.light_specular = 0.35
+	sun.rotation_degrees = Vector3(-maxf(float(L.elev), 32.0), 180.0 - float(L.az), 0)
 	# sombras reais das naves na pista (média: 1 cascata curta; alta: 2 cascatas)
 	sun.shadow_enabled = quality != "low"
 	if quality == "high":
@@ -144,8 +122,8 @@ func _sky_and_light(parent: Node3D) -> void:
 	else:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 		sun.directional_shadow_max_distance = 30.0
-	sun.shadow_blur = 2.4
-	sun.shadow_opacity = 0.82
+	sun.shadow_blur = 1.4
+	sun.shadow_opacity = 0.75
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
 	parent.add_child(sun)
@@ -170,22 +148,24 @@ func _planet(p: Array) -> void:
 	mi.mesh = sm
 	mi.position = _sky_pos(float(p[2]), float(p[3]), float(p[4]))
 	mi.rotation = Vector3(deg_to_rad(rng.randf_range(-20, 20)), rng.randf() * TAU, deg_to_rad(rng.randf_range(-15, 15)))
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/textures/space/planet_%s.png" % p[0])
-	m.albedo_color = Color(String(p[6]))
-	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	m.rim_enabled = true
-	m.rim = 1.0
-	m.rim_tint = 0.0
-	m.disable_fog = true
-	m.emission_enabled = true
-	m.emission = Color(String(p[6])) * 0.12
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/world/planet.gdshader")
+	m.set_shader_parameter("surface", load("res://assets/textures/space/planet_%s.png" % p[0]))
+	m.set_shader_parameter("tint", Color(String(p[6])))
+	m.set_shader_parameter("atmo", Color(String(p[6])).lerp(Color("bfe8ff"), 0.5))
+	# cor do céu na altura do planeta (véu de ar nos mundos claros)
+	var hzz := Color(String(world.sky.hor)).lerp(Color(String(world.sky.mid)), smoothstep(4.0, 26.0, float(p[4])))
+	m.set_shader_parameter("sky_col", hzz)
+	m.set_shader_parameter("sun_dir", sun_dir)
+	m.set_shader_parameter("sun_col", Color(String(world.light.col)))
+	var day := clampf(1.0 - float(world.sky.stars), 0.0, 1.0)
+	m.set_shader_parameter("haze", 0.10 + day * 0.42)
+	m.set_shader_parameter("glow", 1.0 if p[0] == "lava" else 0.0)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
 	# halo de atmosfera
-	_halo(mi.position, float(p[1]) * 2.5, Color(String(p[6])).lerp(Color("bfe8ff"), 0.5), 0.35)
+	_halo(mi.position, float(p[1]) * 2.4, Color(String(p[6])).lerp(Color("bfe8ff"), 0.5), 0.28)
 	if bool(p[5]):
 		var ring := _ring_mesh(float(p[1]) * 1.35, float(p[1]) * 2.3)
 		ring.position = mi.position
@@ -237,50 +217,25 @@ func _halo(pos: Vector3, size: float, col: Color, alpha: float) -> void:
 	root.add_child(s)
 
 
-func _star(p: Array) -> void:
-	var pos := _sky_pos(float(p[2]), float(p[3]), float(p[4]))
+func _black_hole(p: Array) -> void:
 	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = float(p[1])
-	sm.height = float(p[1]) * 2.0
-	mi.mesh = sm
-	mi.position = pos
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(String(p[0])).lightened(0.3)
-	m.disable_fog = true
+	mi.name = "BlackHole"
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * float(p[0]) * 4.4
+	mi.mesh = q
+	mi.position = _sky_pos(float(p[1]), float(p[2]), float(p[3]))
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/world/black_hole.gdshader")
+	m.set_shader_parameter("noise_tex", load("res://assets/textures/world_noise.png"))
+	m.set_shader_parameter("cool", Color(String(world.sky.neb1)))
+	m.render_priority = -2
 	mi.material_override = m
+	mi.extra_cull_margin = 4000.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
-	_halo(pos, float(p[1]) * 5.0, Color(String(p[0])), 0.8)
-	_halo(pos, float(p[1]) * 9.0, Color(String(p[0])).lerp(Color("ff6a6a"), 0.4), 0.35)
 
 
-func _black_hole(p: Array) -> void:
-	var pos := _sky_pos(float(p[1]), float(p[2]), float(p[3]))
-	var r := float(p[0])
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = r * 0.45
-	sm.height = r * 0.9
-	mi.mesh = sm
-	mi.position = pos
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color("05020c")
-	m.disable_fog = true
-	mi.material_override = m
-	root.add_child(mi)
-	_halo(pos, r * 2.4, Color("ff9a4a"), 0.55)
-	_halo(pos, r * 4.0, Color("8a4bff"), 0.35)
-	for i in 2:
-		var ring := _ring_mesh(r * (0.55 + i * 0.1), r * (1.4 + i * 0.35), "res://assets/textures/space/ring.png", Color("ffb070") if i == 0 else Color("b07bff"), true)
-		ring.position = pos
-		ring.rotation = Vector3(deg_to_rad(78.0 - i * 6.0), deg_to_rad(20.0), deg_to_rad(8.0 + i * 5.0))
-		root.add_child(ring)
-
-
-# ───────────────────── objetos espalhados ─────────────────────
+# ───────────────────── modelos do espaço (peças-assinatura) ─────────────────────
 
 func _toon(cc: Color, emissive := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -299,7 +254,7 @@ func _toon(cc: Color, emissive := false) -> StandardMaterial3D:
 
 ## Malha do GLB com materiais toon por nome (tintas do tema em rochas e cristais).
 func _prop_mesh(name: String) -> Mesh:
-	var key := "%s|%s" % [name, track.style]
+	var key := "%s|%s" % [name, track.id]
 	if _mesh_cache.has(key):
 		return _mesh_cache[key]
 	var ps: PackedScene = load("res://assets/models/space/%s.glb" % name)
@@ -329,101 +284,3 @@ func _prop_mesh(name: String) -> Mesh:
 		mesh.surface_set_material(i, m)
 	_mesh_cache[key] = mesh
 	return mesh
-
-
-func _random_spot(min_clear: float, height: Vector2, far := 260.0) -> Vector3:
-	for _try in 30:
-		var x := rng.randf_range(bounds.position.x - far, bounds.end.x + far)
-		var z := rng.randf_range(bounds.position.y - far, bounds.end.y + far)
-		var n := tb.nearest(x, z, 3)
-		if n.x < min_clear:
-			continue
-		# perto da pista fica mais próximo da altura dela; longe, espalha mais
-		var spread := clampf(n.x / 150.0, 0.25, 1.0)
-		return Vector3(x, n.y + rng.randf_range(height.x, height.y) * spread, z)
-	return Vector3.INF
-
-
-func _scatter(names: Array, count: int, clear: float, scl: Vector2, height: Vector2, tumble: bool, far := 260.0) -> void:
-	for nm in names:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _prop_mesh(nm)
-		var xs: Array[Transform3D] = []
-		for i in int(ceil(float(count) / names.size())):
-			var s := rng.randf_range(scl.x, scl.y)
-			var p := _random_spot(clear + s * 2.0, height, far)
-			if p == Vector3.INF:
-				continue
-			var b := Basis(Vector3.UP, rng.randf() * TAU)
-			if tumble:
-				b = Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU))
-			else:
-				b = b * Basis(Vector3.RIGHT, rng.randf_range(-0.12, 0.12))
-			xs.append(Transform3D(b.scaled(Vector3.ONE * s), p))
-		mm.instance_count = xs.size()
-		for i in xs.size():
-			mm.set_instance_transform(i, xs[i])
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(mi)
-
-
-## Boias luminosas flutuando ao lado da pista (ritmo visual de velocidade).
-func _buoys(n: int) -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _prop_mesh("buoy_0")
-	var step := track.length / maxf(1.0, float(n))
-	var xs: Array[Transform3D] = []
-	var d := step * 0.5
-	var i := 0
-	while d < track.length:
-		var f := track.frame(d)
-		var side := -1.0 if i % 2 == 0 else 1.0
-		xs.append(Transform3D(f.basis.scaled(Vector3.ONE * 1.6), f.origin + f.basis.x * (TrackBuilder.RAIL_OUT + 5.5 + rng.randf() * 4.0) * side + f.basis.y * rng.randf_range(-1.0, 3.0)))
-		d += step
-		i += 1
-	mm.instance_count = xs.size()
-	for k in xs.size():
-		mm.set_instance_transform(k, xs[k])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mi)
-
-
-## Aros de néon flutuando ao lado da pista (moderno / alta velocidade).
-func _hoops(n: int) -> void:
-	var tm := TorusMesh.new()
-	tm.inner_radius = 4.2
-	tm.outer_radius = 4.8
-	tm.rings = 32
-	tm.ring_segments = 8
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = tm
-	var step := track.length / maxf(1.0, float(n))
-	var xs: Array[Transform3D] = []
-	var d := step * 0.3
-	while d < track.length:
-		var f := track.frame(d)
-		var side := -1.0 if rng.randf() < 0.5 else 1.0
-		var b := f.basis * Basis(Vector3.RIGHT, PI * 0.5)
-		xs.append(Transform3D(b, f.origin + f.basis.x * (TrackBuilder.RAIL_OUT + 12.0 + rng.randf() * 10.0) * side + f.basis.y * rng.randf_range(2.0, 10.0)))
-		d += step
-	mm.instance_count = xs.size()
-	var cols := [Color(String(th.fog)).lightened(0.4), Color("ffd23a"), Color("5ff3ff")]
-	for k in xs.size():
-		mm.set_instance_transform(k, xs[k])
-		mm.set_instance_color(k, cols[k % cols.size()])
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.vertex_color_use_as_albedo = true
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mi)

@@ -21,7 +21,6 @@ var span := 600.0
 var y_min := 0.0
 var y_max := 0.0
 var crowd_mats: Array[ShaderMaterial] = []
-var snow: CPUParticles3D
 var features: Array[String] = []     ## nomes das peças montadas (testes/diagnóstico)
 var key_view: Array = []              ## [de onde, para onde] o jogador vê a peça-assinatura (diagnóstico)
 static var _shaders := {}
@@ -49,8 +48,10 @@ func build(t: TrackData, builder: TrackBuilder, env: EnvironmentBuilder, parent:
 		d += 25.0
 	center = Vector3(b.get_center().x, (y_min + y_max) * 0.5, b.get_center().y)
 	_grandstands()
-	_streaks(3, Color("ffffff"), Color("9fd8ff"), 70.0, 1.2, 420.0, 0.12, Vector2(260, 420), 0.25, "shooting_stars")
+	if float(env.world.sky.stars) >= 0.5:
+		_streaks(3, Color("ffffff"), Color("9fd8ff"), 70.0, 1.2, 420.0, 0.12, Vector2(260, 420), 0.25, "shooting_stars")
 	_signature()
+	_weather(String(envb.world.weather))
 
 
 ## Quantidade ajustada à qualidade gráfica.
@@ -72,7 +73,7 @@ func _signature() -> void:
 			_belt(y_min - 45.0, span * 0.45, span * 0.95, _n(200), 0.0, "asteroid_belt", Vector3.INF, Vector2(4.0, 15.0))
 			_traffic(_n(8), [Color("ffe2a0"), Color("c0d0ff")], true)
 		"dunas_sahrim":   # Sol de Sahrim
-			_corona(EnvironmentBuilder.THEMES["deserto"]["sun"], 1.0)
+			_corona(envb.world.sun, 1.0)
 			_streaks(_n(5), Color("fff4d0"), Color("ff9a4a"), 260.0, 5.0, 160.0, 0.35, Vector2(180, 360), 0.2, "comets")
 		"arena_horizonte":   # Arena Nebulosa
 			_stadium(3)
@@ -92,7 +93,6 @@ func _signature() -> void:
 			_jellies(_n(6), [Color("6ff2e0"), Color("ffffff")])
 		"passo_nevado":   # Passagem Gelada
 			_aurora(2)
-			_snow_ready()
 		"canion_ferrugem":   # Cânion Ferrugem-7
 			_canyon()
 			_traffic(_n(8), [Color("ffb070"), Color("d0d0d0")], true)
@@ -118,7 +118,7 @@ func _signature() -> void:
 			_streaks(_n(26), Color("fff0c0"), Color("ff6a2a"), 90.0, 2.4, 260.0, 0.3, Vector2(60, 320), 0.85, "meteor_shower")
 			_impacts(_n(10))
 		"oasis_miragem":   # Miragem Solar
-			_corona(EnvironmentBuilder.THEMES["deserto"]["sun"], 0.8)
+			_corona(envb.world.sun, 0.8)
 			_solar_mirrors()
 		"autodromo_prisma":   # Prisma Cósmico
 			_prism()
@@ -153,6 +153,20 @@ func _free_spot(dist: float, az_deg: float, h: float, clear: float) -> Vector3:
 		if n.x > clear or absf(p.y - n.y) > clear:
 			return p
 	return center + Vector3(sin(a), 0, -cos(a)) * (dist + clear * 6.0) + Vector3.UP * h
+
+
+## Altura da superfície (chão ou água) em p; nos mundos sem chão devolve a própria altura.
+func _ground(p: Vector3, off := 0.0) -> Vector3:
+	if envb.ter.active():
+		p.y = envb.ter.surface(p.x, p.z) + off
+	return p
+
+
+## Mantém p pelo menos `clear` metros acima da superfície.
+func _above(p: Vector3, clear: float) -> Vector3:
+	if envb.ter.active():
+		p.y = maxf(p.y, envb.ter.surface(p.x, p.z) + clear)
+	return p
 
 
 ## Ponto no céu visto da maior parte do circuito (fração do tamanho do circuito, altura).
@@ -376,21 +390,27 @@ static func ship_mesh(cargo: bool) -> ArrayMesh:
 	var key := "cargo" if cargo else "ship"
 	if _meshes.has(key):
 		return _meshes[key]
-	var parts := []
+	var k := MeshKit.new()
 	var white := Color(1, 1, 1)
+	var dk := Color(0.28, 0.32, 0.45)
 	if cargo:
-		parts.append([capsule(2.2, 22.0), Transform3D(X90, Vector3.ZERO), white, Vector2(0, 1)])
-		for i in 3:
-			parts.append([slab(3.2, 3.0, 0.6, 5.0), Transform3D(Basis(), Vector3(0, 2.6, -5.0 + i * 5.2)), Color(0.85, 0.6, 0.35)])
-		for sx in [-1.6, 1.6]:
-			parts.append([sphere(1.0, 12), Transform3D(Basis(), Vector3(sx, 0, 11.2)), Color(0.4, 0.8, 1.0), Vector2(1.5, 0)])
+		k.rbox(4.4, 2.0, 23.0, 1.0, white, Vector2.ZERO, MeshKit.at(0, -1.4, 0))
+		k.rbox(3.4, 0.9, 21.0, 0.6, dk, Vector2.ZERO, MeshKit.at(0, -2.2, 0))
+		var cs := [Color(0.95, 0.42, 0.30), Color(0.25, 0.62, 0.90), Color(0.98, 0.76, 0.28), Color(0.35, 0.78, 0.55)]
+		for i in 8:
+			k.rbox(1.95, 1.9, 4.2, 0.25, cs[(i * 3) % 4], Vector2.ZERO, MeshKit.at(-1.05 if i % 2 == 0 else 1.05, 0.6, -5.4 + (i / 2) * 4.4))
+		k.rbox(3.8, 3.4, 3.2, 0.9, white, Vector2.ZERO, MeshKit.at(0, 0.5, -9.6))
+		k.rbox(3.0, 0.8, 0.4, 0.15, Color(0.6, 0.95, 1.0), Vector2(0.9, 0), MeshKit.at(0, 2.3, -11.2), 1)
+		for sx: float in [-1.0, 1.0]:
+			k.capsule(1.05, 7.0, 10, dk.lightened(0.2), Vector2.ZERO, Transform3D(X90, Vector3(sx * 2.9, -0.8, 8.4)))
+			k.ball(0.85, 10, Color(0.45, 0.85, 1.0), Vector2(1.7, 0), MeshKit.at(sx * 2.9, -0.8, 11.8))
 	else:
-		parts.append([capsule(0.9, 6.5), Transform3D(X90, Vector3.ZERO), white])
-		parts.append([sphere(0.55, 12), Transform3D(Basis(), Vector3(0, 0.55, -1.4)), Color(0.55, 0.9, 1.0), Vector2(0.6, 0)])
-		parts.append([cyl(1.0, 1.0, 0.18, 20), Transform3D(Basis.from_scale(Vector3(2.6, 1, 1.1)), Vector3(0, -0.1, 0.8)), Color(0.85, 0.88, 1.0)])
-		for sx in [-0.55, 0.55]:
-			parts.append([sphere(0.42, 10), Transform3D(Basis(), Vector3(sx, 0, 3.2)), Color(1.0, 0.6, 0.25), Vector2(2.0, 0)])
-	var m := merge(parts)
+		k.lathe([Vector2(0.05, -4.2), Vector2(0.42, -3.3), Vector2(0.85, -1.2), Vector2(0.9, 1.4), Vector2(0.6, 2.9), Vector2(0.4, 3.1)], 12, white, Vector2.ZERO, Transform3D(X90, Vector3.ZERO), null, Vector2(1.15, 0.8))
+		k.ball(0.55, 10, Color(0.45, 0.85, 1.0), Vector2(0.5, 0), Transform3D(Basis.from_scale(Vector3(0.9, 0.8, 1.9)), Vector3(0, 0.5, -1.2)))
+		for sx: float in [-1.0, 1.0]:
+			k.tube([Vector3(sx * 0.6, 0, 0.4), Vector3(sx * 2.0, 0.05, 1.5), Vector3(sx * 3.0, 0.35, 2.6)], 0.42, 0.14, 7, white.darkened(0.12), Vector2.ZERO, Transform3D(Basis.from_scale(Vector3(1, 0.45, 1)), Vector3.ZERO))
+			k.ball(0.4, 8, Color(1.0, 0.65, 0.3), Vector2(1.8, 0), MeshKit.at(sx * 0.55, 0, 3.1))
+	var m := k.commit()
 	_meshes[key] = m
 	return m
 
@@ -401,7 +421,7 @@ func _traffic(n: int, cols: Array, cargo: bool) -> void:
 	var cu := []
 	var cl := []
 	for i in n:
-		var above := rng.randf() < 0.65
+		var above := rng.randf() < 0.65 or envb.ter.active()
 		var h := (y_max + rng.randf_range(28.0, 90.0)) if above else (y_min - rng.randf_range(35.0, 90.0))
 		var p := center + Vector3(rng.randf_range(-span, span) * 0.6, h - center.y, rng.randf_range(-span, span) * 0.6)
 		var yaw := rng.randf() * TAU
@@ -454,24 +474,60 @@ func _grandstands() -> void:
 		_stand(track.start_offset - 38.0, side, 70.0)
 
 
+## Torcedor: corpo, cabeça e braços erguidos (poucos triângulos; pula no shader).
+static func _person() -> ArrayMesh:
+	if _meshes.has("person"):
+		return _meshes["person"]
+	var k := MeshKit.new()
+	k.lathe([Vector2(0.02, -0.62), Vector2(0.30, -0.5), Vector2(0.34, 0.05), Vector2(0.20, 0.32), Vector2(0.02, 0.36)], 6, Color.WHITE)
+	k.ball(0.21, 6, Color(1.0, 0.82, 0.68), Vector2.ZERO, MeshKit.at(0, 0.55, 0))
+	for sx: float in [-1.0, 1.0]:
+		k.tube([Vector3(sx * 0.26, 0.12, 0), Vector3(sx * 0.46, 0.72, -0.05)], 0.09, 0.07, 4, Color.WHITE)
+	_meshes["person"] = k.commit()
+	return _meshes["person"]
+
+
 func _stand(d: float, side: float, length: float, tiers := 4) -> void:
 	var f := track.frame(fposmod(d, track.length))
 	var out := f.basis.x * side
 	var base := f.origin + out * (TrackBuilder.RAIL_OUT + 10.0) + Vector3.UP * -2.5
 	var zo := Vector3(out.x, 0.0, out.z).normalized()
 	var basis := Basis(Vector3.UP.cross(zo), Vector3.UP, zo).scaled(Vector3.ONE * 1.6)
-	# corpo: degraus arredondados + cobertura com faixa de luz
-	var parts := []
+	# corpo: base com janelas, degraus, cobertura em curva com LED, mastros e bandeiras
+	var k := MeshKit.new()
+	var hull := Color(String(tb.theme[4]))
+	var hot := Color(String(tb.theme[5]))
+	var edge := Color(String(tb.theme[3]))
+	var dk := Color(String(tb.theme[1])).darkened(0.1)
+	var td := tiers * 2.4
+	k.rbox(length + 3.0, 6.0, td + 4.0, 1.2, dk.darkened(0.25), Vector2(0, MeshKit.WIN), MeshKit.at(0, -5.6, 2.0 + td * 0.5))
 	for t in tiers:
-		var tx := Transform3D(Basis() * X90.inverse(), Vector3(0, 1.0 + t * 1.6, 2.0 + t * 2.4))
-		parts.append([slab(length, 2.6, 0.6, 2.0 + t * 0.0), tx, Color("2a3266").lightened(t * 0.05)])
-	parts.append([slab(length + 4.0, 3.0, 1.2, 0.6), Transform3D(Basis() * X90.inverse(), Vector3(0, 2.0 + tiers * 1.6 + 6.5, 2.0 + tiers * 1.2)), Color("e8ecff")])
-	parts.append([slab(length + 4.0, 0.5, 0.25, 0.7), Transform3D(Basis() * X90.inverse(), Vector3(0, 2.0 + tiers * 1.6 + 6.5, 2.0 + tiers * 1.2 - 1.6)), Color(String(tb.theme[3])), Vector2(1.8, 0)])
-	for px in [-length * 0.45, 0.0, length * 0.45]:
-		parts.append([cyl(0.35, 0.45, 10.0, 12), Transform3D(Basis(), Vector3(px, 2.0 + tiers * 1.6 + 1.5, 2.0 + tiers * 2.4 + 0.8)), Color("c8d0f0")])
-	var body := _node(merge(parts), _life_mat(), Transform3D(basis, base), null, "grandstand")
+		k.rbox(length, 1.6 + t * 1.6, 2.7, 0.3, dk.lightened(0.05 + t * 0.03), Vector2.ZERO, MeshKit.at(0, 0.0, 2.0 + t * 2.4), 2, hull.darkened(0.25))
+	k.rbox(length + 1.0, 1.5, 0.5, 0.2, hull, Vector2.ZERO, MeshKit.at(0, 0.2, 0.2))
+	k.rbox(length + 1.0, 0.24, 0.6, 0.1, hot, Vector2(1.2, 0), MeshKit.at(0, 1.6, 0.2), 1)
+	var top := 1.6 * tiers + 6.6
+	var rows := []
+	var cols := []
+	for r in 7:
+		var u := r / 6.0
+		var row := PackedVector3Array()
+		for q in [-1.0, -0.96, 0.0, 0.96, 1.0]:
+			row.append(Vector3(q * (length * 0.5 + 2.0), top + sin(u * 1.9 + 0.35) * 1.9 - absf(q) * absf(q) * 0.25, -1.2 + u * (td + 3.4)))
+		rows.append(row)
+		cols.append(hull if r > 0 else hot)
+	k.grid(rows, cols, Vector2.ZERO, false)
+	rows.reverse()
+	k.grid(rows, [hull.darkened(0.35)], Vector2.ZERO, false)
+	k.tube([Vector3(-length * 0.5 - 2.0, top + 0.6, -1.25), Vector3(length * 0.5 + 2.0, top + 0.6, -1.25)], 0.2, 0.2, 6, edge, Vector2(1.6, 0))
+	for i in 5:
+		var px := (i - 2) * length * 0.24
+		k.tube([Vector3(px, 0, td + 2.6), Vector3(px, top * 0.8, td + 2.9), Vector3(px, top + 1.5, td * 0.62)], 0.42, 0.3, 8, hull)
+	for sx: float in [-1.0, 1.0]:
+		k.lathe([Vector2(1.5, -5.6), Vector2(1.2, top + 1.0), Vector2(1.6, top + 2.0), Vector2(0.01, top + 3.4)], 12, hull, Vector2.ZERO, MeshKit.at(sx * (length * 0.5 + 2.6), 0, 1.2))
+		k.torus(1.36, 0.16, 14, 5, edge, Vector2(1.6, 0), MeshKit.at(sx * (length * 0.5 + 2.6), top - 1.0, 1.2))
+	var body := _node(k.commit(), tb.prop_mat, Transform3D(basis, base), null, "grandstand")
 	# torcida
-	var person := capsule(0.32, 1.35, 8)
+	var person := _person()
 	var xs := []
 	var cu := []
 	var cl := []
@@ -482,7 +538,7 @@ func _stand(d: float, side: float, length: float, tiers := 4) -> void:
 			if rng.randf() < 0.12:
 				continue
 			var lx := -length * 0.5 + 0.6 + i * 1.15 + rng.randf_range(-0.2, 0.2)
-			var lp := Vector3(lx, 1.0 + t * 1.6 + 0.3 + 0.67, 2.0 + t * 2.4 + rng.randf_range(-0.3, 0.3))
+			var lp := Vector3(lx, 1.6 + t * 1.6 + 0.62, 1.7 + t * 2.4 + rng.randf_range(-0.3, 0.3))
 			xs.append(Transform3D(Basis(), lp))
 			cu.append(Color(rng.randf(), rng.randf_range(0.4, 1.0), 0, 0))
 			cl.append(pal[rng.randi() % pal.size()])
@@ -591,7 +647,7 @@ func _belt(h: float, r0: float, r1: float, n: int, spiral: float, name: String, 
 
 ## Coroa do sol com labaredas (Sol de Sahrim / Miragem Solar).
 func _corona(sun: Array, scale: float) -> void:
-	var pos := envb._sky_pos(float(sun[2]), float(sun[3]), float(sun[4]))
+	var pos := Vector3(center.x, 0, center.z) + envb.sun_dir * float(sun[2])
 	var r := float(sun[1]) * scale
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * (r / 0.32) * 2.0
@@ -608,7 +664,7 @@ func _nebula(n: int, col: Color) -> void:
 		var p := _sky_spot(rng.randf_range(0.7, 1.2), rng.randf_range(60.0, 200.0))
 		xs.append(Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(260.0, 420.0)), p))
 		cu.append(Color(rng.randf(), 0, 0, 0))
-	_mm(q, smat("storm_cloud", {"cloud_col": col.darkened(0.3), "lightning": 0.0}), xs, cu, [], "nebula")
+	_mm(q, smat("storm_cloud", {"cloud_col": col.darkened(0.3), "lightning": 0.0, "opacity": 0.35}), xs, cu, [], "nebula")
 
 
 ## Tempestade: nuvens em volta e acima do corredor, com relâmpagos.
@@ -624,9 +680,9 @@ func _storm(n: int, low: bool) -> void:
 		var p := f.origin + f.basis.x * side * rng.randf_range(110.0, 220.0) + Vector3.UP * rng.randf_range(-10.0, 90.0)
 		xs.append(Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(150.0, 240.0)), p))
 		cu.append(Color(rng.randf(), 0, 0, 0))
-	_mm(q, smat("storm_cloud"), xs, cu, [], "storm")
+	_mm(q, smat("storm_cloud", {"cloud_col": Color(String(envb.world.sky.mid)).darkened(0.15), "opacity": 0.6}), xs, cu, [], "storm")
 	if low:
-		_nebula(_n(6), Color("4a5ab8"))
+		_nebula(_n(6), Color(String(envb.world.sky.mid)).lightened(0.2))
 
 
 ## Arquibancadas extras nas curvas (arena/velódromo).
@@ -657,14 +713,9 @@ func _drone_screens() -> void:
 
 ## Buraco negro: discos girando, destroços espiralando e esquentando até sumir.
 func _hole_life(spiral: bool) -> void:
-	var hole: Array = EnvironmentBuilder.THEMES["noturno"]["hole"]
+	var hole: Array = envb.world.hole
 	var pos := envb._sky_pos(float(hole[1]), float(hole[2]), float(hole[3]))
 	var r := float(hole[0])
-	for ch in envb.root.get_children():
-		if ch is MeshInstance3D and (ch as MeshInstance3D).position.distance_to(pos) < 1.0 and not (ch.mesh is SphereMesh):
-			var sp := _spinner(ch.transform, Vector3.UP, 0.12)
-			ch.reparent(sp, false)
-			ch.transform = Transform3D()
 	if spiral:
 		var mi := _belt(0.0, r * 0.9, r * 2.4, _n(120), 1.0, "hole_spiral", pos, Vector2(14.0, 40.0))
 		mi.rotation = Vector3(deg_to_rad(78.0), deg_to_rad(20.0), deg_to_rad(8.0))
@@ -685,7 +736,7 @@ func _lanterns(n: int, col: Color) -> void:
 		var f := track.frame(d)
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var p := f.origin + f.basis.x * side * rng.randf_range(22.0, 90.0) + Vector3.UP * rng.randf_range(-12.0, 30.0)
-		xs.append(Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(2.5, 5.0)), p))
+		xs.append(Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(2.5, 5.0)), _above(p, 5.0)))
 		cu.append(Color(rng.randf(), 0.0, 1.0, 0))
 		cl.append(col.lerp(Color.WHITE, rng.randf() * 0.3))
 	_mm(q, smat("twinkle"), xs, cu, cl, "lanterns")
@@ -696,7 +747,7 @@ func _crystal_spires(n: int, col: Color) -> void:
 	var mesh := envb._prop_mesh("crystal_0")
 	var xs := []
 	for i in n:
-		var p := _free_spot(rng.randf_range(span * 0.35, span * 0.8), rng.randf() * 360.0, rng.randf_range(-60.0, 10.0), 50.0)
+		var p := _ground(_free_spot(rng.randf_range(span * 0.35, span * 0.8), rng.randf() * 360.0, rng.randf_range(-60.0, 10.0), 50.0), -4.0)
 		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.3, 0.3))
 		xs.append(Transform3D(b.scaled(Vector3.ONE * rng.randf_range(12.0, 26.0)), p))
 	_mm(mesh, _life_mat({"tint": col, "pulse": 1.0, "glow_energy": 1.0}), xs, [], [], "crystal_spires")
@@ -724,59 +775,47 @@ func _aurora(n: int) -> void:
 		_node(st.commit(), smat("aurora", {"low_col": [Color("40ff9a"), Color("4fe3ff")][i % 2], "high_col": [Color("c060ff"), Color("ff6ad5")][i % 2]}), Transform3D(Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)), at), null, "aurora")
 
 
-## Neve caindo em volta da câmera (Passagem Gelada).
-func _snow_ready() -> void:
-	snow = CPUParticles3D.new()
-	snow.amount = _n(260)
-	snow.lifetime = 2.6
-	snow.local_coords = false
-	snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	snow.emission_box_extents = Vector3(30, 2, 40)
-	snow.direction = Vector3.DOWN
-	snow.spread = 12.0
-	snow.gravity = Vector3(0, -6, 0)
-	snow.initial_velocity_min = 4.0
-	snow.initial_velocity_max = 8.0
+## Clima do mundo: MultiMesh cuja posição acompanha a câmera no shader.
+const WEATHER := {
+	"rain": {"n": 420, "col": "c8dcff", "alpha": 0.34, "vel": Vector3(3, -46, 2), "size": 0.05, "stretch": 0.045},
+	"snow": {"n": 360, "col": "ffffff", "alpha": 0.95, "vel": Vector3(2.5, -5, 1), "size": 0.22, "sway": 0.8},
+	"dust": {"n": 170, "col": "ffe6c0", "alpha": 0.42, "vel": Vector3(7, -0.4, 3), "size": 0.16, "sway": 1.4},
+	"embers": {"n": 190, "col": "ff8a30", "alpha": 0.95, "vel": Vector3(2, 3.4, 1), "size": 0.17, "sway": 1.2, "twinkle": 1.0, "energy": 2.2},
+	"spores": {"n": 170, "col": "", "alpha": 0.9, "vel": Vector3(0.6, 0.8, 0.4), "size": 0.20, "sway": 1.6, "twinkle": 1.0, "energy": 1.6},
+	"petals": {"n": 170, "col": "ffb0dc", "alpha": 0.95, "vel": Vector3(3, -2.0, 1), "size": 0.26, "sway": 1.6, "petal": 1.0},
+}
+
+
+func _weather(kind: String) -> void:
+	if not WEATHER.has(kind):
+		return
+	var w: Dictionary = WEATHER[kind]
 	var q := QuadMesh.new()
-	q.size = Vector2(0.22, 0.22)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_texture = load("res://assets/textures/glow.png")
-	m.albedo_color = Color(1, 1, 1, 0.9)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	q.material = m
-	snow.mesh = q
-	snow.position = Vector3(0, 16, -24)
-	features.append("snow")
-
-
-## Efeitos presos à câmera (neve): chamado pela cena da corrida.
-func attach_camera(cam: Node3D) -> void:
-	if snow and snow.get_parent() == null:
-		cam.add_child(snow)
-		snow.emitting = true
-
-
-## Cânion: paredões de rocha cor de ferrugem num trecho da pista + feixes de mineração.
-func _canyon() -> void:
-	var rock := envb._prop_mesh("rock_1")
+	q.size = Vector2.ONE
 	var xs := []
-	var d0 := track.length * 0.15
-	var d := d0
-	while d < d0 + track.length * 0.35:
-		var f := track.frame(d)
-		for side: float in [-1.0, 1.0]:
-			var p := f.origin + f.basis.x * side * rng.randf_range(70.0, 110.0) + Vector3.UP * rng.randf_range(-40.0, 15.0)
-			var n := tb.nearest(p.x, p.z, 3)
-			if n.x < 55.0:
-				continue
-			xs.append(Transform3D(Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)).scaled(Vector3.ONE * rng.randf_range(16.0, 30.0)), p))
-		d += 26.0
-	_mm(rock, _life_mat({"tint": Color("c8704a")}), xs, [], [], "canyon")
+	var cu := []
+	for i in _n(int(w.n)):
+		xs.append(Transform3D())
+		cu.append(Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/world/weather.gdshader")
+	for k in w:
+		if k != "n" and k != "col":
+			m.set_shader_parameter(k, w[k])
+	m.set_shader_parameter("col", Color(String(w.col)) if w.col != "" else Color(String(tb.theme[3])))
+	m.render_priority = 4
+	_mm(q, m, xs, cu, [], kind)
+	if kind == "rain":
+		var lg := Lightning.new()
+		lg.setup(envb.sun, envb.env)
+		root.add_child(lg)
+
+
+## Sondas de mineração pairando sobre o cânion, com feixes que puxam rochas.
+func _canyon() -> void:
 	# sondas de mineração apontando feixes para rochas abaixo
 	for i in 4:
-		var at := _free_spot(span * rng.randf_range(0.4, 0.7), rng.randf() * 360.0, 40.0, 60.0)
+		var at := _above(_free_spot(span * rng.randf_range(0.2, 0.5), rng.randf() * 360.0, 60.0, 50.0), 118.0)
 		var parts := [[capsule(5.0, 26.0, 14), Transform3D(), Color("d8dce8")], [sphere(3.2, 14), Transform3D(Basis(), Vector3(0, -13.5, 0)), Color("ff9a4a"), Vector2(2.0, 0)],
 			[torus(6.0, 7.2, 32, 8), Transform3D(Basis(), Vector3(0, 4.0, 0)), Color("ff9a4a"), Vector2(1.2, 0)]]
 		var sp := _spinner(Transform3D(Basis(), at), Vector3.UP, 0.15)
@@ -810,6 +849,7 @@ func _vortex() -> void:
 ## Marina: farol com feixe girando + píer com naves atracadas (janelas acesas).
 func _marina() -> void:
 	var at := _ring_anchor(0.6, -10.0, 70.0)
+	at.y = envb.ter.sea + 2.0
 	var tower := [[cyl(3.0, 4.6, 46.0, 20), Transform3D(Basis(), Vector3(0, 23.0, 0)), Color("f4f4ff")],
 		[cyl(3.05, 3.4, 6.0, 20), Transform3D(Basis(), Vector3(0, 30.0, 0)), Color("ff4f5f")],
 		[cyl(3.3, 3.7, 6.0, 20), Transform3D(Basis(), Vector3(0, 14.0, 0)), Color("ff4f5f")],
@@ -818,11 +858,11 @@ func _marina() -> void:
 	_node(merge(tower), _life_mat(), Transform3D(Basis(), at), null, "lighthouse")
 	var sp := _spinner(Transform3D(Basis(), at + Vector3.UP * 49.0), Vector3.UP, 0.9)
 	for k in 2:
-		var beam := cyl(0.8, 22.0, 320.0, 18)
+		var beam := cyl(0.8, 15.0, 260.0, 18)
 		beam.cap_top = false
 		beam.cap_bottom = false
 		var b := Basis(Vector3.UP, PI * k) * Basis(Vector3.BACK, PI * 0.5)
-		_node(beam, smat("life_beam", {"col": Color("fff0c0"), "energy": 0.42}), Transform3D(b, b * Vector3(0, -160.0, 0)), sp)
+		_node(beam, smat("life_beam", {"col": Color("fff0c0"), "energy": 0.16}), Transform3D(b, b * Vector3(0, -130.0, 0)), sp)
 	# píer e naves atracadas
 	var pier_at := at + Vector3(60.0, -6.0, 0)
 	var parts := [[slab(140.0, 16.0, 6.0, 3.0), Transform3D(X90.inverse(), Vector3.ZERO), Color("4a5288")],
@@ -832,21 +872,10 @@ func _marina() -> void:
 	_node(merge(parts), _life_mat({"window_grid": Vector2(30.0, 4.0)}), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), pier_at), null, "marina")
 
 
-## Engrenagens gigantes girando sobre uma lua (Engrenagem Lunar).
+## Engrenagens gigantes girando no horizonte da lua (Engrenagem Lunar).
 func _gears() -> void:
 	var at := _ring_anchor(1.0, 90.0, 200.0)
-	var moon := MeshInstance3D.new()
-	moon.mesh = sphere(span * 0.35, 40)
-	var mm := StandardMaterial3D.new()
-	mm.albedo_texture = load("res://assets/textures/space/planet_rock.png")
-	mm.albedo_color = Color("d8d8e8")
-	mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	mm.rim_enabled = true
-	mm.rim = 0.8
-	moon.material_override = mm
 	var face := (center - at).normalized()
-	moon.position = at - face * span * 0.45 + Vector3.UP * 40.0
-	root.add_child(moon)
 	var gb := Basis.looking_at(face, Vector3.UP)
 	var defs := [[90.0, Vector3(0, 0, 0)], [55.0, Vector3(90.0 + 55.0 + 6.0, -30.0, 0)], [38.0, Vector3(-90.0 - 38.0 - 6.0, 52.0, 0)], [26.0, Vector3(10.0, 90.0 + 26.0 + 6.0, 0)]]
 	var dir := 1.0
@@ -904,8 +933,9 @@ func _shipyard() -> void:
 func _globes(n: int) -> void:
 	var xs := []
 	for i in n:
-		var p := _free_spot(rng.randf_range(span * 0.2, span * 0.7), rng.randf() * 360.0, rng.randf_range(-30.0, 60.0), 40.0)
-		xs.append(Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(8.0, 24.0)), p))
+		var p := _free_spot(rng.randf_range(span * 0.2, span * 0.7), rng.randf() * 360.0, rng.randf_range(-6.0, 70.0), 40.0)
+		var r := rng.randf_range(8.0, 24.0)
+		xs.append(Transform3D(Basis.from_scale(Vector3.ONE * r), _above(p, r + 3.0)))
 	var mi := _mm(sphere(1.0, 28), smat("water_globe"), xs, [], [], "water_globes")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -928,8 +958,8 @@ func _jellies(n: int, cols: Array) -> void:
 		var d := rng.randf() * track.length
 		var f := track.frame(d)
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
-		var p := f.origin + f.basis.x * side * rng.randf_range(30.0, 110.0) + Vector3.UP * rng.randf_range(-15.0, 40.0)
-		xs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.4, 3.6)), p))
+		var p := f.origin + f.basis.x * side * rng.randf_range(30.0, 110.0) + Vector3.UP * rng.randf_range(-6.0, 40.0)
+		xs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.4, 3.6)), _above(p, 24.0)))
 		cu.append(Color(rng.randf(), 0, 0, 0))
 		cl.append(cols[i % cols.size()])
 	_mm(_meshes["jelly"], smat("jelly"), xs, cu, cl, "jellyfish")
@@ -943,7 +973,7 @@ func _impacts(n: int) -> void:
 	var cu := []
 	var cl := []
 	for i in n:
-		var p := _free_spot(rng.randf_range(span * 0.5, span * 1.0), rng.randf() * 360.0, rng.randf_range(-80.0, -20.0), 60.0)
+		var p := _ground(_free_spot(rng.randf_range(span * 0.5, span * 1.0), rng.randf() * 360.0, rng.randf_range(-80.0, -20.0), 60.0), 6.0)
 		xs.append(Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(30.0, 60.0)), p))
 		cu.append(Color(rng.randf(), rng.randf_range(0.5, 0.9), 0.05, 0))
 		cl.append(Color("ff8a3c"))
@@ -952,7 +982,7 @@ func _impacts(n: int) -> void:
 
 ## Espelhos solares girando em volta de uma torre que brilha (Miragem Solar).
 func _solar_mirrors() -> void:
-	var at := _ring_anchor(0.8, -20.0, 120.0)
+	var at := _ground(_ring_anchor(0.8, -20.0, 120.0), 2.0)
 	var parts := [[cyl(6.0, 9.0, 90.0, 20), Transform3D(Basis(), Vector3(0, 45.0, 0)), Color("f0e6d8")],
 		[sphere(10.0, 20), Transform3D(Basis(), Vector3(0, 95.0, 0)), Color("fff0b0"), Vector2(3.0, 0)],
 		[slab(150.0, 150.0, 40.0, 6.0), Transform3D(X90.inverse(), Vector3(0, -3.0, 0)), Color("c89a6a")]]
@@ -978,7 +1008,7 @@ func _solar_mirrors() -> void:
 func _prism() -> void:
 	var at := _ring_anchor(0.9, 70.0, 130.0)
 	var sp := _spinner(Transform3D(Basis(), at), Vector3.UP, 0.12)
-	var parts := [[cyl(34.0, 34.0, 90.0, 3), Transform3D(), Color("bfeaff"), Vector2(0.9, 0)],
+	var parts := [[cyl(34.0, 34.0, 90.0, 3), Transform3D(), Color("bfeaff"), Vector2(0.12, 0)],
 		[torus(40.0, 43.0, 48, 8), Transform3D(Basis(), Vector3(0, 48.0, 0)), Color("ffffff"), Vector2(2.0, 0)],
 		[torus(40.0, 43.0, 48, 8), Transform3D(Basis(), Vector3(0, -48.0, 0)), Color("ffffff"), Vector2(2.0, 0)]]
 	_node(merge(parts), _life_mat({"pulse": 1.0}), Transform3D(), sp, "prism")

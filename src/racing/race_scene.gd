@@ -26,10 +26,8 @@ var _prev_x: Array[float] = []
 var _steer: Array[float] = []
 var _last_speed := 0.0
 var cam_xf := Transform3D()
+var _lines := 0.0
 var tags: Array = []                   # etiqueta de nome sobre cada carro rival (ou null)
-
-const STYLE_COLORS := {"urbano": Color("4fc3ff"), "costeiro": Color("3bd1c3"), "montanha": Color("c08bff"), "deserto": Color("ff7a4a"),
-	"moderno": Color("ff6ad5"), "noturno": Color("8a5cff"), "tecnico": Color("7dffcf"), "velocidade": Color("ffd23a")}
 
 
 func _ready() -> void:
@@ -44,12 +42,17 @@ func _ready() -> void:
 	var quality := _quality()
 	Engine.max_fps = 30 if quality == "low" else 60
 	track = DataDB.track(req.circuit)
+	var t0 := Time.get_ticks_msec()
 	builder = TrackBuilder.new()
 	builder.build(track, self)
+	var t1 := Time.get_ticks_msec()
 	envb = EnvironmentBuilder.new()
 	envb.build(track, builder, self, quality)
+	var t2 := Time.get_ticks_msec()
 	life = TrackLife.new()
 	life.build(track, builder, envb, self, quality)
+	if QAAutoplay.args().has("shots") or OS.has_environment("QA_TIMING"):
+		print("QA montagem ms: pista=", t1 - t0, " ambiente=", t2 - t1, " vida=", Time.get_ticks_msec() - t2)
 	var racers := RaceSetup.build(req.setup)
 	sim = RaceSim.new()
 	sim.setup(track, racers, int(req.laps), int(req.setup.seed), bool(req.cards), bool(req.attacks))
@@ -74,7 +77,6 @@ func _ready() -> void:
 	cam.shake_enabled = bool(GameManager.p().settings.get("shake", true))
 	add_child(cam)
 	cam.make_current()
-	life.attach_camera(cam)
 	vfx = RaceVFX.new()
 	add_child(vfx)
 	vfx.make_speed_lines(cam)
@@ -98,7 +100,7 @@ func _ready() -> void:
 	hud.retry_requested.connect(_retry)
 	hud.continue_requested.connect(func(): GameManager.back_to_menu())
 	hud.sim = sim
-	hud.set_circuit(DataDB.circuit(req.circuit).get("name", ""), STYLE_COLORS.get(track.style, Color("4fc3f7")))
+	hud.set_circuit(DataDB.circuit(req.circuit).get("name", ""), WorldData.accent(track.id))
 	engine = Audio.loop_player("engine_idle", self)
 	engine.volume_db = -8.0
 	engine.play()
@@ -121,7 +123,7 @@ func _ready() -> void:
 
 
 func _quality() -> String:
-	var q: String = GameManager.p().settings.get("quality", "auto")
+	var q: String = QAAutoplay.args().get("quality", GameManager.p().settings.get("quality", "auto"))
 	if q == "auto":
 		return "medium" if OS.has_feature("mobile") else "high"
 	return q
@@ -385,6 +387,8 @@ func _handle_events() -> void:
 					Audio.play("error", -8.0)
 			"edge":
 				if me:
+					var ex := cars[int(e.racer)].global_transform
+					vfx.scrape_at(ex.origin + ex.basis.x * signf(sim.player.x) * 1.1 + ex.basis.y * 0.4)
 					cam.shake(0.35)
 					Audio.play("bump", -10.0, 1.2)
 			"burst":
@@ -418,6 +422,12 @@ func _process(delta: float) -> void:
 	if p.effects.any(func(e): return e.id == "launch"):
 		boosting = boosting or p.launch_q > 0.8
 	cam.boost = lerpf(cam.boost, 1.0 if boosting else 0.0, minf(1.0, delta * 5.0))
+	if sim.phase == RaceSim.Phase.COUNTDOWN and _hero_shot == null:
+		cam.intro = clampf(1.0 - (RaceSim.COUNTDOWN - sim.countdown) / 1.9, 0.0, 1.0)
+	else:
+		cam.intro = 0.0
+	if p.finished:
+		cam.outro = minf(1.0, cam.outro + delta / 2.6)
 	cam.follow(delta)
 	if _hero_shot:
 		# QA (--qa-hero): câmera de "pôster" na frente da nave do jogador, olhando para trás
@@ -433,8 +443,11 @@ func _process(delta: float) -> void:
 			cars[i].visible = not near or _hero_shot != null
 	pc.boost = lerpf(pc.boost, 1.0 if boosting and sim.phase == RaceSim.Phase.RUNNING else 0.0, minf(1.0, delta * 6.0))
 	cfx.update(delta)
-	if vfx.speed_lines:
-		vfx.speed_lines.emitting = sim.phase == RaceSim.Phase.RUNNING and (boosting or cam.speed_ratio > 0.92)
+	var want := 0.0
+	if sim.phase == RaceSim.Phase.RUNNING and not p.finished:
+		want = maxf(smoothstep(0.80, 1.05, cam.speed_ratio) * 0.22, cam.boost * 0.75)
+	_lines = lerpf(_lines, want, 1.0 - exp(-delta * 6.0))
+	vfx.set_speed_power(_lines)
 	hud.update_hud(sim)
 	for i in tags.size():
 		var tg: Node3D = tags[i]

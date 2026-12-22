@@ -1,0 +1,2306 @@
+{
+ "porto_rubro": {
+  "sky": {
+   "top": "1b1438",
+   "mid": "8a3f5e",
+   "hor": "ffb48a",
+   "low": "5a2436",
+   "neb1": "ff7a5a",
+   "neb2": "7a4bff",
+   "neb": 0.35,
+   "stars": 0.5,
+   "cloud": "ffd0b0",
+   "clouds": 0.45
+  },
+  "light": {
+   "col": "ffdcb8",
+   "e": 1.35,
+   "elev": 20,
+   "az": -35,
+   "amb": 0.7,
+   "amb_col": "c89ab8"
+  },
+  "fog": {
+   "col": "e8977a",
+   "density": 0.0011
+  },
+  "road": [
+   "41465a",
+   "393d4f",
+   "ffffff",
+   "4fe3ff",
+   "eef1fa",
+   "ff4a4a"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "7a2f2a",
+    "b5523a",
+    "e08a5a",
+    "6a2a34"
+   ],
+   "relief": 130,
+   "drop": 13,
+   "near": 60,
+   "ridged": 0.5,
+   "freq": 0.0035,
+   "strata": 0.6
+  },
+  "planets": [
+   [
+    "rock",
+    150,
+    2300,
+    60,
+    24,
+    false,
+    "ffd0c0"
+   ],
+   [
+    "ice",
+    60,
+    1900,
+    -100,
+    34,
+    false,
+    "ffffff"
+   ]
+  ],
+  "props": [
+   [
+    "dome",
+    22,
+    34,
+    150,
+    1,
+    2
+   ],
+   [
+    "antenna",
+    12,
+    24,
+    120,
+    1,
+    1.8
+   ],
+   [
+    "containers",
+    16,
+    20,
+    60,
+    1,
+    1.3
+   ],
+   [
+    "spire",
+    26,
+    60,
+    260,
+    1.2,
+    3
+   ]
+  ],
+  "arch": "truss",
+  "tunnel": "glass",
+  "tunnels": 1,
+  "weather": "dust"
+ },
+ "costa_azulina": {
+  "sky": {
+   "top": "0a5fc0",
+   "mid": "35b3ec",
+   "hor": "dffbff",
+   "low": "1f7fb0",
+   "neb1": "ffffff",
+   "neb2": "8fe0ff",
+   "neb": 0.15,
+   "stars": 0.1,
+   "cloud": "ffffff",
+   "clouds": 0.8
+  },
+  "light": {
+   "col": "fff6e2",
+   "e": 1.45,
+   "elev": 42,
+   "az": 55,
+   "amb": 0.85,
+   "amb_col": "bfe6ff"
+  },
+  "fog": {
+   "col": "bfeeff",
+   "density": 0.0008
+  },
+  "road": [
+   "2f5a7a",
+   "2a516e",
+   "ffffff",
+   "7df9ff",
+   "ffffff",
+   "ffb13a"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "f4dfae",
+    "7fd48a",
+    "3fae7a",
+    "c8a070"
+   ],
+   "relief": 95,
+   "drop": 15,
+   "near": 55,
+   "ridged": 0.2,
+   "freq": 0.0035
+  },
+  "planets": [
+   [
+    "ice",
+    430,
+    2400,
+    -30,
+    16,
+    true,
+    "c8f4ff"
+   ],
+   [
+    "candy",
+    70,
+    1700,
+    80,
+    30,
+    false,
+    "ffffff"
+   ]
+  ],
+  "props": [
+   [
+    "palm",
+    70,
+    20,
+    130,
+    1,
+    1.8
+   ],
+   [
+    "hut",
+    14,
+    30,
+    120,
+    1,
+    1.4
+   ],
+   [
+    "seastack",
+    34,
+    50,
+    320,
+    1,
+    3
+   ]
+  ],
+  "arch": "clean",
+  "tunnel": "glass",
+  "tunnels": 1,
+  "weather": "",
+  "water": {
+   "level": -13,
+   "deep": "0b6fb0",
+   "shallow": "46e0d4"
+  }
+ },
+ "serra_condor": {
+  "sky": {
+   "top": "120a2e",
+   "mid": "4a2470",
+   "hor": "d07a9a",
+   "low": "1a0c34",
+   "neb1": "ffb35a",
+   "neb2": "b06bff",
+   "neb": 0.95,
+   "stars": 1.0,
+   "cloud": "ffffff",
+   "clouds": 0
+  },
+  "light": {
+   "col": "ffe0c0",
+   "e": 1.35,
+   "elev": 28,
+   "az": 20,
+   "amb": 0.75,
+   "amb_col": "b8a0f0"
+  },
+  "fog": {
+   "col": "6a3a7a",
+   "density": 0.0006
+  },
+  "road": [
+   "3e3a5c",
+   "37334f",
+   "fff4e0",
+   "ffb347",
+   "f3eefc",
+   "c08bff"
+  ],
+  "ground": {
+   "kind": "void"
+  },
+  "planets": [
+   [
+    "rock",
+    420,
+    2200,
+    20,
+    20,
+    false,
+    "e8c8ff"
+   ],
+   [
+    "gas",
+    150,
+    1900,
+    -110,
+    32,
+    true,
+    "ffd9a0"
+   ]
+  ],
+  "props": [
+   [
+    "outpost",
+    10,
+    30,
+    120,
+    1,
+    1.8
+   ]
+  ],
+  "arch": "truss",
+  "tunnel": "rock",
+  "tunnels": 2,
+  "weather": "dust",
+  "rocks": {
+   "n": 300,
+   "col": "a07ab8",
+   "big": 26,
+   "near": 16
+  }
+ },
+ "dunas_sahrim": {
+  "sky": {
+   "top": "1f6a92",
+   "mid": "f0a868",
+   "hor": "ffe6a8",
+   "low": "c87848",
+   "neb1": "ffffff",
+   "neb2": "ffd8a0",
+   "neb": 0.05,
+   "stars": 0.05,
+   "cloud": "fff0d0",
+   "clouds": 0.25
+  },
+  "light": {
+   "col": "ffe8b8",
+   "e": 1.5,
+   "elev": 24,
+   "az": -60,
+   "amb": 0.8,
+   "amb_col": "e8c8b0"
+  },
+  "fog": {
+   "col": "fbd090",
+   "density": 0.0011
+  },
+  "road": [
+   "5e4250",
+   "553b48",
+   "fff6e0",
+   "2fe6d2",
+   "fff3dc",
+   "ffb02e"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "d98a4a",
+    "f0b46a",
+    "ffdc9a",
+    "b5643a"
+   ],
+   "relief": 78,
+   "drop": 13,
+   "near": 45,
+   "ridged": 0.75,
+   "freq": 0.0042,
+   "ripple": 1.0
+  },
+  "planets": [
+   [
+    "gas",
+    330,
+    2400,
+    70,
+    18,
+    true,
+    "ffe6c0"
+   ]
+  ],
+  "props": [
+   [
+    "obelisk",
+    18,
+    22,
+    120,
+    1,
+    2.2
+   ],
+   [
+    "ruin",
+    12,
+    30,
+    140,
+    1,
+    1.8
+   ],
+   [
+    "cactus",
+    40,
+    18,
+    110,
+    1,
+    2
+   ],
+   [
+    "spire",
+    22,
+    70,
+    320,
+    1.5,
+    3.5
+   ]
+  ],
+  "arch": "stone",
+  "tunnel": "rock",
+  "tunnels": 1,
+  "weather": "dust",
+  "sun": [
+   "ffe6a0",
+   250.0,
+   2400.0,
+   -60.0,
+   13.0
+  ]
+ },
+ "arena_horizonte": {
+  "sky": {
+   "top": "1e0850",
+   "mid": "7a24b0",
+   "hor": "ff8ad0",
+   "low": "7a2aa0",
+   "neb1": "ff6ad5",
+   "neb2": "43e8ff",
+   "neb": 0.5,
+   "stars": 0.7,
+   "cloud": "ffd0f4",
+   "clouds": 0.3
+  },
+  "light": {
+   "col": "ffe0f4",
+   "e": 1.3,
+   "elev": 30,
+   "az": -45,
+   "amb": 0.8,
+   "amb_col": "c8a0ff"
+  },
+  "fog": {
+   "col": "d070c8",
+   "density": 0.001
+  },
+  "road": [
+   "3f3268",
+   "382c5e",
+   "ffffff",
+   "43e8ff",
+   "fbeffc",
+   "ff6ad5"
+  ],
+  "ground": {
+   "kind": "clouds",
+   "cols": [
+    "7a34a8",
+    "d07ad8",
+    "ffd6f4",
+    "6a2a9a"
+   ],
+   "relief": 26,
+   "drop": 24,
+   "near": 25,
+   "ridged": 0,
+   "freq": 0.009
+  },
+  "planets": [
+   [
+    "candy",
+    300,
+    2100,
+    -40,
+    22,
+    true,
+    "ffffff"
+   ],
+   [
+    "ice",
+    80,
+    1700,
+    70,
+    32,
+    false,
+    "ffc0f0"
+   ]
+  ],
+  "props": [
+   [
+    "neon_tower",
+    26,
+    40,
+    240,
+    1,
+    2.4
+   ],
+   [
+    "balloon",
+    16,
+    26,
+    120,
+    1,
+    1.8
+   ],
+   [
+    "float_island",
+    12,
+    50,
+    240,
+    1,
+    2
+   ]
+  ],
+  "arch": "neon",
+  "tunnel": "ring",
+  "tunnels": 1,
+  "weather": ""
+ },
+ "noturno_lumen": {
+  "sky": {
+   "top": "03020a",
+   "mid": "140a34",
+   "hor": "45248a",
+   "low": "0a0520",
+   "neb1": "7b3cff",
+   "neb2": "2fffc8",
+   "neb": 0.8,
+   "stars": 1.5,
+   "cloud": "ffffff",
+   "clouds": 0
+  },
+  "light": {
+   "col": "b9b0ff",
+   "e": 1.0,
+   "elev": 38,
+   "az": 120,
+   "amb": 0.8,
+   "amb_col": "8a7cff"
+  },
+  "fog": {
+   "col": "2c1a62",
+   "density": 0.0014
+  },
+  "road": [
+   "2c2848",
+   "26223f",
+   "e6dcff",
+   "43ffd0",
+   "d8d2f4",
+   "a27bff"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "0f0b2a",
+    "1f1750",
+    "3a2c86",
+    "140e34"
+   ],
+   "relief": 120,
+   "drop": 14,
+   "near": 55,
+   "ridged": 0.6,
+   "freq": 0.0035,
+   "cracks": [
+    "2fffc8",
+    0.8
+   ]
+  },
+  "planets": [
+   [
+    "lava",
+    110,
+    1700,
+    70,
+    24,
+    false,
+    "ffffff"
+   ]
+  ],
+  "props": [
+   [
+    "mushroom",
+    80,
+    18,
+    130,
+    1,
+    2.6
+   ],
+   [
+    "crystal",
+    34,
+    24,
+    180,
+    1,
+    3
+   ],
+   [
+    "spire",
+    24,
+    70,
+    300,
+    1.5,
+    3.5
+   ]
+  ],
+  "arch": "crystal",
+  "tunnel": "ring",
+  "tunnels": 1,
+  "weather": "spores",
+  "hole": [
+   380.0,
+   2300.0,
+   -20.0,
+   17.0
+  ]
+ },
+ "labirinto_kessel": {
+  "sky": {
+   "top": "062a3a",
+   "mid": "128a88",
+   "hor": "cffff0",
+   "low": "0a4a50",
+   "neb1": "7dffe0",
+   "neb2": "5ab0ff",
+   "neb": 0.35,
+   "stars": 0.5,
+   "cloud": "e8fff8",
+   "clouds": 0.3
+  },
+  "light": {
+   "col": "f0fff8",
+   "e": 1.35,
+   "elev": 40,
+   "az": 30,
+   "amb": 0.8,
+   "amb_col": "a0f0e0"
+  },
+  "fog": {
+   "col": "8fe8d4",
+   "density": 0.0011
+  },
+  "road": [
+   "34505a",
+   "2e4851",
+   "f2fffb",
+   "7dffcf",
+   "f0fffa",
+   "5ab0ff"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "1c5a62",
+    "2f8a88",
+    "a6f0d8",
+    "174a56"
+   ],
+   "relief": 110,
+   "drop": 13,
+   "near": 50,
+   "ridged": 0.8,
+   "freq": 0.0035,
+   "cracks": [
+    "7dffe0",
+    0.35
+   ]
+  },
+  "planets": [
+   [
+    "rock",
+    260,
+    2200,
+    30,
+    20,
+    true,
+    "a8ffe8"
+   ],
+   [
+    "candy",
+    60,
+    1700,
+    -80,
+    30,
+    false,
+    "ffffff"
+   ]
+  ],
+  "props": [
+   [
+    "crystal",
+    110,
+    18,
+    200,
+    1,
+    4.5
+   ],
+   [
+    "crystal_arch",
+    10,
+    34,
+    150,
+    1,
+    1.8
+   ],
+   [
+    "spire",
+    16,
+    80,
+    280,
+    1.5,
+    3
+   ]
+  ],
+  "arch": "crystal",
+  "tunnel": "ring",
+  "tunnels": 2,
+  "weather": "spores"
+ },
+ "reta_trovao": {
+  "sky": {
+   "top": "0a1228",
+   "mid": "2c3c6a",
+   "hor": "9aaad8",
+   "low": "141c38",
+   "neb1": "4a5ab8",
+   "neb2": "8a9aff",
+   "neb": 0.3,
+   "stars": 0.2,
+   "cloud": "5a6a98",
+   "clouds": 1.1
+  },
+  "light": {
+   "col": "d8e2ff",
+   "e": 1.1,
+   "elev": 42,
+   "az": 20,
+   "amb": 0.85,
+   "amb_col": "8a9ce0"
+  },
+  "fog": {
+   "col": "6a7cb4",
+   "density": 0.0014
+  },
+  "road": [
+   "36405e",
+   "303a54",
+   "ffffff",
+   "ffe04a",
+   "e8ecf8",
+   "ffc21a"
+  ],
+  "ground": {
+   "kind": "clouds",
+   "cols": [
+    "1c2850",
+    "46588e",
+    "a8b8e8",
+    "16204a"
+   ],
+   "relief": 34,
+   "drop": 24,
+   "near": 25,
+   "ridged": 0,
+   "freq": 0.009
+  },
+  "planets": [],
+  "props": [
+   [
+    "rod",
+    40,
+    24,
+    160,
+    1,
+    2.2
+   ],
+   [
+    "refinery",
+    16,
+    40,
+    180,
+    1,
+    1.8
+   ],
+   [
+    "antenna",
+    10,
+    26,
+    110,
+    1,
+    1.6
+   ],
+   [
+    "float_island",
+    12,
+    40,
+    260,
+    1,
+    2
+   ]
+  ],
+  "arch": "truss",
+  "tunnel": "glass",
+  "tunnels": 2,
+  "weather": "rain"
+ },
+ "avenida_solaris": {
+  "sky": {
+   "top": "2a2a6e",
+   "mid": "e07a62",
+   "hor": "ffe0a4",
+   "low": "6a3a5a",
+   "neb1": "ffb347",
+   "neb2": "ff6a8a",
+   "neb": 0.2,
+   "stars": 0.25,
+   "cloud": "ffd0a0",
+   "clouds": 0.6
+  },
+  "light": {
+   "col": "ffd49a",
+   "e": 1.45,
+   "elev": 15,
+   "az": -80,
+   "amb": 0.75,
+   "amb_col": "d0a8c8"
+  },
+  "fog": {
+   "col": "f8b48a",
+   "density": 0.0011
+  },
+  "road": [
+   "40405a",
+   "393950",
+   "fff8e8",
+   "ffb347",
+   "fff2e2",
+   "ff5a7a"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "2e2846",
+    "3a3254",
+    "5a4a70",
+    "2a2440"
+   ],
+   "relief": 70,
+   "drop": 15,
+   "near": 120,
+   "ridged": 0.3,
+   "freq": 0.0035,
+   "grid": [
+    "ffb347",
+    0.9,
+    26
+   ]
+  },
+  "planets": [
+   [
+    "gas",
+    240,
+    2300,
+    60,
+    20,
+    true,
+    "ffe0c0"
+   ]
+  ],
+  "props": [
+   [
+    "skyscraper",
+    120,
+    30,
+    260,
+    1,
+    3
+   ],
+   [
+    "billboard",
+    12,
+    20,
+    60,
+    1,
+    1.3
+   ],
+   [
+    "palm",
+    30,
+    17,
+    40,
+    1,
+    1.3
+   ]
+  ],
+  "arch": "clean",
+  "tunnel": "glass",
+  "tunnels": 1,
+  "weather": ""
+ },
+ "baia_ventos": {
+  "sky": {
+   "top": "161650",
+   "mid": "7050b0",
+   "hor": "ffc0a8",
+   "low": "2a2a6a",
+   "neb1": "ff9ad0",
+   "neb2": "6ff2e0",
+   "neb": 0.45,
+   "stars": 0.7,
+   "cloud": "ffb8c8",
+   "clouds": 0.6
+  },
+  "light": {
+   "col": "ffd0b0",
+   "e": 1.3,
+   "elev": 16,
+   "az": -50,
+   "amb": 0.75,
+   "amb_col": "b0a0e8"
+  },
+  "fog": {
+   "col": "f0a8b0",
+   "density": 0.0009
+  },
+  "road": [
+   "3a4468",
+   "343d5e",
+   "ffffff",
+   "6ff2e0",
+   "fdf0f4",
+   "ff8fb0"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "e8c8a8",
+    "7a9a8a",
+    "5a7a88",
+    "8a6a88"
+   ],
+   "relief": 90,
+   "drop": 16,
+   "near": 50,
+   "ridged": 0.7,
+   "freq": 0.0035
+  },
+  "planets": [
+   [
+    "ice",
+    200,
+    2200,
+    100,
+    24,
+    true,
+    "ffd8f0"
+   ]
+  ],
+  "props": [
+   [
+    "seastack",
+    40,
+    34,
+    320,
+    1.2,
+    4
+   ],
+   [
+    "lamp",
+    40,
+    16,
+    90,
+    1,
+    1.6
+   ],
+   [
+    "palm",
+    26,
+    20,
+    100,
+    1,
+    1.5
+   ]
+  ],
+  "arch": "clean",
+  "tunnel": "glass",
+  "tunnels": 1,
+  "weather": "",
+  "water": {
+   "level": -14,
+   "deep": "22408a",
+   "shallow": "58c8d0"
+  }
+ },
+ "passo_nevado": {
+  "sky": {
+   "top": "0c1c44",
+   "mid": "4478b4",
+   "hor": "e2f2ff",
+   "low": "7a9ac8",
+   "neb1": "40ff9a",
+   "neb2": "b0a0ff",
+   "neb": 0.2,
+   "stars": 0.6,
+   "cloud": "ffffff",
+   "clouds": 0.35
+  },
+  "light": {
+   "col": "f2f6ff",
+   "e": 1.25,
+   "elev": 34,
+   "az": 30,
+   "amb": 0.85,
+   "amb_col": "b8d0ff"
+  },
+  "fog": {
+   "col": "cfe2f8",
+   "density": 0.0013
+  },
+  "road": [
+   "3c4a66",
+   "36435c",
+   "ffffff",
+   "6fe6ff",
+   "ffffff",
+   "ff5a6a"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "a8c4ea",
+    "dcebff",
+    "ffffff",
+    "5e7098"
+   ],
+   "relief": 210,
+   "drop": 13,
+   "near": 45,
+   "ridged": 0.95,
+   "freq": 0.0032,
+   "snow": 1.0
+  },
+  "planets": [
+   [
+    "ice",
+    190,
+    2300,
+    -60,
+    26,
+    false,
+    "e8f4ff"
+   ]
+  ],
+  "props": [
+   [
+    "pine",
+    190,
+    17,
+    210,
+    1,
+    2.6
+   ],
+   [
+    "ice_shard",
+    40,
+    22,
+    170,
+    1,
+    3
+   ],
+   [
+    "hut",
+    8,
+    30,
+    90,
+    1,
+    1.3
+   ]
+  ],
+  "arch": "crystal",
+  "tunnel": "rock",
+  "tunnels": 2,
+  "weather": "snow"
+ },
+ "canion_ferrugem": {
+  "sky": {
+   "top": "2f4f92",
+   "mid": "f0a078",
+   "hor": "ffe8bc",
+   "low": "a85a3a",
+   "neb1": "ffffff",
+   "neb2": "ffd0a0",
+   "neb": 0.05,
+   "stars": 0.1,
+   "cloud": "fff0dc",
+   "clouds": 0.4
+  },
+  "light": {
+   "col": "ffe0b0",
+   "e": 1.45,
+   "elev": 30,
+   "az": -70,
+   "amb": 0.78,
+   "amb_col": "d8b0b0"
+  },
+  "fog": {
+   "col": "f2bc90",
+   "density": 0.001
+  },
+  "road": [
+   "4c4450",
+   "453d48",
+   "fff6e8",
+   "ff9a3a",
+   "fdf0e0",
+   "3fd0e8"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "b04a2c",
+    "d8804a",
+    "f4c080",
+    "843420"
+   ],
+   "relief": 165,
+   "drop": 14,
+   "near": 30,
+   "ridged": 0.9,
+   "freq": 0.005,
+   "strata": 1.0
+  },
+  "planets": [
+   [
+    "rock",
+    130,
+    2300,
+    80,
+    30,
+    false,
+    "ffe0d0"
+   ]
+  ],
+  "props": [
+   [
+    "spire",
+    60,
+    30,
+    260,
+    1.5,
+    5
+   ],
+   [
+    "cactus",
+    46,
+    17,
+    90,
+    1,
+    2
+   ],
+   [
+    "mine",
+    12,
+    30,
+    110,
+    1,
+    1.6
+   ]
+  ],
+  "arch": "stone",
+  "tunnel": "rock",
+  "tunnels": 2,
+  "weather": "dust"
+ },
+ "complexo_vortice": {
+  "sky": {
+   "top": "0a0628",
+   "mid": "42147a",
+   "hor": "ff6ac0",
+   "low": "1c0a44",
+   "neb1": "43e8ff",
+   "neb2": "ff4fd8",
+   "neb": 0.6,
+   "stars": 0.9,
+   "cloud": "ffffff",
+   "clouds": 0
+  },
+  "light": {
+   "col": "ffc8f0",
+   "e": 1.15,
+   "elev": 24,
+   "az": 60,
+   "amb": 0.8,
+   "amb_col": "a080ff"
+  },
+  "fog": {
+   "col": "a03aa8",
+   "density": 0.0012
+  },
+  "road": [
+   "2c2650",
+   "262046",
+   "ffffff",
+   "ff4fd8",
+   "efe8ff",
+   "43e8ff"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "0c0828",
+    "150d3e",
+    "22145c",
+    "0a0620"
+   ],
+   "relief": 130,
+   "drop": 14,
+   "near": 60,
+   "ridged": 0.8,
+   "freq": 0.0035,
+   "grid": [
+    "ff4fd8",
+    1.0,
+    16
+   ]
+  },
+  "planets": [
+   [
+    "candy",
+    260,
+    2100,
+    -40,
+    20,
+    true,
+    "ffb0f0"
+   ]
+  ],
+  "props": [
+   [
+    "pyramid",
+    26,
+    40,
+    260,
+    1,
+    3
+   ],
+   [
+    "neon_tower",
+    40,
+    34,
+    240,
+    1,
+    2.4
+   ],
+   [
+    "hoop_stand",
+    20,
+    20,
+    70,
+    1,
+    1.4
+   ]
+  ],
+  "arch": "neon",
+  "tunnel": "ring",
+  "tunnels": 2,
+  "weather": ""
+ },
+ "marina_estelar": {
+  "sky": {
+   "top": "050a26",
+   "mid": "142a66",
+   "hor": "5a78c8",
+   "low": "081230",
+   "neb1": "4a7aff",
+   "neb2": "b080ff",
+   "neb": 0.45,
+   "stars": 1.2,
+   "cloud": "8aa0e0",
+   "clouds": 0.35
+  },
+  "light": {
+   "col": "c0ceff",
+   "e": 1.0,
+   "elev": 36,
+   "az": 120,
+   "amb": 0.85,
+   "amb_col": "8aa4f0"
+  },
+  "fog": {
+   "col": "3a5298",
+   "density": 0.0011
+  },
+  "road": [
+   "2e3a5e",
+   "283454",
+   "ffffff",
+   "5ad8ff",
+   "e6ecff",
+   "ffcf7a"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "4a5480",
+    "3a4a78",
+    "5a6a98",
+    "2e3860"
+   ],
+   "relief": 46,
+   "drop": 15,
+   "near": 60,
+   "ridged": 0.3,
+   "freq": 0.0035
+  },
+  "planets": [
+   [
+    "ice",
+    240,
+    2200,
+    40,
+    24,
+    true,
+    "c8d8ff"
+   ]
+  ],
+  "props": [
+   [
+    "tower_block",
+    44,
+    30,
+    200,
+    1,
+    2
+   ],
+   [
+    "lamp",
+    70,
+    16,
+    120,
+    1,
+    1.6
+   ],
+   [
+    "boat",
+    30,
+    24,
+    140,
+    1.6,
+    2.4
+   ],
+   [
+    "seastack",
+    10,
+    120,
+    320,
+    1,
+    2.5
+   ]
+  ],
+  "arch": "clean",
+  "tunnel": "glass",
+  "tunnels": 1,
+  "weather": "",
+  "water": {
+   "level": -13,
+   "deep": "0a2250",
+   "shallow": "2f86b8"
+  }
+ },
+ "circuito_relojoeiro": {
+  "sky": {
+   "top": "03040c",
+   "mid": "0b1024",
+   "hor": "39406a",
+   "low": "05060e",
+   "neb1": "6a8aff",
+   "neb2": "ffc85a",
+   "neb": 0.3,
+   "stars": 1.8,
+   "cloud": "ffffff",
+   "clouds": 0
+  },
+  "light": {
+   "col": "fff8ea",
+   "e": 1.55,
+   "elev": 30,
+   "az": -50,
+   "amb": 0.6,
+   "amb_col": "8a94c0"
+  },
+  "fog": {
+   "col": "20263f",
+   "density": 0.0006
+  },
+  "road": [
+   "44464f",
+   "3d3f48",
+   "fff8e6",
+   "ffc85a",
+   "f2ead8",
+   "6ab8ff"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "6e7080",
+    "9c9eac",
+    "d0d2dc",
+    "54566a"
+   ],
+   "relief": 95,
+   "drop": 13,
+   "near": 50,
+   "ridged": 0.35,
+   "freq": 0.0035,
+   "craters": 1.0
+  },
+  "planets": [
+   [
+    "ice",
+    460,
+    2300,
+    20,
+    20,
+    false,
+    "8ab8ff"
+   ]
+  ],
+  "props": [
+   [
+    "gear",
+    22,
+    26,
+    140,
+    1,
+    2.4
+   ],
+   [
+    "dome",
+    18,
+    30,
+    140,
+    1,
+    1.8
+   ],
+   [
+    "spire",
+    24,
+    60,
+    280,
+    1,
+    3
+   ],
+   [
+    "antenna",
+    10,
+    22,
+    90,
+    1,
+    1.6
+   ]
+  ],
+  "arch": "brass",
+  "tunnel": "ring",
+  "tunnels": 1,
+  "weather": ""
+ },
+ "velodromo_celeste": {
+  "sky": {
+   "top": "1f78e0",
+   "mid": "7cc8ff",
+   "hor": "ffffff",
+   "low": "a8d8ff",
+   "neb1": "ffffff",
+   "neb2": "ffffff",
+   "neb": 0.05,
+   "stars": 0,
+   "cloud": "ffffff",
+   "clouds": 0.9
+  },
+  "light": {
+   "col": "fffaf0",
+   "e": 1.5,
+   "elev": 46,
+   "az": 60,
+   "amb": 0.9,
+   "amb_col": "d0e8ff"
+  },
+  "fog": {
+   "col": "e8f6ff",
+   "density": 0.001
+  },
+  "road": [
+   "3f5f94",
+   "395788",
+   "ffffff",
+   "ffd23a",
+   "ffffff",
+   "ff6a4a"
+  ],
+  "ground": {
+   "kind": "clouds",
+   "cols": [
+    "6fa6e4",
+    "b4d2f6",
+    "f4faff",
+    "7fb0e0"
+   ],
+   "relief": 38,
+   "drop": 24,
+   "near": 25,
+   "ridged": 0,
+   "freq": 0.009
+  },
+  "planets": [
+   [
+    "gas",
+    330,
+    2400,
+    -20,
+    20,
+    true,
+    "ffffff"
+   ]
+  ],
+  "props": [
+   [
+    "column",
+    40,
+    20,
+    120,
+    1,
+    2
+   ],
+   [
+    "float_island",
+    24,
+    40,
+    260,
+    1,
+    2.8
+   ],
+   [
+    "balloon",
+    26,
+    26,
+    160,
+    1,
+    2.2
+   ]
+  ],
+  "arch": "clean",
+  "tunnel": "glass",
+  "tunnels": 1,
+  "weather": ""
+ },
+ "centro_nova_albia": {
+  "sky": {
+   "top": "060b20",
+   "mid": "18305a",
+   "hor": "7a86a0",
+   "low": "0a1226",
+   "neb1": "ff9a4a",
+   "neb2": "4a8aff",
+   "neb": 0.25,
+   "stars": 0.4,
+   "cloud": "6a7ca8",
+   "clouds": 0.7
+  },
+  "light": {
+   "col": "c8d8ff",
+   "e": 1.0,
+   "elev": 40,
+   "az": 120,
+   "amb": 0.85,
+   "amb_col": "8aa0d0"
+  },
+  "fog": {
+   "col": "34486e",
+   "density": 0.0015
+  },
+  "road": [
+   "343a4a",
+   "2e3442",
+   "ffffff",
+   "ff9a3a",
+   "dfe5f0",
+   "36c8ff"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "151b30",
+    "1e263e",
+    "2c3650",
+    "111628"
+   ],
+   "relief": 40,
+   "drop": 15,
+   "near": 120,
+   "ridged": 0.3,
+   "freq": 0.0035,
+   "grid": [
+    "ff9a3a",
+    0.8,
+    30
+   ]
+  },
+  "planets": [
+   [
+    "rock",
+    140,
+    2200,
+    -60,
+    26,
+    false,
+    "c8d0ff"
+   ]
+  ],
+  "props": [
+   [
+    "skyscraper",
+    90,
+    40,
+    280,
+    1,
+    2.8
+   ],
+   [
+    "crane",
+    20,
+    26,
+    120,
+    1,
+    1.7
+   ],
+   [
+    "containers",
+    40,
+    18,
+    70,
+    1,
+    1.4
+   ],
+   [
+    "refinery",
+    14,
+    40,
+    160,
+    1,
+    1.8
+   ],
+   [
+    "billboard",
+    10,
+    20,
+    60,
+    1,
+    1.3
+   ]
+  ],
+  "arch": "truss",
+  "tunnel": "glass",
+  "tunnels": 1,
+  "weather": "rain"
+ },
+ "falesias_mare": {
+  "sky": {
+   "top": "1c2c66",
+   "mid": "e8788e",
+   "hor": "ffdcb0",
+   "low": "2a4a6a",
+   "neb1": "ffb090",
+   "neb2": "ff7ab0",
+   "neb": 0.2,
+   "stars": 0.3,
+   "cloud": "ffd0b8",
+   "clouds": 0.6
+  },
+  "light": {
+   "col": "ffcf9e",
+   "e": 1.4,
+   "elev": 14,
+   "az": -70,
+   "amb": 0.78,
+   "amb_col": "d0a8c0"
+  },
+  "fog": {
+   "col": "f8b8a0",
+   "density": 0.001
+  },
+  "road": [
+   "355064",
+   "2f485a",
+   "fffaf0",
+   "4ff0d8",
+   "fff4ec",
+   "ff7a6a"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "f0d0a0",
+    "5fae82",
+    "9ad07c",
+    "b8786a"
+   ],
+   "relief": 120,
+   "drop": 16,
+   "near": 45,
+   "ridged": 0.85,
+   "freq": 0.0035
+  },
+  "planets": [
+   [
+    "ice",
+    230,
+    2200,
+    90,
+    24,
+    true,
+    "ffe0e8"
+   ]
+  ],
+  "props": [
+   [
+    "coral",
+    70,
+    18,
+    120,
+    1,
+    2.6
+   ],
+   [
+    "palm",
+    40,
+    20,
+    130,
+    1,
+    1.6
+   ],
+   [
+    "seastack",
+    30,
+    44,
+    300,
+    1.2,
+    4
+   ]
+  ],
+  "arch": "clean",
+  "tunnel": "glass",
+  "tunnels": 1,
+  "weather": "",
+  "water": {
+   "level": -14,
+   "deep": "0b5266",
+   "shallow": "34dcc4"
+  }
+ },
+ "vale_aguias": {
+  "sky": {
+   "top": "12070c",
+   "mid": "5e1c1e",
+   "hor": "ff8a44",
+   "low": "1a0a0c",
+   "neb1": "ff5a2a",
+   "neb2": "ffb040",
+   "neb": 0.4,
+   "stars": 0.6,
+   "cloud": "5a2a2a",
+   "clouds": 0.8
+  },
+  "light": {
+   "col": "ffb890",
+   "e": 1.2,
+   "elev": 18,
+   "az": -70,
+   "amb": 0.75,
+   "amb_col": "b07a80"
+  },
+  "fog": {
+   "col": "8a3a2a",
+   "density": 0.0014
+  },
+  "road": [
+   "38343a",
+   "312e33",
+   "fff0e0",
+   "ff6a1a",
+   "e6dcd8",
+   "ffd23a"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "1a1216",
+    "2e2226",
+    "4a363a",
+    "181014"
+   ],
+   "relief": 175,
+   "drop": 14,
+   "near": 50,
+   "ridged": 1.0,
+   "freq": 0.0042,
+   "cracks": [
+    "ff5a14",
+    1.3
+   ]
+  },
+  "planets": [
+   [
+    "lava",
+    240,
+    2200,
+    60,
+    20,
+    false,
+    "ffffff"
+   ]
+  ],
+  "props": [
+   [
+    "spire",
+    60,
+    26,
+    280,
+    1.5,
+    5
+   ],
+   [
+    "vent",
+    26,
+    24,
+    150,
+    1,
+    2.4
+   ],
+   [
+    "basalt",
+    50,
+    18,
+    100,
+    1,
+    2
+   ]
+  ],
+  "arch": "stone",
+  "tunnel": "rock",
+  "tunnels": 2,
+  "weather": "embers"
+ },
+ "oasis_miragem": {
+  "sky": {
+   "top": "1670c8",
+   "mid": "78bce8",
+   "hor": "fff0d0",
+   "low": "d8a878",
+   "neb1": "ffffff",
+   "neb2": "ffffff",
+   "neb": 0.03,
+   "stars": 0,
+   "cloud": "ffffff",
+   "clouds": 0.35
+  },
+  "light": {
+   "col": "fff2d0",
+   "e": 1.5,
+   "elev": 34,
+   "az": 40,
+   "amb": 0.88,
+   "amb_col": "f0dcc8"
+  },
+  "fog": {
+   "col": "f4dcb4",
+   "density": 0.0007
+  },
+  "road": [
+   "52606e",
+   "4a5763",
+   "ffffff",
+   "1fd8c0",
+   "fffaf0",
+   "ff8a4a"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "e8c48a",
+    "f6dcaa",
+    "fff4da",
+    "c89868"
+   ],
+   "relief": 58,
+   "drop": 13,
+   "near": 50,
+   "ridged": 0.7,
+   "freq": 0.0042,
+   "ripple": 1.0
+  },
+  "planets": [
+   [
+    "candy",
+    190,
+    2300,
+    110,
+    24,
+    true,
+    "ffffff"
+   ]
+  ],
+  "props": [
+   [
+    "palm",
+    110,
+    17,
+    120,
+    1,
+    2
+   ],
+   [
+    "ruin",
+    14,
+    28,
+    130,
+    1,
+    2
+   ],
+   [
+    "tent",
+    24,
+    20,
+    80,
+    1,
+    1.6
+   ],
+   [
+    "obelisk",
+    10,
+    30,
+    120,
+    1,
+    2.4
+   ]
+  ],
+  "arch": "stone",
+  "tunnel": "glass",
+  "tunnels": 1,
+  "weather": "dust",
+  "sun": [
+   "fff0c0",
+   190.0,
+   2400.0,
+   -60.0,
+   20.0
+  ],
+  "water": {
+   "level": -15.5,
+   "deep": "129a9a",
+   "shallow": "5af0dc"
+  }
+ },
+ "autodromo_prisma": {
+  "sky": {
+   "top": "06061c",
+   "mid": "24206a",
+   "hor": "8a7af0",
+   "low": "0c0a30",
+   "neb1": "ff6ad5",
+   "neb2": "43e8ff",
+   "neb": 0.7,
+   "stars": 1.1,
+   "cloud": "ffffff",
+   "clouds": 0
+  },
+  "light": {
+   "col": "e8e4ff",
+   "e": 1.2,
+   "elev": 40,
+   "az": 100,
+   "amb": 0.85,
+   "amb_col": "a8a0ff"
+  },
+  "fog": {
+   "col": "4a40a8",
+   "density": 0.0009
+  },
+  "road": [
+   "302c54",
+   "2a264a",
+   "ffffff",
+   "ffffff",
+   "f4f2ff",
+   "ff6ad5"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "14123a",
+    "1c1a4c",
+    "2c2870",
+    "100e30"
+   ],
+   "relief": 26,
+   "drop": 12,
+   "near": 200,
+   "ridged": 0.2,
+   "freq": 0.0035,
+   "grid": [
+    "8a7aff",
+    0.7,
+    20
+   ]
+  },
+  "planets": [
+   [
+    "candy",
+    300,
+    2200,
+    -30,
+    20,
+    true,
+    "e8d8ff"
+   ]
+  ],
+  "props": [
+   [
+    "prism",
+    50,
+    22,
+    220,
+    1,
+    4
+   ],
+   [
+    "hoop_stand",
+    18,
+    20,
+    80,
+    1,
+    1.6
+   ],
+   [
+    "neon_tower",
+    16,
+    60,
+    240,
+    1,
+    2
+   ]
+  ],
+  "arch": "neon",
+  "tunnel": "ring",
+  "tunnels": 1,
+  "weather": "",
+  "water": {
+   "level": -11.6,
+   "deep": "141040",
+   "shallow": "3a34a0",
+   "mirror": 1.0
+  }
+ },
+ "rota_meia_noite": {
+  "sky": {
+   "top": "020108",
+   "mid": "1a083a",
+   "hor": "7a2a8a",
+   "low": "0a0318",
+   "neb1": "ff4fd8",
+   "neb2": "5a5aff",
+   "neb": 1.2,
+   "stars": 2.0,
+   "cloud": "ffffff",
+   "clouds": 0
+  },
+  "light": {
+   "col": "e0c8ff",
+   "e": 1.0,
+   "elev": 34,
+   "az": 120,
+   "amb": 0.8,
+   "amb_col": "a07ae0"
+  },
+  "fog": {
+   "col": "3a1454",
+   "density": 0.0006
+  },
+  "road": [
+   "2a2344",
+   "241e3c",
+   "ffe8fb",
+   "ff7ad9",
+   "e8dcf6",
+   "7df9ff"
+  ],
+  "ground": {
+   "kind": "void"
+  },
+  "planets": [
+   [
+    "gas",
+    260,
+    2200,
+    100,
+    24,
+    true,
+    "ffb0f0"
+   ]
+  ],
+  "props": [
+   [
+    "outpost",
+    8,
+    34,
+    120,
+    1,
+    1.6
+   ]
+  ],
+  "arch": "neon",
+  "tunnel": "ring",
+  "tunnels": 2,
+  "weather": "spores",
+  "hole": [
+   420.0,
+   2300.0,
+   -20.0,
+   18.0
+  ],
+  "rocks": {
+   "n": 120,
+   "col": "6a4a8a",
+   "big": 20,
+   "near": 20
+  }
+ },
+ "grampo_moinho": {
+  "sky": {
+   "top": "4468e0",
+   "mid": "b8b0fa",
+   "hor": "fff0fa",
+   "low": "b0a0e0",
+   "neb1": "ffffff",
+   "neb2": "ffc0f0",
+   "neb": 0.1,
+   "stars": 0.1,
+   "cloud": "ffffff",
+   "clouds": 0.8
+  },
+  "light": {
+   "col": "fff4e8",
+   "e": 1.4,
+   "elev": 38,
+   "az": 40,
+   "amb": 0.9,
+   "amb_col": "d8d0ff"
+  },
+  "fog": {
+   "col": "e6dcfa",
+   "density": 0.001
+  },
+  "road": [
+   "4a4a70",
+   "434366",
+   "ffffff",
+   "ff8ad0",
+   "ffffff",
+   "7a6aff"
+  ],
+  "ground": {
+   "kind": "terrain",
+   "cols": [
+    "6cc48e",
+    "9ae0a4",
+    "d8c8ff",
+    "8a78bc"
+   ],
+   "relief": 66,
+   "drop": 13,
+   "near": 60,
+   "ridged": 0.25,
+   "freq": 0.0035
+  },
+  "planets": [
+   [
+    "candy",
+    220,
+    2300,
+    30,
+    24,
+    true,
+    "ffffff"
+   ]
+  ],
+  "props": [
+   [
+    "puff_tree",
+    130,
+    17,
+    170,
+    1,
+    2.4
+   ],
+   [
+    "windmill",
+    22,
+    34,
+    200,
+    1,
+    2.4
+   ],
+   [
+    "crystal",
+    30,
+    20,
+    140,
+    1,
+    2.6
+   ],
+   [
+    "hut",
+    10,
+    28,
+    100,
+    1,
+    1.3
+   ]
+  ],
+  "arch": "crystal",
+  "tunnel": "glass",
+  "tunnels": 1,
+  "weather": "petals"
+ },
+ "anel_mach": {
+  "sky": {
+   "top": "2a1c60",
+   "mid": "ff6e64",
+   "hor": "ffeab0",
+   "low": "b0506a",
+   "neb1": "ff9a6a",
+   "neb2": "ffd23a",
+   "neb": 0.2,
+   "stars": 0.2,
+   "cloud": "ffd8b0",
+   "clouds": 0.8
+  },
+  "light": {
+   "col": "ffdcaa",
+   "e": 1.45,
+   "elev": 13,
+   "az": -80,
+   "amb": 0.8,
+   "amb_col": "e0a8b0"
+  },
+  "fog": {
+   "col": "ffc09a",
+   "density": 0.001
+  },
+  "road": [
+   "43405e",
+   "3b3954",
+   "ffffff",
+   "ffd23a",
+   "fff6ee",
+   "ff4a5a"
+  ],
+  "ground": {
+   "kind": "clouds",
+   "cols": [
+    "b8506e",
+    "f0907a",
+    "ffeac0",
+    "a04468"
+   ],
+   "relief": 40,
+   "drop": 24,
+   "near": 25,
+   "ridged": 0,
+   "freq": 0.009
+  },
+  "planets": [
+   [
+    "gas",
+    380,
+    2400,
+    -30,
+    22,
+    true,
+    "ffd8b0"
+   ]
+  ],
+  "props": [
+   [
+    "hoop_stand",
+    30,
+    20,
+    90,
+    1,
+    1.8
+   ],
+   [
+    "float_island",
+    14,
+    50,
+    260,
+    1,
+    2.4
+   ],
+   [
+    "antenna",
+    16,
+    30,
+    140,
+    1,
+    2.4
+   ],
+   [
+    "balloon",
+    14,
+    30,
+    160,
+    1,
+    2
+   ]
+  ],
+  "arch": "neon",
+  "tunnel": "ring",
+  "tunnels": 2,
+  "weather": ""
+ }
+}

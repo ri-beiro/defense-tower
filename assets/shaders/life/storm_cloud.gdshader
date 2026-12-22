@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, fog_disabled;
 
 uniform vec3 cloud_col : source_color = vec3(0.32, 0.26, 0.55);
 uniform vec3 flash_col : source_color = vec3(0.75, 0.85, 1.0);
+uniform float opacity = 0.85;
 uniform float lightning = 1.0;   // 0 = só nuvem/nebulosa
 
 varying float ph;
@@ -40,5 +41,5 @@ void fragment() {
 	float bolt = exp(-abs(UV.x - bx) * 220.0) * smoothstep(0.3, 0.45, y) * flick;
 	vec3 col = cloud_col * (0.55 + 0.6 * n) + flash_col * flick * (0.6 + n) * 1.4;
 	ALBEDO = col + flash_col * bolt * 3.0;
-	ALPHA = clamp(shape * (0.85 + flick * 0.15) + bolt, 0.0, 1.0);
+	ALPHA = clamp(shape * (opacity + flick * 0.15) + bolt, 0.0, 1.0);
 }

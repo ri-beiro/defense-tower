@@ -23,6 +23,8 @@ var _lat_v := 0.0
 var steer := 0.0            ## -1..1: quanto a nave está virando (inclina e adianta a câmera)
 var _roll := 0.0
 var _lead := 0.0
+var intro := 0.0            ## 1 → 0 na contagem: a câmera sai da frente da nave e vai para trás
+var outro := 0.0            ## 0 → 1 depois da bandeirada: a câmera dá a volta e mostra a nave
 
 
 func _ready() -> void:
@@ -76,8 +78,17 @@ func follow(dt: float) -> void:
 		_shake = maxf(0.0, _shake - dt * 2.5)
 	var pos := o + sb * Vector3(-lat_off, height, dist)
 	var look := o + sb * Vector3(-lat_off * 0.3 + _lead * 1.6, 0.6, -look_ahead)
+	var orbit := maxf(intro * intro * (3.0 - 2.0 * intro), outro * outro * (3.0 - 2.0 * outro))
+	if orbit > 0.0005:
+		# volta em torno da nave: 150° na abertura, 130° na chegada; mais perto e mais baixo
+		var ang := orbit * (2.62 if intro > 0.0 else -2.25)
+		var rr := lerpf(dist, 6.4, orbit)
+		pos = o + sb * Vector3(sin(ang) * rr - lat_off * (1.0 - orbit), lerpf(height, 2.0, orbit), cos(ang) * rr)
+		look = look.lerp(o + sb * Vector3(0, 0.7, 0), smoothstep(0.0, 0.45, orbit))
+	# acompanha parte da inclinação da pista: a curva "deita" sem marear
+	var up := Vector3.UP.lerp(sb.y, 0.55).normalized()
 	global_position = pos + off
-	look_at(look + off * 0.5, Vector3.UP)
+	look_at(look + off * 0.5, up)
 	if shake_enabled:
 		rotate_object_local(Vector3.BACK, -_roll)
 	_kick = maxf(0.0, _kick - dt * 2.0)

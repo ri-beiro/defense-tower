@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 		var img := get_viewport().get_texture().get_image()
 		var name := "%s/%s_%02d.png" % [out_dir, String(args().get("screen", scene.name)).to_lower(), shot_i]
 		img.save_png(name)
-		print("QA shot ", name)
+		print("QA shot ", name, "  draws=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 		var sm = scene.get("sim")
 		if sm != null:
 			var pc: Node3D = scene.get("cars")[sm.player.idx]

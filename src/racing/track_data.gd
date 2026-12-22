@@ -23,6 +23,8 @@ var start_offset: float = 0.0
 var curvature := PackedFloat32Array()
 ## raio mínimo à frente (para a IA e o limite de velocidade), por amostra
 var corners: int = 0
+## inclinação lateral do deque por amostra (rad; positiva = lado direito desce, curva à direita)
+var bank := PackedFloat32Array()
 var _gate_cache: Array[float] = []
 var _pad_cache: Array[Vector2] = []
 var _pads_built := false
@@ -70,6 +72,41 @@ func _sample_curvature() -> void:
 		# ângulo assinado entre direções; com -Z à frente e +X à direita, a.x*b.z - a.z*b.x > 0 = vira à direita
 		var ang := atan2(a.x * b.z - a.z * b.x, a.dot(b))
 		curvature[i] = ang / 12.0
+	_sample_bank()
+
+
+const BANK_MAX := 0.19       ## ~11°
+const BANK_SMOOTH := 13      ## amostras para cada lado (entra e sai da inclinação sem tranco)
+
+
+## Só visual: a simulação usa distância e posição lateral, que não mudam com a inclinação.
+func _sample_bank() -> void:
+	var n := curvature.size()
+	var raw := PackedFloat32Array()
+	raw.resize(n)
+	for i in n:
+		raw[i] = clampf(curvature[i] * 9.0, -BANK_MAX, BANK_MAX)
+	# duas médias móveis = perfil em sino, contínuo
+	for _p in 2:
+		var out := PackedFloat32Array()
+		out.resize(n)
+		var acc := 0.0
+		for j in range(-BANK_SMOOTH, BANK_SMOOTH + 1):
+			acc += raw[posmod(j, n)]
+		for i in n:
+			out[i] = acc / (2 * BANK_SMOOTH + 1)
+			acc += raw[(i + BANK_SMOOTH + 1) % n] - raw[posmod(i - BANK_SMOOTH, n)]
+		raw = out
+	bank = raw
+
+
+func bank_at(curve_d: float) -> float:
+	var n := bank.size()
+	if n == 0:
+		return 0.0
+	var x := fposmod(curve_d, length) / SAMPLE_STEP
+	var i := int(x)
+	return lerpf(bank[i % n], bank[(i + 1) % n], x - i)
 
 
 func _flat_dir(curve_d: float) -> Vector3:
@@ -122,6 +159,10 @@ func transform_at(race_d: float, lateral: float, lift: float = 0.0) -> Transform
 	var fwd := (p2 - p).normalized()
 	var right := fwd.cross(Vector3.UP).normalized()
 	var up := right.cross(fwd).normalized()
+	var bk := bank_at(cd)
+	if absf(bk) > 0.0005:
+		right = right * cos(bk) - up * sin(bk)
+		up = right.cross(fwd).normalized()
 	var basis := Basis(right, up, -fwd)
 	return Transform3D(basis, p + right * lateral + up * lift)
 
