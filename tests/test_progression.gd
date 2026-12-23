@@ -9,15 +9,21 @@ func _p() -> Dictionary:
 
 func test_new_profile() -> void:
 	var p := _p()
-	check(p.parts.size() == 8, "5 peças equipadas + 3 sobressalentes")
+	check(p.parts.size() == 5, "só as 5 peças da nave, sem sobressalentes")
+	for k in ["credits", "tokens", "diamonds"]:
+		check(int(p.currencies[k]) == 0, "começa com zero de %s" % k)
+	for pt: Dictionary in p.parts:
+		check(int(pt.level) == 1, "peças iniciais no nível 1")
 	for c in ShipStats.CATS:
 		check(not PartInventory.find(p, int(p.equipped[c])).is_empty(), "equipada válida: %s" % c)
 	check(p.drivers.size() == 26, "26 pilotos no perfil")
-	check(p.drivers.rafa.owned and p.drivers.lena.owned and not p.drivers.cometa.owned, "pilotos iniciais")
+	check(p.drivers.values().filter(func(d: Dictionary) -> bool: return d.owned).size() == 1 and p.drivers.rafa.owned, "só um piloto inicial")
 
 
 func test_merge_basic() -> void:
 	var p := _p()
+	check(PartInventory.find_pair(p, "thruster").is_empty(), "sem par de fusão de graça no começo")
+	PartInventory.add_part(p, "thruster", 1)
 	var pair := PartInventory.find_pair(p, "thruster")
 	check(pair.size() == 2, "par de motores nível 1 encontrado")
 	check(pair.has(int(p.equipped.thruster)), "par usa a peça equipada")
@@ -74,6 +80,8 @@ func test_stats_monotonic() -> void:
 
 func test_economy() -> void:
 	var p := _p()
+	check(Economy.draw_part(p, RandomNumberGenerator.new()).is_empty(), "sem moedas, sem sorteio")
+	p.currencies.credits = 5000
 	var c0 := int(p.currencies.credits)
 	check(not Economy.spend(p, {"credits": c0 + 1}), "não gasta além do saldo")
 	check(int(p.currencies.credits) == c0, "saldo intacto")
@@ -96,7 +104,7 @@ func test_economy() -> void:
 	var w1 := Economy.race_reward(st, 1, 8, false, dc)
 	var w2 := Economy.race_reward(st, 2, 8, false, dc)
 	var w3 := Economy.race_reward(st, 3, 8, false, dc)
-	check(int(w1.credits) < dc * 0.55 and int(w1.credits) > dc * 0.35, "vencedor ganha menos de meio sorteio de peça")
+	check(int(w1.credits) < dc * 0.4 and int(w1.credits) > dc * 0.28, "vencer paga cerca de um terço de sorteio")
 	check(int(Economy.race_reward(st, 1, 8, true, dc).credits) < int(w1.credits), "corrida livre paga menos que a liga")
 	check(int(w1.credits) > int(w2.credits) and int(w2.credits) > int(w3.credits), "2º e 3º ganham menos")
 	var prev := dc + 1
@@ -115,7 +123,7 @@ func test_economy() -> void:
 		for q in 5:
 			if not Economy.podium_part(p, q + 1, prng).is_empty():
 				hits[q] += 1
-	check(hits[0] > hits[1] and hits[1] > hits[2] and hits[2] > 0 and hits[3] == 0 and hits[0] < 800, "peça do pódio é chance, não garantia %s" % [hits])
+	check(hits[0] > hits[1] and hits[1] > hits[2] and hits[2] > 0 and hits[3] == 0 and hits[0] < 400, "peça do pódio é chance, não garantia %s" % [hits])
 	for l in range(1, ShipStats.MAX_LEVEL + 1):
 		check(PartInventory.sell_value(l) < Economy.part_price(l) * 0.3, "vender peça nível %d não paga outro sorteio" % l)
 	check(Economy.draws_value(p, 1.0) == dc and int(Economy.resolve(p, {"draws": 0.5}).credits) == Economy.draws_value(p, 0.5), "prêmio em fração de sorteio vira Moedas")
@@ -221,7 +229,7 @@ func test_drivers() -> void:
 		check(DataDB.driver(did).rarity != "mitico", "mítico não corre como rival")
 	var st: Dictionary = p.drivers.rafa
 	DriverSystem.on_race(st, 1, 8, NOW + 10, "teste")
-	check(float(st.condition) == 94.0 and int(st.races) == 1 and int(st.wins) == 1, "condição e histórico após corrida")
+	check(float(st.condition) == 100.0 - DriverSystem.COND_PER_RACE and int(st.races) == 1 and int(st.wins) == 1, "condição e histórico após corrida")
 	DriverSystem.regen(st, NOW + 10 + 3600)
 	near(float(st.condition), 100.0, 0.01, "regenera 15/h (limitado a 100)")
 	st.condition = 50.0
@@ -229,6 +237,11 @@ func test_drivers() -> void:
 	DriverSystem.regen(st, NOW)   # relógio voltou
 	near(float(st.condition), 50.0, 0.001, "relógio voltando não regenera")
 	check(DriverSystem.condition_penalty(20.0) <= 0.025, "penalidade baixa mesmo exausto")
+	# quem tem um piloto só corre pelo menos 12 vezes seguidas sem perder ritmo; recuperar cobra só o que falta
+	check(DriverSystem.condition_penalty(100.0 - 12 * DriverSystem.COND_PER_RACE) == 0.0, "12 corridas seguidas sem cansaço")
+	var rp := Profile.create(NOW)
+	check(Economy.recover_cost(rp, 95.0) < Economy.recover_cost(rp, 50.0) and Economy.recover_cost(rp, 50.0) < Economy.recover_cost(rp, 0.0), "recuperação proporcional ao cansaço")
+	check(Economy.recover_cost(rp, 50.0) < Economy.race_credits(Economy.draw_cost(rp), 1, 8), "uma vitória paga meia recuperação")
 	st.mastery_xp = DriverSystem.mastery_xp_needed(1)
 	check(DriverSystem.can_level_mastery(st, 99), "maestria pronta com XP + diamantes")
 	check(not DriverSystem.can_level_mastery(st, 0), "maestria exige diamantes")
@@ -365,7 +378,7 @@ func test_save_codec() -> void:
 	var text := SaveCodec.encode(p)
 	var back := SaveCodec.decode(text)
 	check(back.size() > 0 and int(back.currencies.credits) == int(p.currencies.credits), "ida e volta")
-	check(SaveCodec.decode(text.replace("\"credits\\\":600", "\"credits\\\":999999")).is_empty(), "adulteração detectada (checksum)")
+	check(SaveCodec.decode(text.replace("\"credits\\\":0", "\"credits\\\":999999")).is_empty(), "adulteração detectada (checksum)")
 	check(SaveCodec.decode(text.substr(0, text.length() / 2)).is_empty(), "arquivo truncado rejeitado")
 	check(SaveCodec.decode("lixo{").is_empty(), "lixo rejeitado")
 

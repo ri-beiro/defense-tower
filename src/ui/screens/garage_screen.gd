@@ -168,7 +168,7 @@ func _view_hud() -> void:
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(h)
 	var bolt := TextureRect.new()
-	bolt.texture = MenuIcon.image("high_voltage") if ResourceLoader.exists("res://assets/icons/fluent/high_voltage.png") else null
+	bolt.texture = MenuIcon.image("bolt")
 	if bolt.texture:
 		bolt.custom_minimum_size = Vector2(30, 30)
 		bolt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -419,9 +419,11 @@ func _grid(v: VBoxContainer) -> void:
 			e.add_theme_stylebox_override("panel", UI.box(Color(0.07, 0.10, 0.20, 0.75), 20, Color(0.4, 0.55, 0.9, 0.16), 2, 0))
 			e.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			grid.add_child(e)
-	v.add_child(grid)
 	if parts.is_empty():
-		v.add_child(UI.label("Inventário vazio. Sorteie peças ou ganhe no pódio para fundir e evoluir a nave.", 20, UI.MUTED, "SemiBold"))
+		var tip := UI.label("Corra para juntar Moedas e sortear sua primeira peça. Duas iguais se fundem em uma melhor.", 20, UI.MUTED, "SemiBold")
+		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(tip)
+	v.add_child(grid)
 
 
 func upgrade_hint(part: Dictionary) -> bool:

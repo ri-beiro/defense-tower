@@ -54,7 +54,7 @@ func _daily(v: VBoxContainer, eff: Dictionary) -> void:
 		v.add_child(_ach_row(near))
 	section("Mais recompensas")
 	v.add_child(_link_card("ticket", "Desafios do passe", "Ganhe XP de temporada e suba de nível", Color("a06bff"), func(): go("pass")))
-	v.add_child(_link_card("wrapped_gift", "Presente diário", "Grátis todos os dias na loja", Color("ff58c4"), func(): go("shop")))
+	v.add_child(_link_card("gift", "Presente diário", "Grátis todos os dias na loja", Color("ff58c4"), func(): go("shop")))
 
 
 ## Cartão do dia: anel com as missões concluídas, tempo para renovar e sequência de 7 dias.
@@ -181,7 +181,7 @@ func _mission_row(i: int) -> Control:
 	var pnl := ListKit.row(state)
 	var h := UI.hbox(14)
 	pnl.add_child(h)
-	h.add_child(ListKit.badge(ListKit.STAT_ICON.get(String(m.get("stat", "")), "bullseye"), UI.GREEN if m.claimed else UI.ORANGE, 78.0, m.claimed))
+	h.add_child(ListKit.badge(ListKit.STAT_ICON.get(String(m.get("stat", "")), "missions"), UI.GREEN if m.claimed else UI.ORANGE, 78.0, m.claimed))
 	var info := UI.vbox(8)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var d := UI.label(_plural(m.desc), 24, Color.WHITE if not m.claimed else UI.MUTED, "Bold")
@@ -259,7 +259,7 @@ func _ach_row(a: Dictionary) -> Control:
 	var pnl := ListKit.row("ready" if state == "ready" else ("done" if state == "claimed" else "normal"))
 	var h := UI.hbox(14)
 	pnl.add_child(h)
-	h.add_child(ListKit.badge(ListKit.STAT_ICON.get(String(a.stat), "sports_medal"), UI.GOLD if state != "claimed" else UI.GREEN, 60.0, state == "claimed"))
+	h.add_child(ListKit.badge(ListKit.STAT_ICON.get(String(a.stat), "medal"), UI.GOLD if state != "claimed" else UI.GREEN, 60.0, state == "claimed"))
 	var info := UI.vbox(6)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_child(UI.label(a.name, 22, Color.WHITE if state != "claimed" else UI.MUTED, "Black"))

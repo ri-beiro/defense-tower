@@ -62,7 +62,7 @@ func start_league(n: int) -> void:
 	race_request = {"mode": "league", "stage": n, "circuit": st.circuit, "laps": int(st.laps), "cards": true,
 		"attacks": bool(p().settings.attacks), "label": "Etapa %d · %s" % [n, st.name],
 		"setup": {"field": 8, "seed": int(Time.get_ticks_usec() % 1000000), "difficulty": int(st.difficulty),
-			"ai_level": float(st.ai_level), "ai_spread": float(st.ai_spread), "player_grid": int(st.player_grid), "player": player_setup()}}
+			"ai_level": float(st.ai_level), "ai_offset": float(st.ai_offset), "ai_spread": float(st.ai_spread), "ai_ace": float(st.ai_ace), "player_grid": int(st.player_grid), "player": player_setup()}}
 	return_screen = "leagues"
 	_go_race()
 
@@ -73,7 +73,7 @@ func start_free(circuit_id: String) -> void:
 	race_request = {"mode": "free", "stage": top, "circuit": circuit_id, "laps": 2, "cards": true,
 		"attacks": bool(p().settings.attacks), "label": "Corrida Livre · %s" % DataDB.circuit(circuit_id).name,
 		"setup": {"field": 8, "seed": int(Time.get_ticks_usec() % 1000000), "difficulty": int(st.difficulty),
-			"ai_level": float(st.ai_level), "ai_spread": float(st.ai_spread), "player_grid": 5, "player": player_setup()}}
+			"ai_level": float(st.ai_level), "ai_offset": float(st.ai_offset), "ai_spread": float(st.ai_spread), "ai_ace": float(st.ai_ace), "player_grid": 5, "player": player_setup()}}
 	return_screen = "circuits"
 	_go_race()
 

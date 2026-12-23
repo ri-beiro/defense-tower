@@ -1,0 +1,4 @@
+Ícones do COSMO RACERS (menus, moedas, ligas, medalhas, cartas, efeitos e loja).
+Modelos próprios do projeto, renderizados em 3D (Blender/Cycles) por tools/blender/render_game_icons.py
+e finalizados (contorno, cor e sombra) por tools/blender/finish_game_icons.py.
+Sem material de terceiros.

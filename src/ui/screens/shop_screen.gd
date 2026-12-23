@@ -107,7 +107,7 @@ func _offer_tile(o: Dictionary, now: int) -> Control:
 	var art: Control
 	match o.kind:
 		"gift":
-			art = ListKit.img("wrapped_gift", 84, done)
+			art = ListKit.img("gift", 84, done)
 		"crate":
 			art = ListKit.img("package", 84, done)
 		_:

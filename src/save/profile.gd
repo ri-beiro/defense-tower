@@ -10,7 +10,7 @@ static func create(now: int) -> Dictionary:
 		"version": VERSION,
 		"created": now,
 		"updated": now,
-		"currencies": {"credits": 600, "tokens": 1, "diamonds": 0},
+		"currencies": {"credits": 0, "tokens": 0, "diamonds": 0},
 		"xp": 0, "level": 1,
 		"parts": [], "next_uid": 1,
 		"equipped": {},
@@ -34,12 +34,10 @@ static func create(now: int) -> Dictionary:
 	for d in DataDB.drivers():
 		p.drivers[d.id] = DriverSystem.new_state(bool(d.starter))
 		p.drivers[d.id].cond_ts = now
-	# peças iniciais: um conjunto nível 1 equipado + peças sobressalentes para as primeiras fusões
+	# começo do zero: só a nave básica (uma peça nível 1 de cada); o resto se conquista correndo
 	for c in ShipStats.CATS:
 		var uid := PartInventory.add_part(p, c, 1)
 		p.equipped[c] = uid
-	for c in ["thruster", "wings", "thruster"]:
-		PartInventory.add_part(p, c, 1)
 	return p
 
 

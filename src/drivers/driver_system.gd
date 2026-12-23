@@ -5,7 +5,7 @@ extends RefCounted
 
 const MAX_MASTERY := 10
 const COND_MAX := 100.0
-const COND_PER_RACE := 6.0
+const COND_PER_RACE := 4.0
 const COND_REGEN_PER_HOUR := 15.0
 const ATTRS: Array[String] = ["largada", "ritmo", "curvas", "estrategia"]
 const ATTR_NAMES := {"largada": "Largada", "ritmo": "Ritmo", "curvas": "Curvas", "estrategia": "Estratégia"}

@@ -106,9 +106,9 @@ ABILITIES = {
     "caçador": ("Caçador", "Máxima +4% quando há rival até 15 m à frente."),
     "cometa": ("Cauda de Cometa", "Cada ultrapassagem dá uma mini hiperpropulsão (+4% por 1,5 s)."),
 }
-DRIVER_COST = {"comum": 0, "incomum": 4, "raro": 9, "epico": 16, "lendario": 28, "mitico": 60}
+DRIVER_COST = {"comum": 2, "incomum": 5, "raro": 10, "epico": 18, "lendario": 30, "mitico": 60}
 DRIVER_UNLOCK_STAGE = {"mitico": 20}  # etapa da liga que precisa estar concluída para recrutar
-STARTING_DRIVERS = ["rafa", "lena"]
+STARTING_DRIVERS = ["rafa"]  # começo do zero: os outros pilotos são recrutados
 
 # ───────────────────────────── LIGAS ─────────────────────────────
 TIERS = [("bronze", "Bronze", 5), ("prata", "Prata", 5), ("ouro", "Ouro", 4), ("platina", "Platina", 4),
@@ -128,6 +128,26 @@ STAGE_NAMES = ["Estreia", "Primeiras Curvas", "Ritmo de Corrida", "Pressão no P
                "Rumo ao Título", "Rivais Lendários", "Órbita Decisiva", "Grande Final"]
 
 
+# nível de peças recomendado em cada etapa (inteiro: é a meta que o jogador vê como Potência)
+STAGE_LEVEL = [1, 1, 2, 2, 3,  3, 4, 4, 5, 5,  6, 6, 7, 7,  7, 8, 8, 9,  9, 9, 10, 10,  10, 11, 11, 11,  12, 12, 12, 12]
+# por liga: dispersão dos rivais (pelotão cada vez mais parelho) e vantagem do ás da liga (em níveis)
+TIER_SPREAD = [1.4, 1.3, 1.2, 1.1, 1.0, 0.9, 0.8]
+TIER_ACE = [0.0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
+# nível médio dos rivais em relação ao recomendado, etapa a etapa. Calibrado por simulação
+# (tests/test_race.gd::test_balance_*) para a chance de cumprir o objetivo com a nave
+# recomendada cair suavemente de ~80% no Bronze para ~35% na liga Campeão, seja qual for a pista.
+STAGE_OFFSET = [-1.20, -1.42, -0.57, -0.66, -1.20, -0.81, -0.86, -0.87, -0.83, -1.10, -1.35, -0.85, -0.98, -1.41, -0.96, -1.16, -1.08, -1.31, -0.99, -0.86, -1.00, -1.48, -1.07, -1.42, -1.28, -1.37, -1.19, -1.16, -1.60, -1.57]
+
+
+# modelo da nave de cada piloto quando corre como rival (assets/models/rivals, build_rivals.py)
+DRIVER_SHIP = {
+    "rafa": "foguete", "lena": "manta", "diego": "agulha", "mika": "besouro", "bruno": "martelo", "iris": "disco", "jonas": "sidecar",
+    "nadia": "bumerangue", "kofi": "bigorna", "valentina": "catamara", "elias": "tubarao", "yuki": "agulha", "vex": "tridente",
+    "aiyana": "manta", "lobo": "bumerangue", "cometa": "anel", "tomas": "catamara", "zeke": "vespa", "aura": "anel", "ignis": "bigorna",
+    "barao": "bigorna", "halley": "foguete", "gladiax": "tridente", "quasar": "disco", "orion": "tubarao", "gravitas": "martelo",
+}
+
+
 def leagues():
     stages = []
     n = 0
@@ -139,12 +159,12 @@ def leagues():
             objective_pos = 3 if n <= 3 else (2 if final and n < 25 else (1 if final else 3))
             if n >= 24 and not final:
                 objective_pos = 2
-            ai_level = round(min(1.0 + (n - 1) * 0.40, 12.5), 2)  # nv 13 é o teto do jogador
+            ai_level = float(STAGE_LEVEL[n - 1])
             stages.append({
                 "n": n, "name": STAGE_NAMES[n - 1], "tier": tid, "tier_name": tname, "circuit": circuit,
                 "laps": 2 if n < 20 else 3 if final else 2,
                 "difficulty": min(10, 1 + (n - 1) * 9 // 29),
-                "ai_level": ai_level, "ai_spread": 1.2,
+                "ai_level": ai_level, "ai_offset": STAGE_OFFSET[n - 1], "ai_spread": TIER_SPREAD[ti], "ai_ace": TIER_ACE[ti],
                 "player_grid": (3 if n == 30 else 6) if n > 2 else 3,  # grande final: largada um pouco mais à frente
                 "objective": {"type": "position", "max": objective_pos},
                 "recommended_power": int(10 + (ai_level - 1) * 7) * 5,
@@ -160,11 +180,11 @@ GP = {
     "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
     "unlock_stage": 5,
     "reward_by_rank": [
-        {"draws": 2.0, "tokens": 3, "xp": 600},
-        {"draws": 1.3, "tokens": 2, "xp": 450},
-        {"draws": 0.9, "tokens": 1, "xp": 350},
-        {"draws": 0.6, "tokens": 0, "xp": 250},
-        {"draws": 0.4, "tokens": 0, "xp": 160},
+        {"draws": 1.4, "tokens": 3, "xp": 600},
+        {"draws": 0.9, "tokens": 2, "xp": 450},
+        {"draws": 0.6, "tokens": 1, "xp": 350},
+        {"draws": 0.4, "tokens": 0, "xp": 250},
+        {"draws": 0.25, "tokens": 0, "xp": 160},
     ],
 }
 
@@ -201,31 +221,31 @@ PASS_CHALLENGES = [
 ]
 
 MISSION_TEMPLATES = [
-    {"id": "m_races", "stat": "races", "targets": [2, 3, 4], "desc": "Complete {n} corridas", "reward": {"draws": 0.25}},
-    {"id": "m_overtakes", "stat": "overtakes", "targets": [6, 10, 15], "desc": "Faça {n} ultrapassagens", "reward": {"draws": 0.2}},
-    {"id": "m_perfect", "stat": "perfect_starts", "targets": [1, 2, 3], "desc": "Consiga {n} largada(s) perfeita(s)", "reward": {"draws": 0.25}},
-    {"id": "m_podiums", "stat": "podiums", "targets": [1, 2, 3], "desc": "Termine no pódio {n} vez(es)", "reward": {"draws": 0.35}},
-    {"id": "m_cards", "stat": "cards_used", "targets": [4, 6, 9], "desc": "Use {n} cartas nos portões", "reward": {"draws": 0.2}},
-    {"id": "m_merge", "stat": "merges", "targets": [1, 2, 3], "desc": "Faça {n} fusão(ões) de peças", "reward": {"draws": 0.2}},
+    {"id": "m_races", "stat": "races", "targets": [2, 3, 4], "desc": "Complete {n} corridas", "reward": {"draws": 0.15}},
+    {"id": "m_overtakes", "stat": "overtakes", "targets": [6, 10, 15], "desc": "Faça {n} ultrapassagens", "reward": {"draws": 0.15}},
+    {"id": "m_perfect", "stat": "perfect_starts", "targets": [1, 2, 3], "desc": "Consiga {n} largada(s) perfeita(s)", "reward": {"draws": 0.15}},
+    {"id": "m_podiums", "stat": "podiums", "targets": [1, 2, 3], "desc": "Termine no pódio {n} vez(es)", "reward": {"draws": 0.25}},
+    {"id": "m_cards", "stat": "cards_used", "targets": [4, 6, 9], "desc": "Use {n} cartas nos portões", "reward": {"draws": 0.15}},
+    {"id": "m_merge", "stat": "merges", "targets": [1, 2, 3], "desc": "Faça {n} fusão(ões) de peças", "reward": {"draws": 0.15}},
     {"id": "m_wins", "stat": "wins", "targets": [2, 3], "desc": "Vença {n} corrida(s)", "reward": {"tokens": 1}},
-    {"id": "m_clean", "stat": "clean_races", "targets": [1, 2], "desc": "Termine {n} corrida(s) sem colisões", "reward": {"draws": 0.3}},
+    {"id": "m_clean", "stat": "clean_races", "targets": [1, 2], "desc": "Termine {n} corrida(s) sem colisões", "reward": {"draws": 0.2}},
 ]
 
 ACHIEVEMENTS = [
-    ("a_first_race", "Primeira Bandeirada", "races", 1, {"draws": 0.5}),
+    ("a_first_race", "Primeira Bandeirada", "races", 1, {"draws": 0.3}),
     ("a_races_50", "Rodagem", "races", 50, {"tokens": 1}),
     ("a_races_200", "Anos-Luz", "races", 200, {"tokens": 3}),
-    ("a_first_win", "Primeira Vitória", "wins", 1, {"draws": 0.75}),
+    ("a_first_win", "Primeira Vitória", "wins", 1, {"draws": 0.5}),
     ("a_wins_25", "Vencedor Nato", "wins", 25, {"tokens": 2}),
     ("a_wins_100", "Lenda das Galáxias", "wins", 100, {"tokens": 5}),
     ("a_overtakes_100", "Ultrapassador", "overtakes", 100, {"draws": 0.5}),
     ("a_overtakes_1000", "Sem Retrovisor", "overtakes", 1000, {"tokens": 3}),
     ("a_perfect_10", "Reflexo Puro", "perfect_starts", 10, {"draws": 0.5}),
     ("a_perfect_100", "Mestre da Largada", "perfect_starts", 100, {"tokens": 2}),
-    ("a_merge_10", "Mecânico de Hangar", "merges", 10, {"draws": 1.0}),
+    ("a_merge_10", "Mecânico de Hangar", "merges", 10, {"draws": 0.6}),
     ("a_merge_100", "Engenheiro-Chefe", "merges", 100, {"tokens": 2}),
     ("a_level13", "Peça Suprema", "max_part_level", 13, {"tokens": 5}),
-    ("a_level7", "Peça de Elite", "max_part_level", 7, {"draws": 1.0}),
+    ("a_level7", "Peça de Elite", "max_part_level", 7, {"draws": 0.7}),
     ("a_cards_100", "Estrategista", "cards_used", 100, {"draws": 0.5}),
     ("a_drivers_6", "Equipe Montada", "drivers_owned", 6, {"tokens": 2}),
     ("a_drivers_20", "Todos a Bordo", "drivers_owned", 20, {"tokens": 5}),
@@ -234,7 +254,7 @@ ACHIEVEMENTS = [
     ("a_stage_10", "Prata Conquistada", "stage_cleared", 10, {"tokens": 2}),
     ("a_stage_30", "Campeão Cósmico", "stage_cleared", 30, {"tokens": 8}),
     ("a_gp_win", "Rei do Cosmos Prix", "gp_wins", 1, {"tokens": 3}),
-    ("a_clean_20", "Pilotagem Limpa", "clean_races", 20, {"draws": 0.75}),
+    ("a_clean_20", "Pilotagem Limpa", "clean_races", 20, {"draws": 0.5}),
 ]
 
 
@@ -255,7 +275,7 @@ def main():
                         "ability": d[5], "ability_name": ab[0], "ability_desc": ab[1], "cards": d[6],
                         "ai": {"aggression": d[7][0], "consistency": d[7][1], "style": d[7][2], "lane_pref": d[7][3]},
                         "helmet": d[8], "team_color": d[9], "cost_tokens": DRIVER_COST[d[3]], "unlock_stage": DRIVER_UNLOCK_STAGE.get(d[3], 0),
-                        "starter": d[0] in STARTING_DRIVERS})
+                        "starter": d[0] in STARTING_DRIVERS, "ship": DRIVER_SHIP[d[0]]})
     assert len(drivers) == 26
     json.dump({"version": 1, "drivers": drivers, "nations": {k: {"name": v[0], "color": v[1]} for k, v in NATIONS.items()}},
               open(os.path.join(OUT, "drivers.json"), "w"), ensure_ascii=False, indent=1)

@@ -21,6 +21,9 @@ static var _mesh_cache: Dictionary = {}
 static var _flame_shader: Shader
 
 var levels: Dictionary = {}
+var rival: Dictionary = {}   ## vazio = nave montada por peças (jogador)
+var rival_rank := 1
+var rival_ace := false
 var team := Color("e8343f")
 var accent := Color("f7f3ea")
 var helmet := Color("ffcc33")
@@ -55,6 +58,7 @@ var _jet_mat: ShaderMaterial
 var _jolt_t := 0.0
 var _phase := 0.0
 var _flame_mat: ShaderMaterial
+var _flame_edge := Color(1.0, 0.45, 0.12)
 
 
 static func part_mesh(cat: String, tier: int) -> Mesh:
@@ -71,6 +75,29 @@ static func part_mesh(cat: String, tier: int) -> Mesh:
 	root.free()
 	_mesh_cache[key] = mesh
 	return mesh
+
+
+## Nave de rival: modelo próprio (uma malha só) no lugar das peças. `rank` 1..10 = dificuldade da
+## liga: a cor das luzes e das chamas evolui; o ás da liga usa detalhes dourados.
+func set_rival(id: String, rank := 1, ace := false) -> void:
+	rival = DataDB.ship(id)
+	rival_rank = rank
+	rival_ace = ace
+
+
+static func rival_mesh(id: String) -> Mesh:
+	var key := "rival_" + id
+	if not _mesh_cache.has(key):
+		var root := (load("res://assets/models/rivals/%s.glb" % id) as PackedScene).instantiate()
+		_mesh_cache[key] = (root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+		root.free()
+	return _mesh_cache[key]
+
+
+## Cor de energia do rival conforme a liga: âmbar → ciano → violeta → magenta.
+static func rank_color(rank: int) -> Color:
+	const COLS: Array[Color] = [Color("ff9a3c"), Color("ffc24a"), Color("55e6ff"), Color("4aa8ff"), Color("a77bff"), Color("ff5fc8")]
+	return COLS[clampi((rank - 1) / 2, 0, COLS.size() - 1)]
 
 
 func setup(lv: Dictionary, team_color: Color, accent_color: Color, helmet_color: Color) -> void:
@@ -124,13 +151,18 @@ func enable_trails(col: Color) -> void:
 	var wm: MeshInstance3D = parts.get("wings")
 	var half := 1.6
 	var zt := 0.6
-	if wm and wm.mesh:
+	var yt := 0.35
+	if not rival.is_empty():
+		half = rival.tip[0]
+		yt = rival.tip[1]
+		zt = rival.tip[2]
+	elif wm and wm.mesh:
 		var bb := wm.mesh.get_aabb()
 		half = maxf(absf(bb.position.x), absf(bb.end.x)) * 0.97
 		zt = bb.end.z * 0.6
 	for sgn in [-1.0, 1.0]:
 		var tip := Node3D.new()
-		tip.position = Vector3(sgn * half, 0.35, zt)
+		tip.position = Vector3(sgn * half, yt, zt)
 		model.add_child(tip)
 		_tips.append(tip)
 		var tr := RibbonTrail.new()
@@ -144,6 +176,18 @@ func enable_trails(col: Color) -> void:
 
 func set_levels(lv: Dictionary) -> void:
 	levels = lv.duplicate()
+	if not rival.is_empty():
+		var body: MeshInstance3D = parts.get("rival")
+		if body == null:
+			body = MeshInstance3D.new()
+			body.name = "rival"
+			model.add_child(body)
+			parts["rival"] = body
+		body.mesh = rival_mesh(rival.id)
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_apply_mats(body)
+		_build_flames()
+		return
 	for cat in ShipStats.CATS:
 		var mi: MeshInstance3D = parts.get(cat)
 		if mi == null:
@@ -168,24 +212,35 @@ func _build_flames() -> void:
 	flames.clear()
 	var tt := ShipStats.visual_tier(int(levels.get("thruster", 1)))
 	var zb := float(HULL_LEN[tt]) * 0.45 + 0.12
+	# bocais: x, raio, altura, z da boca
+	var noz: Array = []
+	if rival.is_empty():
+		for n: Vector3 in NOZZLES[tt]:
+			noz.append([n.x, n.y, n.z, zb])
+	else:
+		for n: Dictionary in rival.nozzles:
+			noz.append([float(n.x), float(n.r) * 0.92, float(n.y), float(n.z)])
+	_flame_edge = Color(1.0, 0.45, 0.12) if rival.is_empty() else rank_color(rival_rank)
 	if _flame_shader == null:
 		_flame_shader = load("res://src/vehicles/flame.gdshader")
 	_flame_mat = ShaderMaterial.new()
 	_flame_mat.shader = _flame_shader
 	_flame_mat.set_shader_parameter("core", Color(1.0, 0.97, 0.8))
-	_flame_mat.set_shader_parameter("edge", Color(1.0, 0.45, 0.12))
-	for n in NOZZLES[tt]:
+	_flame_mat.set_shader_parameter("edge", _flame_edge)
+	for n: Array in noz:
 		var mi := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
-		cm.top_radius = n.y * 0.8
+		var rad: float = n[1]
+		cm.top_radius = rad * 0.8
 		cm.bottom_radius = 0.02
 		cm.height = 1.0
 		cm.radial_segments = 12
 		cm.rings = 1
 		mi.mesh = cm
 		mi.rotation.x = -PI * 0.5
-		mi.position = Vector3(n.x, n.z, zb)
-		mi.set_meta("r", n.y)
+		mi.position = Vector3(n[0], n[2], n[3])
+		mi.set_meta("r", rad)
+		mi.set_meta("z", n[3])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.material_override = _flame_mat
 		if lod_far > 0.0:
@@ -245,6 +300,12 @@ func _make_mats() -> void:
 	energy.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	energy.albedo_color = Color(0.45, 1.0, 1.0)
 	_mats["Energy"] = energy
+	if not rival.is_empty():
+		energy.albedo_color = rank_color(rival_rank).lightened(0.35)
+		glow.albedo_color = rank_color(rival_rank).lightened(0.6)
+		if rival_ace:
+			_mats["Paint2"].albedo_color = Color("ffc93c")
+			_mats["Metal"].albedo_color = Color("ffdf8a")
 	if ol:
 		for k in ["Paint", "Paint2", "Dark", "Metal", "Helmet"]:
 			_mats[k].next_pass = ol
@@ -475,14 +536,15 @@ func animate(speed: float, steer: float, accel: float, dt: float, lean := 0.0) -
 		var r: float = f.get_meta("r")
 		var len := (0.5 + sp * 1.6 + boost_v * 1.8) * (0.9 + 0.1 * sin(_t * 47.0 + r * 30.0))
 		f.scale = Vector3(1.0 + boost_v * 0.25, len, 1.0 + boost_v * 0.25)
-		f.position.z = float(HULL_LEN[ShipStats.visual_tier(int(levels.get("thruster", 1)))]) * 0.45 + 0.12 + len * 0.5
+		f.position.z = float(f.get_meta("z")) + len * 0.5
 	if _flame_mat:
 		_flame_mat.set_shader_parameter("power", pw)
-		_flame_mat.set_shader_parameter("edge", Color(1.0, 0.45, 0.12).lerp(Color(0.3, 0.75, 1.0), boost_v))
+		_flame_mat.set_shader_parameter("edge", _flame_edge.lerp(Color(0.3, 0.75, 1.0), boost_v))
 	var k := 0.75 + 0.25 * sin(_t * 4.0 + _phase)
 	var e: StandardMaterial3D = _mats.get("Energy")
 	if e:
-		e.albedo_color = Color(0.45 * k, k, k)
+		var ec := Color(0.45, 1.0, 1.0) if rival.is_empty() else rank_color(rival_rank).lightened(0.35)
+		e.albedo_color = Color(ec.r * k, ec.g * k, ec.b * k)
 	for cat in _pmats:
 		var pe: StandardMaterial3D = _pmats[cat].get("Energy")
 		if pe:

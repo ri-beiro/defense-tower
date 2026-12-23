@@ -12,7 +12,7 @@ func build() -> void:
 	var head := UI.panel(UI.PANEL, 24, accent(), 2, 18)
 	var hh := UI.hbox(14)
 	head.add_child(hh)
-	hh.add_child(ListKit.img("ringed_planet", 68))
+	hh.add_child(ListKit.img("circuits", 68))
 	var hv := UI.vbox(6)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var ht := UI.hbox(8)

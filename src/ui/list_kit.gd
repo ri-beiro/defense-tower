@@ -4,19 +4,19 @@ extends RefCounted
 ## recompensa, barra de progresso com contagem e linhas compactas. Objetivo: menos texto por
 ## linha, uma ação por vez e hierarquia clara (título > progresso > recompensa).
 
-## Ícone (Fluent Emoji 3D) para cada estatística de missão/conquista/desafio.
-const STAT_ICON := {"races": "chequered_flag", "overtakes": "comet", "perfect_starts": "sparkles",
-	"podiums": "1st_place_medal", "cards_used": "high_voltage", "merges": "hammer_and_wrench", "wins": "trophy",
-	"clean_races": "shield", "gp_wins": "crown", "max_part_level": "gear", "drivers_owned": "astronaut",
-	"max_mastery": "glowing_star", "stage_cleared": "ringed_planet"}
+## Ícone para cada estatística de missão/conquista/desafio.
+const STAT_ICON := {"races": "flag", "overtakes": "comet", "perfect_starts": "sparkles",
+	"podiums": "place_1", "cards_used": "bolt", "merges": "hangar", "wins": "trophy",
+	"clean_races": "shield", "gp_wins": "crown", "max_part_level": "gear", "drivers_owned": "pilots",
+	"max_mastery": "glowing_star", "stage_cleared": "circuits"}
 const ROW_BG := Color("1b2a52")
 const ROW_DONE := Color("121c38")
 
 
-## Imagem pronta (assets/icons/fluent/<nome>.png) num quadrado de lado sz.
+## Imagem pronta (assets/icons/game/<nome>.png) num quadrado de lado sz.
 static func img(name: String, sz := 48.0, dim := false) -> TextureRect:
 	var t := TextureRect.new()
-	t.texture = MenuIcon.image(name)
+	t.texture = MenuIcon.image(name) if name != "" else null
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.custom_minimum_size = Vector2(sz, sz)
@@ -38,7 +38,7 @@ static func badge(name: String, col: Color, sz := 64.0, dim := false) -> Control
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var c := CenterContainer.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.add_child(img(name, sz * 0.66, dim))
+	c.add_child(img(name, sz * 0.8, dim))
 	p.add_child(c)
 	return p
 
@@ -127,7 +127,7 @@ static func reward_chips(r: Dictionary, size := 22, dim := false) -> HBoxContain
 		h.add_child(xp_chip(int(r.xp), size))
 	if r.has("part") or int(r.get("part_crate", 0)) > 0:
 		var c2 := UI.hbox(4)
-		c2.add_child(img("wrapped_gift", size + 8, dim))
+		c2.add_child(img("gift", size + 8, dim))
 		c2.add_child(UI.label("Peça" if r.has("part") else "x%d" % int(r.part_crate), size, col, "Black"))
 		h.add_child(c2)
 	return h

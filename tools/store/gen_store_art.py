@@ -63,7 +63,7 @@ def wide_background(W, H, planet=True):
 def feature_graphic():
     W, H = 1024, 500
     img = wide_background(W, H)
-    ship = gen_icon.foreground(520, 0.9)
+    ship = gen_icon.foreground(520, 0.82)
     img.alpha_composite(ship, (W - 560, H // 2 - 250))
     d = ImageDraw.Draw(img)
     f1 = ImageFont.truetype(FONT, 104)

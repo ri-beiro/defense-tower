@@ -28,7 +28,7 @@
    "desc": "Menu, HUD da corrida, tema, ícones, pop-ups",
    "path": "src/ui",
    "files": 23,
-   "lines": 4980,
+   "lines": 4647,
    "skills": [
     {
      "skill": "visual-critique:critique-screen",
@@ -55,7 +55,7 @@
    "desc": "Hangar, pilotos, ligas, loja, passe, missões, ajustes",
    "path": "src/ui/screens",
    "files": 11,
-   "lines": 3570,
+   "lines": 3602,
    "skills": [
     {
      "skill": "visual-critique:critique-ux",
@@ -82,7 +82,7 @@
    "desc": "GameManager, eventos, banco de dados, QA",
    "path": "src/core",
    "files": 4,
-   "lines": 599,
+   "lines": 615,
    "skills": [
     {
      "skill": "ponytail",
@@ -105,7 +105,7 @@
    "desc": "Simulação, IA, pista, câmera, efeitos, cenário vivo",
    "path": "src/racing",
    "files": 18,
-   "lines": 6699,
+   "lines": 6735,
    "skills": [
     {
      "skill": "tdd-workflow",
@@ -128,7 +128,7 @@
    "desc": "Modelo e visual da nave",
    "path": "src/vehicles",
    "files": 3,
-   "lines": 797,
+   "lines": 859,
    "skills": [
     {
      "skill": "ponytail",
@@ -173,7 +173,7 @@
    "desc": "Moedas, loja, compras Google Play, anúncios",
    "path": "src/economy",
    "files": 5,
-   "lines": 912,
+   "lines": 913,
    "skills": [
     {
      "skill": "security-review",
@@ -234,7 +234,7 @@
    "desc": "Campeonato",
    "path": "src/grandprix",
    "files": 1,
-   "lines": 125,
+   "lines": 126,
    "skills": [
     {
      "skill": "orch-change-feature",
@@ -294,7 +294,7 @@
    "desc": "Perfil do jogador e gravação",
    "path": "src/save",
    "files": 3,
-   "lines": 286,
+   "lines": 284,
    "skills": [
     {
      "skill": "security-review",
@@ -312,8 +312,8 @@
    "layer": 4,
    "desc": "Cartas, circuitos, pilotos, ligas, progressão",
    "path": "data",
-   "files": 6,
-   "lines": 22284,
+   "files": 7,
+   "lines": 22705,
    "skills": [
     {
      "skill": "plan-prd",
@@ -351,7 +351,7 @@
    "desc": "Bateria automática (CI)",
    "path": "tests",
    "files": 6,
-   "lines": 1583,
+   "lines": 1635,
    "skills": [
     {
      "skill": "tdd-workflow",
@@ -372,7 +372,7 @@
   {
    "from": "telas",
    "to": "ui",
-   "count": 64,
+   "count": 65,
    "kinds": [
     "usa classe"
    ]
@@ -446,19 +446,19 @@
    ]
   },
   {
+   "from": "core",
+   "to": "dados",
+   "count": 6,
+   "kinds": [
+    "lê dados"
+   ]
+  },
+  {
    "from": "telas",
    "to": "progressao",
    "count": 6,
    "kinds": [
     "usa classe"
-   ]
-  },
-  {
-   "from": "core",
-   "to": "dados",
-   "count": 5,
-   "kinds": [
-    "lê dados"
    ]
   },
   {
@@ -475,14 +475,6 @@
    "count": 5,
    "kinds": [
     "autoload",
-    "usa classe"
-   ]
-  },
-  {
-   "from": "ui",
-   "to": "economia",
-   "count": 5,
-   "kinds": [
     "usa classe"
    ]
   },
@@ -506,6 +498,14 @@
   {
    "from": "ui",
    "to": "naves",
+   "count": 4,
+   "kinds": [
+    "usa classe"
+   ]
+  },
+  {
+   "from": "ui",
+   "to": "economia",
    "count": 4,
    "kinds": [
     "usa classe"
@@ -837,6 +837,14 @@
   },
   {
    "from": "economia",
+   "to": "pilotos",
+   "count": 1,
+   "kinds": [
+    "usa classe"
+   ]
+  },
+  {
+   "from": "economia",
    "to": "pecas",
    "count": 1,
    "kinds": [
@@ -1068,6 +1076,14 @@
    ]
   },
   {
+   "from": "naves",
+   "to": "core",
+   "count": 1,
+   "kinds": [
+    "usa classe"
+   ]
+  },
+  {
    "from": "testes",
    "to": "pecas",
    "count": 1,
@@ -1155,7 +1171,7 @@
    "kind": "dados",
    "class": "",
    "autoload": "",
-   "lines": 871,
+   "lines": 897,
    "in": 1,
    "out": 0
   },
@@ -1165,7 +1181,7 @@
    "kind": "dados",
    "class": "",
    "autoload": "",
-   "lines": 777,
+   "lines": 837,
    "in": 1,
    "out": 0
   },
@@ -1176,6 +1192,16 @@
    "class": "",
    "autoload": "",
    "lines": 674,
+   "in": 1,
+   "out": 0
+  },
+  {
+   "id": "data/ships.json",
+   "module": "dados",
+   "kind": "dados",
+   "class": "",
+   "autoload": "",
+   "lines": 335,
    "in": 1,
    "out": 0
   },
@@ -1222,12 +1248,12 @@
   {
    "id": "src/core/data_db.gd",
    "module": "core",
-   "lines": 146,
+   "lines": 162,
    "class": "DataDB",
    "autoload": "",
    "kind": "script",
-   "in": 28,
-   "out": 6
+   "in": 29,
+   "out": 7
   },
   {
    "id": "src/core/events.gd",
@@ -1266,7 +1292,7 @@
    "class": "DriverSystem",
    "autoload": "",
    "kind": "script",
-   "in": 6,
+   "in": 7,
    "out": 2
   },
   {
@@ -1292,12 +1318,12 @@
   {
    "id": "src/economy/economy.gd",
    "module": "economia",
-   "lines": 245,
+   "lines": 246,
    "class": "Economy",
    "autoload": "",
    "kind": "script",
-   "in": 17,
-   "out": 3
+   "in": 16,
+   "out": 4
   },
   {
    "id": "src/economy/monetization_config.gd",
@@ -1322,7 +1348,7 @@
   {
    "id": "src/grandprix/grand_prix.gd",
    "module": "gp",
-   "lines": 125,
+   "lines": 126,
    "class": "GrandPrix",
    "autoload": "",
    "kind": "script",
@@ -1422,7 +1448,7 @@
   {
    "id": "src/racing/race_scene.gd",
    "module": "corrida",
-   "lines": 508,
+   "lines": 509,
    "class": "",
    "autoload": "",
    "kind": "script",
@@ -1432,7 +1458,7 @@
   {
    "id": "src/racing/race_setup.gd",
    "module": "corrida",
-   "lines": 103,
+   "lines": 136,
    "class": "RaceSetup",
    "autoload": "",
    "kind": "script",
@@ -1462,7 +1488,7 @@
   {
    "id": "src/racing/racer.gd",
    "module": "corrida",
-   "lines": 172,
+   "lines": 174,
    "class": "Racer",
    "autoload": "",
    "kind": "script",
@@ -1542,7 +1568,7 @@
   {
    "id": "src/save/profile.gd",
    "module": "save",
-   "lines": 127,
+   "lines": 125,
    "class": "Profile",
    "autoload": "",
    "kind": "script",
@@ -1602,22 +1628,22 @@
   {
    "id": "src/ui/card_icon.gd",
    "module": "ui",
-   "lines": 83,
+   "lines": 21,
    "class": "CardIcon",
    "autoload": "",
    "kind": "script",
    "in": 1,
-   "out": 2
+   "out": 1
   },
   {
    "id": "src/ui/currency_icon.gd",
    "module": "ui",
-   "lines": 50,
+   "lines": 13,
    "class": "CurrencyIcon",
    "autoload": "",
    "kind": "script",
    "in": 6,
-   "out": 3
+   "out": 1
   },
   {
    "id": "src/ui/dock.gd",
@@ -1632,12 +1658,12 @@
   {
    "id": "src/ui/driver_portrait.gd",
    "module": "ui",
-   "lines": 177,
+   "lines": 175,
    "class": "DriverPortrait",
    "autoload": "",
    "kind": "script",
    "in": 3,
-   "out": 2
+   "out": 3
   },
   {
    "id": "src/ui/header_bar.gd",
@@ -1656,7 +1682,7 @@
    "class": "IconArt",
    "autoload": "",
    "kind": "script",
-   "in": 4,
+   "in": 2,
    "out": 0
   },
   {
@@ -1666,7 +1692,7 @@
    "class": "ListKit",
    "autoload": "",
    "kind": "script",
-   "in": 8,
+   "in": 9,
    "out": 5
   },
   {
@@ -1682,7 +1708,7 @@
   {
    "id": "src/ui/main_menu.gd",
    "module": "ui",
-   "lines": 823,
+   "lines": 824,
    "class": "",
    "autoload": "",
    "kind": "script",
@@ -1692,11 +1718,11 @@
   {
    "id": "src/ui/menu_icon.gd",
    "module": "ui",
-   "lines": 295,
+   "lines": 68,
    "class": "MenuIcon",
    "autoload": "",
    "kind": "script",
-   "in": 19,
+   "in": 21,
    "out": 2
   },
   {
@@ -1712,7 +1738,7 @@
   {
    "id": "src/ui/race_hud.gd",
    "module": "ui",
-   "lines": 1345,
+   "lines": 1352,
    "class": "RaceHUD",
    "autoload": "",
    "kind": "script",
@@ -1752,7 +1778,7 @@
   {
    "id": "src/ui/screens/drivers_screen.gd",
    "module": "telas",
-   "lines": 243,
+   "lines": 261,
    "class": "",
    "autoload": "",
    "kind": "script",
@@ -1762,7 +1788,7 @@
   {
    "id": "src/ui/screens/garage_screen.gd",
    "module": "telas",
-   "lines": 911,
+   "lines": 914,
    "class": "",
    "autoload": "",
    "kind": "script",
@@ -1782,7 +1808,7 @@
   {
    "id": "src/ui/screens/home_screen.gd",
    "module": "telas",
-   "lines": 248,
+   "lines": 246,
    "class": "",
    "autoload": "",
    "kind": "script",
@@ -1822,12 +1848,12 @@
   {
    "id": "src/ui/screens/prerace_screen.gd",
    "module": "telas",
-   "lines": 188,
+   "lines": 201,
    "class": "",
    "autoload": "",
    "kind": "script",
    "in": 1,
-   "out": 9
+   "out": 10
   },
   {
    "id": "src/ui/screens/settings_screen.gd",
@@ -1882,12 +1908,12 @@
   {
    "id": "src/ui/tier_badge.gd",
    "module": "ui",
-   "lines": 38,
+   "lines": 25,
    "class": "TierBadge",
    "autoload": "",
    "kind": "script",
    "in": 2,
-   "out": 0
+   "out": 1
   },
   {
    "id": "src/ui/toggle_switch.gd",
@@ -1952,12 +1978,12 @@
   {
    "id": "src/vehicles/ship_visual.gd",
    "module": "naves",
-   "lines": 595,
+   "lines": 657,
    "class": "ShipVisual",
    "autoload": "",
    "kind": "script",
    "in": 2,
-   "out": 2
+   "out": 3
   },
   {
    "id": "src/world/hangar_builder.gd",
@@ -2022,7 +2048,7 @@
   {
    "id": "tests/test_progression.gd",
    "module": "testes",
-   "lines": 552,
+   "lines": 565,
    "class": "",
    "autoload": "",
    "kind": "script",
@@ -2032,7 +2058,7 @@
   {
    "id": "tests/test_race.gd",
    "module": "testes",
-   "lines": 639,
+   "lines": 678,
    "class": "",
    "autoload": "",
    "kind": "script",
@@ -2106,6 +2132,13 @@
    "kind": "lê dados",
    "count": 1,
    "example": "_progression = load_json(\"res://data/progression.json\")"
+  },
+  {
+   "from": "src/core/data_db.gd",
+   "to": "data/ships.json",
+   "kind": "lê dados",
+   "count": 1,
+   "example": "for sh in (load_json(\"res://data/ships.json\") as Dictionary).ships:"
   },
   {
    "from": "src/core/data_db.gd",
@@ -2386,6 +2419,13 @@
    "kind": "usa classe",
    "count": 1,
    "example": "var st := DataDB.stage(int(p.leagues.unlocked))"
+  },
+  {
+   "from": "src/economy/economy.gd",
+   "to": "src/drivers/driver_system.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "return draws_value(p, COND_RECOVER_DRAWS * clampf(1.0 - condition / DriverSystem.COND_MAX, 0.0, 1.0))"
   },
   {
    "from": "src/economy/economy.gd",
@@ -2734,7 +2774,7 @@
    "from": "src/racing/race_setup.gd",
    "to": "src/core/data_db.gd",
    "kind": "usa classe",
-   "count": 3,
+   "count": 5,
    "example": "var d := DataDB.driver(driver_id)"
   },
   {
@@ -2979,7 +3019,7 @@
    "from": "src/save/profile.gd",
    "to": "src/upgrades/part_inventory.gd",
    "kind": "usa classe",
-   "count": 6,
+   "count": 5,
    "example": "var uid := PartInventory.add_part(p, c, 1)"
   },
   {
@@ -3040,38 +3080,17 @@
   },
   {
    "from": "src/ui/card_icon.gd",
-   "to": "src/ui/icon_art.gd",
-   "kind": "usa classe",
-   "count": 2,
-   "example": "var a := IconArt.new(self, size)"
-  },
-  {
-   "from": "src/ui/card_icon.gd",
    "to": "src/ui/menu_icon.gd",
    "kind": "usa classe",
-   "count": 1,
-   "example": "var t := MenuIcon.image(IMG[icon])"
-  },
-  {
-   "from": "src/ui/currency_icon.gd",
-   "to": "src/economy/economy.gd",
-   "kind": "usa classe",
-   "count": 1,
-   "example": "var col: Color = Economy.COLORS.get(kind, Color.WHITE)"
-  },
-  {
-   "from": "src/ui/currency_icon.gd",
-   "to": "src/ui/icon_art.gd",
-   "kind": "usa classe",
-   "count": 1,
-   "example": "var a := IconArt.new(self, size, 0.04)"
+   "count": 2,
+   "example": "var t := MenuIcon.image(IMG.get(icon, icon))"
   },
   {
    "from": "src/ui/currency_icon.gd",
    "to": "src/ui/menu_icon.gd",
    "kind": "usa classe",
-   "count": 2,
-   "example": "var pt := MenuIcon.game_image(\"cur_\" + kind)"
+   "count": 1,
+   "example": "draw_texture_rect(MenuIcon.image(\"cur_\" + kind), Rect2((size - Vector2(s, s)) * 0.5, Vector2(s, s)), false)"
   },
   {
    "from": "src/ui/dock.gd",
@@ -3100,6 +3119,13 @@
    "kind": "usa classe",
    "count": 1,
    "example": "rarity = DriverSystem.RARITY_COLORS.get(d.get(\"rarity\", \"comum\"), Color.GRAY)"
+  },
+  {
+   "from": "src/ui/driver_portrait.gd",
+   "to": "src/ui/menu_icon.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "c.draw_texture_rect(MenuIcon.image(\"lock\"), Rect2(s.x - ls - 2.0 * k, s.y - ls - 2.0 * k, ls, ls), false)"
   },
   {
    "from": "src/ui/driver_portrait.gd",
@@ -3141,7 +3167,7 @@
    "to": "src/ui/menu_icon.gd",
    "kind": "usa classe",
    "count": 2,
-   "example": "t.texture = MenuIcon.image(name)"
+   "example": "t.texture = MenuIcon.image(name) if name != \"\" else null"
   },
   {
    "from": "src/ui/list_kit.gd",
@@ -3406,7 +3432,7 @@
    "from": "src/ui/menu_icon.gd",
    "to": "src/ui/icon_art.gd",
    "kind": "usa classe",
-   "count": 14,
+   "count": 1,
    "example": "var a := IconArt.new(self, size)"
   },
   {
@@ -3645,7 +3671,7 @@
    "to": "src/ui/list_kit.gd",
    "kind": "usa classe",
    "count": 3,
-   "example": "hh.add_child(ListKit.img(\"ringed_planet\", 68))"
+   "example": "hh.add_child(ListKit.img(\"circuits\", 68))"
   },
   {
    "from": "src/ui/screens/circuits_screen.gd",
@@ -3714,8 +3740,8 @@
    "from": "src/ui/screens/drivers_screen.gd",
    "to": "src/economy/economy.gd",
    "kind": "usa classe",
-   "count": 2,
-   "example": "var rc := UI.button(\"RECUPERAR\\n%s moedas\" % UI.fmt_int(Economy.recover_cost(pr)), \"secondary\", 20, 76)"
+   "count": 1,
+   "example": "var price := Economy.recover_cost(pr, cond)"
   },
   {
    "from": "src/ui/screens/drivers_screen.gd",
@@ -3756,7 +3782,7 @@
    "from": "src/ui/screens/drivers_screen.gd",
    "to": "src/ui/ui.gd",
    "kind": "usa classe",
-   "count": 68,
+   "count": 69,
    "example": "v.add_child(UI.spacer(20))"
   },
   {
@@ -3806,7 +3832,7 @@
    "to": "src/ui/menu_icon.gd",
    "kind": "usa classe",
    "count": 5,
-   "example": "bolt.texture = MenuIcon.image(\"high_voltage\") if ResourceLoader.exists(\"res://assets/icons/fluent/high_voltage.png\") els"
+   "example": "bolt.texture = MenuIcon.image(\"bolt\")"
   },
   {
    "from": "src/ui/screens/garage_screen.gd",
@@ -3988,7 +4014,7 @@
    "to": "src/ui/list_kit.gd",
    "kind": "usa classe",
    "count": 1,
-   "example": "t.add_child(ListKit.img(\"high_voltage\", 26))"
+   "example": "t.add_child(ListKit.img(\"bolt\", 26))"
   },
   {
    "from": "src/ui/screens/home_screen.gd",
@@ -4015,8 +4041,8 @@
    "from": "src/ui/screens/home_screen.gd",
    "to": "src/ui/tier_badge.gd",
    "kind": "usa classe",
-   "count": 1,
-   "example": "var badge := TierBadge.new().setup(tier_id)"
+   "count": 2,
+   "example": "var col: Color = TierBadge.COLORS.get(tier_id, UI.ORANGE)"
   },
   {
    "from": "src/ui/screens/home_screen.gd",
@@ -4071,7 +4097,7 @@
    "from": "src/ui/screens/leagues_screen.gd",
    "to": "src/ui/list_kit.gd",
    "kind": "usa classe",
-   "count": 5,
+   "count": 4,
    "example": "foot.add_child(ListKit.img(\"star\", 24))"
   },
   {
@@ -4099,8 +4125,8 @@
    "from": "src/ui/screens/leagues_screen.gd",
    "to": "src/ui/tier_badge.gd",
    "kind": "usa classe",
-   "count": 2,
-   "example": "var bd := TierBadge.new().setup(t.id)"
+   "count": 6,
+   "example": "var col: Color = TierBadge.COLORS.get(tier.id, UI.ORANGE)"
   },
   {
    "from": "src/ui/screens/leagues_screen.gd",
@@ -4114,7 +4140,7 @@
    "to": "src/ui/ui.gd",
    "kind": "usa classe",
    "count": 52,
-   "example": "var col: Color = TIER_COLORS.get(tier.id, UI.ORANGE)"
+   "example": "var col: Color = TierBadge.COLORS.get(tier.id, UI.ORANGE)"
   },
   {
    "from": "src/ui/screens/missions_screen.gd",
@@ -4349,6 +4375,13 @@
   },
   {
    "from": "src/ui/screens/prerace_screen.gd",
+   "to": "src/ui/list_kit.gd",
+   "kind": "usa classe",
+   "count": 3,
+   "example": "h.add_child(ListKit.img(\"pilots\", 76))"
+  },
+  {
+   "from": "src/ui/screens/prerace_screen.gd",
    "to": "src/ui/screen.gd",
    "kind": "usa classe",
    "count": 1,
@@ -4365,7 +4398,7 @@
    "from": "src/ui/screens/prerace_screen.gd",
    "to": "src/ui/ui.gd",
    "kind": "usa classe",
-   "count": 27,
+   "count": 32,
    "example": "var pnl := UI.panel(UI.PANEL2, 28, UI.CYAN.darkened(0.15), 3, 22)"
   },
   {
@@ -4600,6 +4633,13 @@
    "example": "var t := MenuIcon.image(\"star\") if color.is_equal_approx(UI.GOLD) else null"
   },
   {
+   "from": "src/ui/tier_badge.gd",
+   "to": "src/ui/menu_icon.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "draw_texture_rect(MenuIcon.image(\"league_\" + tier), Rect2((size - Vector2(s, s)) * 0.5, Vector2(s, s)), false)"
+  },
+  {
    "from": "src/ui/toggle_switch.gd",
    "to": "src/audio/audio_manager.gd",
    "kind": "autoload",
@@ -4699,6 +4739,13 @@
   },
   {
    "from": "src/vehicles/ship_visual.gd",
+   "to": "src/core/data_db.gd",
+   "kind": "usa classe",
+   "count": 1,
+   "example": "rival = DataDB.ship(id)"
+  },
+  {
+   "from": "src/vehicles/ship_visual.gd",
    "to": "src/vehicles/ribbon_trail.gd",
    "kind": "usa classe",
    "count": 2,
@@ -4708,7 +4755,7 @@
    "from": "src/vehicles/ship_visual.gd",
    "to": "src/vehicles/ship_stats.gd",
    "kind": "usa classe",
-   "count": 8,
+   "count": 7,
    "example": "for cat in ShipStats.CATS:"
   },
   {
@@ -4862,7 +4909,7 @@
    "from": "tests/test_progression.gd",
    "to": "src/drivers/driver_system.gd",
    "kind": "usa classe",
-   "count": 13,
+   "count": 16,
    "example": "check(DriverSystem.recruit(pm, \"halley\") != \"\", \"mítico bloqueado antes da etapa 20\")"
   },
   {
@@ -4883,8 +4930,8 @@
    "from": "tests/test_progression.gd",
    "to": "src/economy/economy.gd",
    "kind": "usa classe",
-   "count": 48,
-   "example": "check(not Economy.spend(p, {\"credits\": c0 + 1}), \"não gasta além do saldo\")"
+   "count": 56,
+   "example": "check(Economy.draw_part(p, RandomNumberGenerator.new()).is_empty(), \"sem moedas, sem sorteio\")"
   },
   {
    "from": "tests/test_progression.gd",
@@ -4953,7 +5000,7 @@
    "from": "tests/test_progression.gd",
    "to": "src/save/profile.gd",
    "kind": "usa classe",
-   "count": 14,
+   "count": 15,
    "example": "return Profile.create(NOW)"
   },
   {
@@ -4967,7 +5014,7 @@
    "from": "tests/test_progression.gd",
    "to": "src/upgrades/part_inventory.gd",
    "kind": "usa classe",
-   "count": 28,
+   "count": 30,
    "example": "check(not PartInventory.find(p, int(p.equipped[c])).is_empty(), \"equipada válida: %s\" % c)"
   },
   {
@@ -4988,7 +5035,7 @@
    "from": "tests/test_race.gd",
    "to": "src/core/data_db.gd",
    "kind": "usa classe",
-   "count": 13,
+   "count": 18,
    "example": "var st := DataDB.stage(stage_n)"
   },
   {
@@ -4996,13 +5043,13 @@
    "to": "src/racing/ai_brain.gd",
    "kind": "usa classe",
    "count": 2,
-   "example": "sim.player.ai = AIBrain.from_driver(DataDB.driver(sim.player.driver_id), st.difficulty)"
+   "example": "sim.player.ai = AIBrain.from_driver(DataDB.driver(sim.player.driver_id), 5)"
   },
   {
    "from": "tests/test_race.gd",
    "to": "src/racing/race_setup.gd",
    "kind": "usa classe",
-   "count": 3,
+   "count": 4,
    "example": "var racers := RaceSetup.build(_cfg(stage_n, levels_val, seed))"
   },
   {

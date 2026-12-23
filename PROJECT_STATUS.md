@@ -387,9 +387,28 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Luz**: `diffuse_burley` saiu dos shaders do mundo (dava difusa preta no renderizador de teste por software; em aparelho não foi medido).
 - **Testes**: `test_hangar.gd` e `test_pass_premium`. QA: `--qa-call=inspect_<peça>|install_<peça>|tap_<x>_<y>`.
 
+### Revisão 30 — começo zerado, ligas mais difíceis, naves dos rivais e ícones refeitos
+- **Começo zerado**: 0 moedas, 0 peças de piloto, 0 diamantes, só o piloto Rafa e uma peça nível 1 por categoria.
+- **Peças mais difíceis**: vencer paga 38% de um sorteio (8º, 4%); peça no pódio 15/8/4%; missões, passe, presente,
+  subida de nível, conquistas e Cosmos Prix pagam menos. Na simulação a campanha leva 150–160 corridas e 60–63 sorteios (antes 80–90
+  corridas), com no máximo 9 tentativas seguidas na mesma etapa.
+- **Dificuldade por liga** (`tools/data/build_data.py`: `STAGE_LEVEL`, `STAGE_OFFSET`, `TIER_SPREAD`, `TIER_ACE`): com a nave no
+  nível pedido, a chance de cumprir o objetivo cai de liga em liga: 80% (Bronze), 70, 62, 55, 48, 42 e 35% (Campeão). Cada
+  etapa foi calibrada com corridas simuladas; uma peça a mais ajuda, 3 níveis a menos quase não passa.
+- **Ás da liga**: em cada corrida um rival é mais forte que o pelotão; aparece marcado na tela de largada e com detalhes dourados na nave.
+- **14 naves de rivais** (`tools/blender/build_rivals.py`, `data/ships.json`, `assets/models/rivals/`): arraia, besouro, catamarã,
+  disco, agulha, tubarão, vespa, martelo, bumerangue, bigorna, anel, foguete, tridente e sidecar. Cada piloto tem a sua, na cor da
+  equipe, e nenhuma se repete na mesma corrida; a luz e a chama mudam com a liga. A tela de largada mostra a nave de cada rival.
+- **Ícones refeitos do zero** (`tools/blender/render_game_icons.py` + `finish_game_icons.py`): 43 modelos 3D próprios com contorno
+  e luz únicos (menus, moedas, emblemas das 7 ligas, medalhas, cartas, efeitos, loja). Saíram os conjuntos de terceiros
+  (Fluent e game-icons). As 65 peças foram renderizadas de novo no mesmo acabamento e o **ícone do app** é novo.
+- **Cansaço do piloto**: 4% por corrida (era 6%) e recuperar cobra só a parte que falta.
+- **Correções**: botão "+5 vagas" saía da tela com o inventário vazio; ficha de alguns pilotos estourava a largura; mensagem de largada cobria a classificação em telas 16:9; 6º e 7º lugares recebiam o mesmo prêmio.
+- **Testes**: `test_difficulty_curve`, `test_rival_ships`, começo zerado em `test_progression`; `test_balance` mede cada etapa contra o alvo da liga.
+
 ## Testes
 
-`godot --headless --path . -s res://tests/run_tests.gd` (≈1820 asserções; `-- <filtro> <parte>/<total>` roda só uma parte): pista/curvatura, troca de faixa, limites, turbo e
+`godot --headless --path . -s res://tests/run_tests.gd` (≈2385 asserções; `-- <filtro> <parte>/<total>` roda só uma parte): pista/curvatura, troca de faixa, limites, turbo e
 superaquecimento, portões/cartas (6 tipos × 4 raridades)/mísseis/escudos/impulso/saída de curva, batida traseira, IA, colisões, ultrapassagens, determinismo, corrida completa,
 merge (válido, 12+12=13, nível 13 não funde, categorias diferentes, mesma peça), pilotos/maestria/condição, economia, desbloqueios,
 save/load, save corrompido → backup, variedade dos traçados, portões e placas de turbo, migração, GP completo, passe, missões e relógio voltando, conquistas, e simulação de

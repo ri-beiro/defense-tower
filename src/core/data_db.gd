@@ -30,6 +30,9 @@ static func load_json(path: String) -> Variant:
 	return v
 
 
+static var _ships: Dictionary = {}
+
+
 static func ensure() -> void:
 	if _loaded:
 		return
@@ -53,6 +56,19 @@ static func ensure() -> void:
 	for cc in _circuit_list:
 		_circuits[cc.id] = cc
 	_progression = load_json("res://data/progression.json")
+	for sh in (load_json("res://data/ships.json") as Dictionary).ships:
+		_ships[sh.id] = sh
+
+
+## Naves dos rivais (tools/blender/build_rivals.py): modelo, bocais e pontas das asas.
+static func ship(id: String) -> Dictionary:
+	ensure()
+	return _ships.get(id, {})
+
+
+static func ships() -> Array:
+	ensure()
+	return _ships.values()
 
 
 static func cards() -> Array:

@@ -1,16 +1,16 @@
 extends TestBase
 
 
-## Piloto/maestria típicos de um jogador que chegou à etapa (progressão normal).
+## Piloto/maestria típicos de quem chegou à etapa sem gastar dinheiro (começo do zero).
 static func typical_driver(stage_n: int) -> Array:
 	if stage_n >= 25:
-		return ["vex", 8]
-	if stage_n >= 20:
 		return ["valentina", 6]
+	if stage_n >= 18:
+		return ["valentina", 4]
 	if stage_n >= 10:
-		return ["iris", 4]
+		return ["iris", 3]
 	if stage_n >= 5:
-		return ["rafa", 3]
+		return ["rafa", 2]
 	return ["rafa", 1]
 
 
@@ -22,7 +22,7 @@ func _cfg(stage_n: int, levels_val: int, seed: int, driver := "") -> Dictionary:
 	var lv := {}
 	for c in ShipStats.CATS:
 		lv[c] = levels_val
-	return {"field": 8, "seed": seed, "difficulty": st.difficulty, "ai_level": st.ai_level, "ai_spread": st.ai_spread,
+	return {"field": 8, "seed": seed, "difficulty": st.difficulty, "ai_level": st.ai_level, "ai_offset": st.ai_offset, "ai_spread": st.ai_spread, "ai_ace": st.ai_ace,
 		"player_grid": st.player_grid, "player": {"driver": driver, "levels": lv, "mastery": td[1], "condition": 100.0}}
 
 
@@ -32,7 +32,8 @@ func _sim(stage_n: int, levels_val: int, seed: int, autopilot := true) -> RaceSi
 	var sim := RaceSim.new()
 	sim.setup(DataDB.track(st.circuit), racers, st.laps, seed)
 	if autopilot:
-		sim.player.ai = AIBrain.from_driver(DataDB.driver(sim.player.driver_id), st.difficulty)
+		# habilidade fixa do piloto automático (mediana): só os rivais mudam de uma liga para outra
+		sim.player.ai = AIBrain.from_driver(DataDB.driver(sim.player.driver_id), 5)
 	return sim
 
 
@@ -597,42 +598,80 @@ func test_ai_behaviour() -> void:
 	check(ot > 0, "IA ultrapassa (%d)" % ot)
 
 
-## Simulação de balanceamento: jogador com o nível recomendado deve ter chance real, sem
-## vencer sempre; com peças muito abaixo, deve perder quase sempre (sem rubber-banding).
-## Taxa de vitória por etapa (uma função por etapa: assim a suíte pode rodar em paralelo).
-func test_balance_e01() -> void: _balance(1, 1)
-func test_balance_e05() -> void: _balance(5, 3)
-func test_balance_e10() -> void: _balance(10, 5)
+## Meta de cada liga: chance de cumprir o objetivo com a nave recomendada e um piloto mediano.
+## A STAGE_OFFSET de tools/data/build_data.py foi calibrada por simulação para essa curva.
+const TARGET := {"bronze": 0.80, "prata": 0.70, "ouro": 0.62, "platina": 0.55, "diamante": 0.48, "elite": 0.42, "campeao": 0.35}
+
+
+## A dificuldade sobe liga a liga de forma racional: nave recomendada nunca cai, ás cada vez mais
+## forte, rivais mais parelhos entre si e pilotos melhores.
+func test_difficulty_curve() -> void:
+	var last := {}
+	var order: Array = TARGET.keys()
+	for st: Dictionary in DataDB.stages():
+		if not last.is_empty():
+			check(order.find(st.tier) >= order.find(last.tier), "ligas em ordem (etapa %d)" % st.n)
+			check(float(st.ai_level) >= float(last.ai_level) and float(st.ai_level) - float(last.ai_level) <= 1.0, "nível recomendado sobe sem saltos (etapa %d)" % st.n)
+			check(int(st.recommended_power) >= int(last.recommended_power), "potência recomendada não cai (etapa %d)" % st.n)
+			check(int(st.difficulty) >= int(last.difficulty), "pilotagem dos rivais não cai (etapa %d)" % st.n)
+			check(float(st.ai_ace) >= float(last.ai_ace) and float(st.ai_spread) <= float(last.ai_spread), "ás mais forte e grid mais parelho (etapa %d)" % st.n)
+		check(float(st.ai_level) == floorf(float(st.ai_level)), "nível recomendado é inteiro: dá para igualar (etapa %d)" % st.n)
+		check(float(st.ai_offset) >= -2.2 and float(st.ai_offset) <= 0.0, "ajuste dos rivais dentro da faixa (etapa %d)" % st.n)
+		last = st
+
+
+## Cada rival corre com uma nave diferente e só um deles é o ás (da prata em diante).
+func test_rival_ships() -> void:
+	check(DataDB.ships().size() >= 14, "coleção de naves dos rivais")
+	for d: Dictionary in DataDB.drivers():
+		var sh := DataDB.ship(String(d.ship))
+		check(not sh.is_empty() and ResourceLoader.exists("res://assets/models/rivals/%s.glb" % d.ship), "%s tem nave própria" % d.id)
+		check(ResourceLoader.exists("res://assets/icons/ships/%s.png" % d.id), "%s tem miniatura da nave" % d.id)
+		check((sh.nozzles as Array).size() >= 1 and float(sh.tip[0]) > 0.8, "%s: bocais e pontas para as chamas e rastros" % d.ship)
+	for n: int in [1, 6, 12, 20, 30]:
+		for seed in 6:
+			var seen := {}
+			var aces := 0
+			for r in RaceSetup.build(_cfg(n, 3, 900 + seed)):
+				if r.is_player:
+					check(r.is_ace == false, "jogador não é o ás")
+					continue
+				check(not seen.has(r.ship) and r.ship != "", "etapa %d: naves sem repetição" % n)
+				seen[r.ship] = true
+				aces += int(r.is_ace)
+			check(aces == (0 if DataDB.stage(n).tier == "bronze" else 1), "etapa %d: um ás da prata em diante (%d)" % [n, aces])
+
+
+## Simulação: com a nave recomendada o objetivo sai perto da meta da liga (sem rubber-banding);
+## três níveis abaixo raramente sai. Uma função por etapa: a suíte roda em paralelo.
+func test_balance_e01() -> void: _balance(1)
+func test_balance_e05() -> void: _balance(5)
+func test_balance_e10() -> void: _balance(10)
 # e30 é o mais longo: fica nesta ordem para cair sozinho em uma das 4 partes
-func test_balance_e30() -> void: _balance(30, 13)
-func test_balance_e20() -> void: _balance(20, 9)
-func test_balance_e25() -> void: _balance(25, 11)
-func test_balance_e15() -> void: _balance(15, 7)
+func test_balance_e30() -> void: _balance(30)
+func test_balance_e20() -> void: _balance(20)
+func test_balance_e25() -> void: _balance(25)
+func test_balance_e15() -> void: _balance(15)
 
 
-func _balance(stage: int, _nominal_lv: int) -> void:
+func _balance(stage: int) -> void:
 	var st := DataDB.stage(stage)
-	var lv := int(round(st.ai_level))
-	var res := {"eq": 0, "weak": 0, "eq_avg": 0.0}
-	# 20 corridas com o carro recomendado e 10 com o carro fraco. Etapas em que é preciso VENCER
-	# têm taxa real perto de 35% (medido em 150 corridas): usa 40 amostras para não depender da sorte
-	var win_only := int(st.objective.max) <= 1
-	var n := 40 if win_only else 20
+	var lv := int(st.ai_level)
+	var n := 24
+	var ok := {"eq": 0, "weak": 0}
+	var avg := 0.0
 	for s in n:
-		for mode in (["eq", "weak"] if s < 10 else ["eq"]):
-			var use_lv := lv if mode == "eq" else maxi(1, lv - 3)
-			var sim := _sim(stage, use_lv, 1000 + s * 17 + stage)
+		for mode: String in (["eq", "weak"] if s < 10 and lv > 3 else ["eq"]):
+			var sim := _sim(stage, lv if mode == "eq" else lv - 3, 1000 + s * 17 + stage)
 			sim.run_to_end()
-			var pos := sim.player.position
-			if pos <= int(st.objective.max):
-				res[mode] += 1
+			if sim.player.position <= int(st.objective.max):
+				ok[mode] += 1
 			if mode == "eq":
-				res.eq_avg += pos
-	print("    " + "etapa %d (IA %.1f, jogador nv %d): objetivo %d/%d, pos média %.1f; nv-3: %d/10" % [stage, st.ai_level, lv, res.eq, n, res.eq_avg / n, res.weak])
-	# meta de design: com o carro recomendado e boa pilotagem o objetivo sai em ~35-40%+ das tentativas;
-	# com peças 3 níveis abaixo ele fica bem mais difícil (progressão de peças importa)
-	check(res.eq >= (12 if win_only else 7), "etapa %d alcançável com nível recomendado (%d/%d)" % [stage, res.eq, n])
-	if stage >= 5:
-		check(res.weak * 2 <= res.eq + 1, "etapa %d: peças fracas não ajudam" % stage)
-	if stage >= 5:
-		check(res.weak <= 3, "etapa %d: carro 3 níveis abaixo raramente cumpre (%d/%d)" % [stage, res.weak, n])
+				avg += float(sim.player.position) / n
+	var t: float = TARGET[st.tier]
+	# folga de ~2,6 desvios da amostra: pega erro de calibração sem depender da sorte
+	var slack := 2.6 * sqrt(n * t * (1.0 - t))
+	print("    etapa %d (%s, nv %d): objetivo %d/%d (meta %d%%), pos média %.1f; nv-3: %d/10" % [stage, st.tier, lv, ok.eq, n, roundi(t * 100.0), avg, ok.weak])
+	check(ok.eq >= n * t - slack, "etapa %d alcançável com a nave recomendada (%d/%d)" % [stage, ok.eq, n])
+	check(ok.eq <= n * t + slack, "etapa %d não sai de graça (%d/%d)" % [stage, ok.eq, n])
+	check(ok.weak <= 3, "etapa %d: nave 3 níveis abaixo raramente cumpre (%d/10)" % [stage, ok.weak])

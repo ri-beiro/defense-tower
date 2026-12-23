@@ -38,6 +38,8 @@ def scene(px):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.samples = 40
+    if os.environ.get("THREADS"):
+        sc.render.threads_mode, sc.render.threads = "FIXED", int(os.environ["THREADS"])
     sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 5
     sc.render.film_transparent = True

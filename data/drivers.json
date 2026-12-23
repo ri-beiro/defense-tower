@@ -29,9 +29,10 @@
    },
    "helmet": "#f4c430",
    "team_color": "#d7261e",
-   "cost_tokens": 0,
+   "cost_tokens": 2,
    "unlock_stage": 0,
-   "starter": true
+   "starter": true,
+   "ship": "foguete"
   },
   {
    "id": "lena",
@@ -61,9 +62,10 @@
    },
    "helmet": "#e8e8e8",
    "team_color": "#3b6fd8",
-   "cost_tokens": 0,
+   "cost_tokens": 2,
    "unlock_stage": 0,
-   "starter": true
+   "starter": false,
+   "ship": "manta"
   },
   {
    "id": "diego",
@@ -93,9 +95,10 @@
    },
    "helmet": "#22b14c",
    "team_color": "#1f8a4c",
-   "cost_tokens": 0,
+   "cost_tokens": 2,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "agulha"
   },
   {
    "id": "mika",
@@ -125,9 +128,10 @@
    },
    "helmet": "#ff7f50",
    "team_color": "#ff6a2b",
-   "cost_tokens": 0,
+   "cost_tokens": 2,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "besouro"
   },
   {
    "id": "bruno",
@@ -157,9 +161,10 @@
    },
    "helmet": "#4fc3f7",
    "team_color": "#0b7bc4",
-   "cost_tokens": 0,
+   "cost_tokens": 2,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "martelo"
   },
   {
    "id": "iris",
@@ -189,9 +194,10 @@
    },
    "helmet": "#c39bd3",
    "team_color": "#7a3fb0",
-   "cost_tokens": 4,
+   "cost_tokens": 5,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "disco"
   },
   {
    "id": "jonas",
@@ -221,9 +227,10 @@
    },
    "helmet": "#ffd54f",
    "team_color": "#c9a227",
-   "cost_tokens": 4,
+   "cost_tokens": 5,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "sidecar"
   },
   {
    "id": "nadia",
@@ -253,9 +260,10 @@
    },
    "helmet": "#ef5350",
    "team_color": "#a51d2d",
-   "cost_tokens": 4,
+   "cost_tokens": 5,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "bumerangue"
   },
   {
    "id": "kofi",
@@ -285,9 +293,10 @@
    },
    "helmet": "#ffb300",
    "team_color": "#e07b00",
-   "cost_tokens": 4,
+   "cost_tokens": 5,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "bigorna"
   },
   {
    "id": "valentina",
@@ -317,9 +326,10 @@
    },
    "helmet": "#ec407a",
    "team_color": "#d81b60",
-   "cost_tokens": 9,
+   "cost_tokens": 10,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "catamara"
   },
   {
    "id": "elias",
@@ -349,9 +359,10 @@
    },
    "helmet": "#90a4ae",
    "team_color": "#455a64",
-   "cost_tokens": 9,
+   "cost_tokens": 10,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "tubarao"
   },
   {
    "id": "yuki",
@@ -381,9 +392,10 @@
    },
    "helmet": "#ffffff",
    "team_color": "#e53935",
-   "cost_tokens": 9,
+   "cost_tokens": 10,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "agulha"
   },
   {
    "id": "vex",
@@ -413,9 +425,10 @@
    },
    "helmet": "#00e5ff",
    "team_color": "#00838f",
-   "cost_tokens": 16,
+   "cost_tokens": 18,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "tridente"
   },
   {
    "id": "aiyana",
@@ -445,9 +458,10 @@
    },
    "helmet": "#7c4dff",
    "team_color": "#311b92",
-   "cost_tokens": 16,
+   "cost_tokens": 18,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "manta"
   },
   {
    "id": "lobo",
@@ -477,9 +491,10 @@
    },
    "helmet": "#b0bec5",
    "team_color": "#263238",
-   "cost_tokens": 28,
+   "cost_tokens": 30,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "bumerangue"
   },
   {
    "id": "cometa",
@@ -509,9 +524,10 @@
    },
    "helmet": "#ff9100",
    "team_color": "#ff3d00",
-   "cost_tokens": 28,
+   "cost_tokens": 30,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "anel"
   },
   {
    "id": "tomas",
@@ -541,9 +557,10 @@
    },
    "helmet": "#8bc34a",
    "team_color": "#558b2f",
-   "cost_tokens": 4,
+   "cost_tokens": 5,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "catamara"
   },
   {
    "id": "zeke",
@@ -573,9 +590,10 @@
    },
    "helmet": "#76ff03",
    "team_color": "#2e7d32",
-   "cost_tokens": 9,
+   "cost_tokens": 10,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "vespa"
   },
   {
    "id": "aura",
@@ -605,9 +623,10 @@
    },
    "helmet": "#b39ddb",
    "team_color": "#5e35b1",
-   "cost_tokens": 16,
+   "cost_tokens": 18,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "anel"
   },
   {
    "id": "ignis",
@@ -637,9 +656,10 @@
    },
    "helmet": "#ff7043",
    "team_color": "#e65100",
-   "cost_tokens": 28,
+   "cost_tokens": 30,
    "unlock_stage": 0,
-   "starter": false
+   "starter": false,
+   "ship": "bigorna"
   },
   {
    "id": "barao",
@@ -671,7 +691,8 @@
    "team_color": "#4a148c",
    "cost_tokens": 60,
    "unlock_stage": 20,
-   "starter": false
+   "starter": false,
+   "ship": "bigorna"
   },
   {
    "id": "halley",
@@ -703,7 +724,8 @@
    "team_color": "#1e4fa8",
    "cost_tokens": 60,
    "unlock_stage": 20,
-   "starter": false
+   "starter": false,
+   "ship": "foguete"
   },
   {
    "id": "gladiax",
@@ -735,7 +757,8 @@
    "team_color": "#6a3fb5",
    "cost_tokens": 60,
    "unlock_stage": 20,
-   "starter": false
+   "starter": false,
+   "ship": "tridente"
   },
   {
    "id": "quasar",
@@ -767,7 +790,8 @@
    "team_color": "#1fa39a",
    "cost_tokens": 60,
    "unlock_stage": 20,
-   "starter": false
+   "starter": false,
+   "ship": "disco"
   },
   {
    "id": "orion",
@@ -799,7 +823,8 @@
    "team_color": "#1e3a8a",
    "cost_tokens": 60,
    "unlock_stage": 20,
-   "starter": false
+   "starter": false,
+   "ship": "tubarao"
   },
   {
    "id": "gravitas",
@@ -831,7 +856,8 @@
    "team_color": "#2b2b2b",
    "cost_tokens": 60,
    "unlock_stage": 20,
-   "starter": false
+   "starter": false,
+   "ship": "martelo"
   }
  ],
  "nations": {

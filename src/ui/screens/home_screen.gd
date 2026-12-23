@@ -3,8 +3,6 @@ extends Screen
 ## passe, circuitos), cartão da próxima corrida com a arte do circuito e o botão de correr.
 ## Loja, Hangar, Pilotos e Ligas ficam na barra de abas.
 
-const TIER_COLORS := {"bronze": Color("cd7f45"), "prata": Color("c3cbd6"), "ouro": Color("ffc83d"), "platina": Color("7fe3d6"),
-	"diamante": Color("6fb6ff"), "elite": Color("ff7a3d"), "campeao": Color("ff3d5a")}
 
 var _rounds: Array[Control] = []
 var _t := 0.0
@@ -78,7 +76,7 @@ func _race_card(pr: Dictionary) -> Control:
 	var st := DataDB.stage(n)
 	var ci := DataDB.circuit(st.circuit)
 	var tier_id: String = st.tier
-	var col: Color = TIER_COLORS.get(tier_id, UI.ORANGE)
+	var col: Color = TierBadge.COLORS.get(tier_id, UI.ORANGE)
 	var in_tier := 0
 	var done_tier := 0
 	for s in DataDB.stages():
@@ -147,7 +145,7 @@ func _race_card(pr: Dictionary) -> Control:
 	t.add_child(UI.spacer())
 	var pw := GameManager.player_power()
 	var ok := pw >= int(st.recommended_power)
-	t.add_child(ListKit.img("high_voltage", 26))
+	t.add_child(ListKit.img("bolt", 26))
 	t.add_child(UI.label("%d" % pw, 24, UI.GREEN if ok else Color("ff8a6a"), "Black"))
 	t.add_child(UI.label("/ %d" % int(st.recommended_power), 18, UI.MUTED, "Bold"))
 	v.add_child(t)

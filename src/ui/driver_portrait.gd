@@ -170,7 +170,5 @@ func _draw_overlay() -> void:
 			c.draw_rect(Rect2(3, 3, s.x - 6, s.y - 6), Color(0, 0, 0, 0.45))
 		# cadeado pequeno no canto: o personagem continua reconhecível
 		var k := clampf(minf(s.x, s.y) / 130.0, 0.6, 1.2)
-		var lc := Vector2(s.x - 24.0 * k, s.y - 26.0 * k)
-		c.draw_circle(lc + Vector2(0, 2) * k, 19.0 * k, Color(0, 0, 0, 0.6))
-		c.draw_rect(Rect2(lc.x - 10 * k, lc.y - 3 * k, 20 * k, 15 * k), Color(1, 1, 1, 0.92))
-		c.draw_arc(lc + Vector2(0, -3) * k, 6.5 * k, PI, TAU, 12, Color(1, 1, 1, 0.92), 3.0 * k)
+		var ls := 50.0 * k
+		c.draw_texture_rect(MenuIcon.image("lock"), Rect2(s.x - ls - 2.0 * k, s.y - ls - 2.0 * k, ls, ls), false)

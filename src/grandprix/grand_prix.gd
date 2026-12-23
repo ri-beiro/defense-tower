@@ -8,10 +8,11 @@ static func cfg() -> Dictionary:
 	return DataDB.grand_prix()
 
 
-## Nível médio dos rivais: acompanha a etapa mais alta liberada.
+## Nível médio dos rivais: acompanha a etapa mais alta liberada (um nível acima do pelotão da liga,
+## porque aqui não há cartas e são 16 naves).
 static func ai_level(p: Dictionary) -> float:
 	var st := DataDB.stage(int(p.leagues.unlocked))
-	return float(st.get("ai_level", 1.0)) + 0.4
+	return float(st.get("ai_level", 1.0)) + float(st.get("ai_offset", -0.9)) + 1.0
 
 
 static func start(p: Dictionary, now: int) -> void:

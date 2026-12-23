@@ -63,7 +63,7 @@ func build() -> void:
 		c.add_child(adp)
 	section("Sobre")
 	c = _card(v)
-	var ab := UI.label("COSMO RACERS v%s — jogo original. Naves, pistas, planetas e céus criados para o projeto.\nMúsica: \"Daybreak\", \"Syntheticity\" e \"Now or Never\" — music by Tanner Helland (CC BY 4.0, github.com/tannerhelland/free-music).\nEfeitos sonoros: Kenney (kenney.nl, CC0). Ícones 3D próprios com silhuetas de game-icons.net por Lorc, Delapouite e Skoll (CC BY 3.0) e Fluent Emoji © Microsoft (MIT). Fontes: Lilita One e Nunito (OFL)." % ProjectSettings.get_setting("application/config/version"), 20, UI.MUTED, "SemiBold")
+	var ab := UI.label("COSMO RACERS v%s — jogo original. Naves, ícones, pistas, planetas e céus criados para o projeto.\nMúsica: \"Daybreak\", \"Syntheticity\" e \"Now or Never\" — music by Tanner Helland (CC BY 4.0, github.com/tannerhelland/free-music).\nEfeitos sonoros: Kenney (kenney.nl, CC0). Fontes: Lilita One e Nunito (OFL)." % ProjectSettings.get_setting("application/config/version"), 20, UI.MUTED, "SemiBold")
 	ab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	c.add_child(ab)
 	v.add_child(UI.spacer(24))

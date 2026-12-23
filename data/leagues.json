@@ -47,7 +47,9 @@
    "laps": 2,
    "difficulty": 1,
    "ai_level": 1.0,
-   "ai_spread": 1.2,
+   "ai_offset": -1.2,
+   "ai_spread": 1.4,
+   "ai_ace": 0.0,
    "player_grid": 3,
    "objective": {
     "type": "position",
@@ -69,14 +71,16 @@
    "circuit": "costa_azulina",
    "laps": 2,
    "difficulty": 1,
-   "ai_level": 1.4,
-   "ai_spread": 1.2,
+   "ai_level": 1.0,
+   "ai_offset": -1.42,
+   "ai_spread": 1.4,
+   "ai_ace": 0.0,
    "player_grid": 3,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 60,
+   "recommended_power": 50,
    "reward": {
     "credits": 334,
     "xp": 94,
@@ -92,14 +96,16 @@
    "circuit": "dunas_sahrim",
    "laps": 2,
    "difficulty": 1,
-   "ai_level": 1.8,
-   "ai_spread": 1.2,
+   "ai_level": 2.0,
+   "ai_offset": -0.57,
+   "ai_spread": 1.4,
+   "ai_ace": 0.0,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 75,
+   "recommended_power": 85,
    "reward": {
     "credits": 372,
     "xp": 106,
@@ -115,14 +121,16 @@
    "circuit": "arena_horizonte",
    "laps": 2,
    "difficulty": 1,
-   "ai_level": 2.2,
-   "ai_spread": 1.2,
+   "ai_level": 2.0,
+   "ai_offset": -0.66,
+   "ai_spread": 1.4,
+   "ai_ace": 0.0,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 90,
+   "recommended_power": 85,
    "reward": {
     "credits": 415,
     "xp": 118,
@@ -138,14 +146,16 @@
    "circuit": "velodromo_celeste",
    "laps": 2,
    "difficulty": 2,
-   "ai_level": 2.6,
-   "ai_spread": 1.2,
+   "ai_level": 3.0,
+   "ai_offset": -1.2,
+   "ai_spread": 1.4,
+   "ai_ace": 0.0,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 2
    },
-   "recommended_power": 105,
+   "recommended_power": 120,
    "reward": {
     "credits": 463,
     "xp": 130,
@@ -162,7 +172,9 @@
    "laps": 2,
    "difficulty": 2,
    "ai_level": 3.0,
-   "ai_spread": 1.2,
+   "ai_offset": -0.81,
+   "ai_spread": 1.3,
+   "ai_ace": 0.2,
    "player_grid": 6,
    "objective": {
     "type": "position",
@@ -184,14 +196,16 @@
    "circuit": "baia_ventos",
    "laps": 2,
    "difficulty": 2,
-   "ai_level": 3.4,
-   "ai_spread": 1.2,
+   "ai_level": 4.0,
+   "ai_offset": -0.86,
+   "ai_spread": 1.3,
+   "ai_ace": 0.2,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 130,
+   "recommended_power": 155,
    "reward": {
     "credits": 576,
     "xp": 154,
@@ -207,14 +221,16 @@
    "circuit": "noturno_lumen",
    "laps": 2,
    "difficulty": 3,
-   "ai_level": 3.8,
-   "ai_spread": 1.2,
+   "ai_level": 4.0,
+   "ai_offset": -0.87,
+   "ai_spread": 1.3,
+   "ai_ace": 0.2,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 145,
+   "recommended_power": 155,
    "reward": {
     "credits": 642,
     "xp": 166,
@@ -230,14 +246,16 @@
    "circuit": "canion_ferrugem",
    "laps": 2,
    "difficulty": 3,
-   "ai_level": 4.2,
-   "ai_spread": 1.2,
+   "ai_level": 5.0,
+   "ai_offset": -0.83,
+   "ai_spread": 1.3,
+   "ai_ace": 0.2,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 160,
+   "recommended_power": 190,
    "reward": {
     "credits": 716,
     "xp": 178,
@@ -253,14 +271,16 @@
    "circuit": "anel_mach",
    "laps": 2,
    "difficulty": 3,
-   "ai_level": 4.6,
-   "ai_spread": 1.2,
+   "ai_level": 5.0,
+   "ai_offset": -1.1,
+   "ai_spread": 1.3,
+   "ai_ace": 0.2,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 2
    },
-   "recommended_power": 175,
+   "recommended_power": 190,
    "reward": {
     "credits": 799,
     "xp": 190,
@@ -276,14 +296,16 @@
    "circuit": "marina_estelar",
    "laps": 2,
    "difficulty": 4,
-   "ai_level": 5.0,
+   "ai_level": 6.0,
+   "ai_offset": -1.35,
    "ai_spread": 1.2,
+   "ai_ace": 0.3,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 190,
+   "recommended_power": 225,
    "reward": {
     "credits": 890,
     "xp": 202,
@@ -299,14 +321,16 @@
    "circuit": "complexo_vortice",
    "laps": 2,
    "difficulty": 4,
-   "ai_level": 5.4,
+   "ai_level": 6.0,
+   "ai_offset": -0.85,
    "ai_spread": 1.2,
+   "ai_ace": 0.3,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 200,
+   "recommended_power": 225,
    "reward": {
     "credits": 993,
     "xp": 214,
@@ -322,14 +346,16 @@
    "circuit": "serra_condor",
    "laps": 2,
    "difficulty": 4,
-   "ai_level": 5.8,
+   "ai_level": 7.0,
+   "ai_offset": -0.98,
    "ai_spread": 1.2,
+   "ai_ace": 0.3,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 215,
+   "recommended_power": 260,
    "reward": {
     "credits": 1107,
     "xp": 226,
@@ -345,14 +371,16 @@
    "circuit": "falesias_mare",
    "laps": 2,
    "difficulty": 5,
-   "ai_level": 6.2,
+   "ai_level": 7.0,
+   "ai_offset": -1.41,
    "ai_spread": 1.2,
+   "ai_ace": 0.3,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 2
    },
-   "recommended_power": 230,
+   "recommended_power": 260,
    "reward": {
     "credits": 1235,
     "xp": 238,
@@ -368,14 +396,16 @@
    "circuit": "oasis_miragem",
    "laps": 2,
    "difficulty": 5,
-   "ai_level": 6.6,
-   "ai_spread": 1.2,
+   "ai_level": 7.0,
+   "ai_offset": -0.96,
+   "ai_spread": 1.1,
+   "ai_ace": 0.4,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 245,
+   "recommended_power": 260,
    "reward": {
     "credits": 1377,
     "xp": 250,
@@ -391,14 +421,16 @@
    "circuit": "avenida_solaris",
    "laps": 2,
    "difficulty": 5,
-   "ai_level": 7.0,
-   "ai_spread": 1.2,
+   "ai_level": 8.0,
+   "ai_offset": -1.16,
+   "ai_spread": 1.1,
+   "ai_ace": 0.4,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 260,
+   "recommended_power": 295,
    "reward": {
     "credits": 1535,
     "xp": 262,
@@ -414,14 +446,16 @@
    "circuit": "autodromo_prisma",
    "laps": 2,
    "difficulty": 5,
-   "ai_level": 7.4,
-   "ai_spread": 1.2,
+   "ai_level": 8.0,
+   "ai_offset": -1.08,
+   "ai_spread": 1.1,
+   "ai_ace": 0.4,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 270,
+   "recommended_power": 295,
    "reward": {
     "credits": 1712,
     "xp": 274,
@@ -437,14 +471,16 @@
    "circuit": "vale_aguias",
    "laps": 2,
    "difficulty": 6,
-   "ai_level": 7.8,
-   "ai_spread": 1.2,
+   "ai_level": 9.0,
+   "ai_offset": -1.31,
+   "ai_spread": 1.1,
+   "ai_ace": 0.4,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 2
    },
-   "recommended_power": 285,
+   "recommended_power": 330,
    "reward": {
     "credits": 1908,
     "xp": 286,
@@ -460,14 +496,16 @@
    "circuit": "passo_nevado",
    "laps": 2,
    "difficulty": 6,
-   "ai_level": 8.2,
-   "ai_spread": 1.2,
+   "ai_level": 9.0,
+   "ai_offset": -0.99,
+   "ai_spread": 1.0,
+   "ai_ace": 0.5,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 300,
+   "recommended_power": 330,
    "reward": {
     "credits": 2128,
     "xp": 298,
@@ -483,14 +521,16 @@
    "circuit": "rota_meia_noite",
    "laps": 2,
    "difficulty": 6,
-   "ai_level": 8.6,
-   "ai_spread": 1.2,
+   "ai_level": 9.0,
+   "ai_offset": -0.86,
+   "ai_spread": 1.0,
+   "ai_ace": 0.5,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 315,
+   "recommended_power": 330,
    "reward": {
     "credits": 2373,
     "xp": 310,
@@ -506,14 +546,16 @@
    "circuit": "labirinto_kessel",
    "laps": 2,
    "difficulty": 7,
-   "ai_level": 9.0,
-   "ai_spread": 1.2,
+   "ai_level": 10.0,
+   "ai_offset": -1.0,
+   "ai_spread": 1.0,
+   "ai_ace": 0.5,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 330,
+   "recommended_power": 365,
    "reward": {
     "credits": 2646,
     "xp": 322,
@@ -529,14 +571,16 @@
    "circuit": "centro_nova_albia",
    "laps": 3,
    "difficulty": 7,
-   "ai_level": 9.4,
-   "ai_spread": 1.2,
+   "ai_level": 10.0,
+   "ai_offset": -1.48,
+   "ai_spread": 1.0,
+   "ai_ace": 0.5,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 2
    },
-   "recommended_power": 340,
+   "recommended_power": 365,
    "reward": {
     "credits": 2950,
     "xp": 334,
@@ -552,14 +596,16 @@
    "circuit": "circuito_relojoeiro",
    "laps": 2,
    "difficulty": 7,
-   "ai_level": 9.8,
-   "ai_spread": 1.2,
+   "ai_level": 10.0,
+   "ai_offset": -1.07,
+   "ai_spread": 0.9,
+   "ai_ace": 0.6,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 3
    },
-   "recommended_power": 355,
+   "recommended_power": 365,
    "reward": {
     "credits": 3289,
     "xp": 346,
@@ -575,14 +621,16 @@
    "circuit": "grampo_moinho",
    "laps": 2,
    "difficulty": 8,
-   "ai_level": 10.2,
-   "ai_spread": 1.2,
+   "ai_level": 11.0,
+   "ai_offset": -1.42,
+   "ai_spread": 0.9,
+   "ai_ace": 0.6,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 2
    },
-   "recommended_power": 370,
+   "recommended_power": 400,
    "reward": {
     "credits": 3668,
     "xp": 358,
@@ -598,14 +646,16 @@
    "circuit": "autodromo_prisma",
    "laps": 2,
    "difficulty": 8,
-   "ai_level": 10.6,
-   "ai_spread": 1.2,
+   "ai_level": 11.0,
+   "ai_offset": -1.28,
+   "ai_spread": 0.9,
+   "ai_ace": 0.6,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 2
    },
-   "recommended_power": 385,
+   "recommended_power": 400,
    "reward": {
     "credits": 4089,
     "xp": 370,
@@ -622,7 +672,9 @@
    "laps": 3,
    "difficulty": 8,
    "ai_level": 11.0,
-   "ai_spread": 1.2,
+   "ai_offset": -1.37,
+   "ai_spread": 0.9,
+   "ai_ace": 0.6,
    "player_grid": 6,
    "objective": {
     "type": "position",
@@ -644,14 +696,16 @@
    "circuit": "anel_mach",
    "laps": 2,
    "difficulty": 9,
-   "ai_level": 11.4,
-   "ai_spread": 1.2,
+   "ai_level": 12.0,
+   "ai_offset": -1.19,
+   "ai_spread": 0.8,
+   "ai_ace": 0.7,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 2
    },
-   "recommended_power": 410,
+   "recommended_power": 435,
    "reward": {
     "credits": 5084,
     "xp": 394,
@@ -667,14 +721,16 @@
    "circuit": "falesias_mare",
    "laps": 2,
    "difficulty": 9,
-   "ai_level": 11.8,
-   "ai_spread": 1.2,
+   "ai_level": 12.0,
+   "ai_offset": -1.16,
+   "ai_spread": 0.8,
+   "ai_ace": 0.7,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 2
    },
-   "recommended_power": 425,
+   "recommended_power": 435,
    "reward": {
     "credits": 5669,
     "xp": 406,
@@ -690,14 +746,16 @@
    "circuit": "noturno_lumen",
    "laps": 2,
    "difficulty": 9,
-   "ai_level": 12.2,
-   "ai_spread": 1.2,
+   "ai_level": 12.0,
+   "ai_offset": -1.6,
+   "ai_spread": 0.8,
+   "ai_ace": 0.7,
    "player_grid": 6,
    "objective": {
     "type": "position",
     "max": 2
    },
-   "recommended_power": 440,
+   "recommended_power": 435,
    "reward": {
     "credits": 6321,
     "xp": 418,
@@ -713,14 +771,16 @@
    "circuit": "labirinto_kessel",
    "laps": 3,
    "difficulty": 10,
-   "ai_level": 12.5,
-   "ai_spread": 1.2,
+   "ai_level": 12.0,
+   "ai_offset": -1.57,
+   "ai_spread": 0.8,
+   "ai_ace": 0.7,
    "player_grid": 3,
    "objective": {
     "type": "position",
     "max": 1
    },
-   "recommended_power": 450,
+   "recommended_power": 435,
    "reward": {
     "credits": 7048,
     "xp": 430,
@@ -748,27 +808,27 @@
   "unlock_stage": 5,
   "reward_by_rank": [
    {
-    "draws": 2.0,
+    "draws": 1.4,
     "tokens": 3,
     "xp": 600
    },
    {
-    "draws": 1.3,
+    "draws": 0.9,
     "tokens": 2,
     "xp": 450
    },
    {
-    "draws": 0.9,
+    "draws": 0.6,
     "tokens": 1,
     "xp": 350
    },
    {
-    "draws": 0.6,
+    "draws": 0.4,
     "tokens": 0,
     "xp": 250
    },
    {
-    "draws": 0.4,
+    "draws": 0.25,
     "tokens": 0,
     "xp": 160
    }

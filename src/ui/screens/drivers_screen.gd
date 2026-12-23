@@ -142,7 +142,9 @@ func _detail(v: VBoxContainer, id: String) -> void:
 	var cn: Array = []
 	for cid in d.cards:
 		cn.append(DataDB.card(cid).get("name", cid))
-	abv.add_child(UI.label("Cartas favoritas (+chance e força): " + ", ".join(cn), 18, UI.METAL, "SemiBold"))
+	var fav := UI.label("Cartas favoritas (+chance e força): " + ", ".join(cn), 18, UI.METAL, "SemiBold")
+	fav.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	abv.add_child(fav)
 	vv.add_child(ab)
 	if not st.owned:
 		var cost := int(d.cost_tokens)
@@ -200,7 +202,7 @@ func _detail(v: VBoxContainer, id: String) -> void:
 		acts.add_child(ub)
 	if m < DriverSystem.MAX_MASTERY:
 		var can := DriverSystem.can_level_mastery(st, int(pr.currencies.diamonds))
-		var lb := UI.button("MAESTRIA +1\n%d diamantes" % DriverSystem.mastery_cost(m), "gold" if can else "disabled", 20, 76)
+		var lb := _price_button("MAESTRIA +1", "diamonds", DriverSystem.mastery_cost(m), "gold" if can else "disabled", Color("3a2200") if can else Color.WHITE)
 		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lb.pressed.connect(func():
 			var err := DriverSystem.level_mastery(pr, id)
@@ -212,10 +214,11 @@ func _detail(v: VBoxContainer, id: String) -> void:
 			_saved("Maestria %d alcançada!" % int(st.mastery)))
 		acts.add_child(lb)
 	if cond < 99.5:
-		var rc := UI.button("RECUPERAR\n%s moedas" % UI.fmt_int(Economy.recover_cost(pr)), "secondary", 20, 76)
+		var price := Economy.recover_cost(pr, cond)
+		var rc := _price_button("RECUPERAR", "credits", price, "secondary", Color.WHITE)
 		rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rc.pressed.connect(func():
-			var err := DriverSystem.recover(pr, id, GameManager.now(), Economy.recover_cost(pr))
+			var err := DriverSystem.recover(pr, id, GameManager.now(), price)
 			if err != "":
 				toast(err, "bad")
 				Audio.play("error")
@@ -240,3 +243,20 @@ func _saved(msg: String) -> void:
 	Events.currencies_changed.emit()
 	toast(msg, "good")
 	refresh()
+
+
+## Botão "AÇÃO  [moeda] preço" em uma linha.
+func _price_button(txt: String, kind: String, price: int, style: String, col: Color) -> Button:
+	var b := UI.button("", style, 20, 76)
+	var h := UI.hbox(12)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(UI.label(txt, 22, col, "Black"))
+	var chip := UI.currency_chip(kind, price, 25)
+	(chip.get_node("Amount") as Label).add_theme_color_override("font_color", col)
+	h.add_child(chip)
+	for it in h.get_children() + chip.get_children():
+		(it as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(h)
+	return b

@@ -68,6 +68,13 @@ func _ready() -> void:
 	feed.alignment = BoxContainer.ALIGNMENT_BEGIN
 	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(feed)
+	# em telas curtas (16:9) a mensagem desce para não cobrir a classificação
+	var fit := func() -> void:
+		var y := maxf(536.0, size.y * 0.5 - 250.0) - size.y * 0.5
+		feed.offset_top = y
+		feed.offset_bottom = y + 120.0
+	resized.connect(fit)
+	fit.call()
 
 
 func _shadow(l: Label, s := 3) -> Label:

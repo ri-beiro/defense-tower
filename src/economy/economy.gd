@@ -18,7 +18,8 @@ const POS_MULT: Array[float] = [1.0, 0.8, 0.68, 0.58, 0.5, 0.44, 0.38, 0.33, 0.3
 const CRATE_COST := 25  ## diamantes
 ## Quanto vale cada ganho fora das corridas, em "sorteios" (fração do custo de um sorteio de peça).
 ## Assim o prêmio acompanha o avanço nas ligas sem nunca encher o bolso do jogador.
-const LEVEL_UP_DRAWS := 0.25
+const LEVEL_UP_DRAWS := 0.15
+## Recuperar o piloto do zero custa meio sorteio; paga-se só a parte que falta.
 const COND_RECOVER_DRAWS := 0.5
 const DRAW_MAX_LEVEL := 10
 const INV_BASE_SLOTS := 20
@@ -56,8 +57,8 @@ static func resolve(p: Dictionary, reward: Dictionary) -> Dictionary:
 	return r
 
 
-static func recover_cost(p: Dictionary) -> int:
-	return draws_value(p, COND_RECOVER_DRAWS)
+static func recover_cost(p: Dictionary, condition := 0.0) -> int:
+	return draws_value(p, COND_RECOVER_DRAWS * clampf(1.0 - condition / DriverSystem.COND_MAX, 0.0, 1.0))
 
 
 ## Aplica uma recompensa. Retorna a lista de itens concedidos (inclui peças de caixas).
@@ -128,8 +129,8 @@ static func draws_to_next(lv: int) -> int:
 ## Chances de o sorteio vir no nível base, base+1 e base+2, conforme o nível do sorteio.
 static func draw_odds(draw_level: int) -> Array[float]:
 	var l := clampi(draw_level, 1, DRAW_MAX_LEVEL)
-	var p1 := minf(0.06 * l, 0.45)
-	var p2 := clampf(0.015 * (l - 3), 0.0, 0.1)
+	var p1 := minf(0.04 * l, 0.32)
+	var p2 := clampf(0.01 * (l - 4), 0.0, 0.06)
 	return [1.0 - p1 - p2, p1, p2]
 
 
@@ -209,11 +210,11 @@ static func buy_crate(p: Dictionary, rng: RandomNumberGenerator = null) -> Dicti
 	return open_crate(p, rng)
 
 
-## Parte do custo de um sorteio paga em Moedas por posição (1º = quase meio sorteio).
-const CREDIT_SHARE: Array[float] = [0.45, 0.33, 0.25, 0.19, 0.14, 0.1, 0.07, 0.04]
+## Parte do custo de um sorteio paga em Moedas por posição (1º = cerca de um terço de sorteio).
+const CREDIT_SHARE: Array[float] = [0.38, 0.29, 0.22, 0.17, 0.13, 0.10, 0.07, 0.04]
 const FREE_RACE_MULT := 0.5
 ## Chance de o pódio trazer uma peça de bônus (1º, 2º, 3º).
-const PODIUM_PART_CHANCE: Array[float] = [0.3, 0.15, 0.08]
+const PODIUM_PART_CHANCE: Array[float] = [0.15, 0.08, 0.04]
 
 
 ## Moedas da corrida: uma fração do custo de um sorteio no Hangar; cada posição abaixo recebe menos (campos de 16 usam a escala de 8 esticada).

@@ -15,7 +15,7 @@ const PACKS := [
 ]
 const CRATE_PRICE := Economy.CRATE_COST
 const PART_PRICE := 40
-const GIFT_DRAWS := 0.2  ## presente diário, em fração de sorteio
+const GIFT_DRAWS := 0.15  ## presente diário, em fração de sorteio
 
 ## Pacotes de diamantes vendidos por dinheiro real. Os ids precisam existir como
 ## "produtos no app" (consumíveis) no Google Play Console. "brl" é só o preço de referência

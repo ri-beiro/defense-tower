@@ -221,7 +221,7 @@ func _track(v: VBoxContainer, lv: Array, level: int) -> Control:
 
 static func reward_icon(kind: String, sz: float) -> Control:
 	if kind == "part_crate":
-		return ListKit.img("wrapped_gift", sz)
+		return ListKit.img("gift", sz)
 	var ic := CurrencyIcon.new()
 	ic.kind = kind
 	ic.custom_minimum_size = Vector2(sz, sz)
@@ -378,7 +378,7 @@ func _challenge_row(c: Dictionary) -> Control:
 	var pnl := ListKit.row("done" if done else "normal")
 	var h := UI.hbox(14)
 	pnl.add_child(h)
-	h.add_child(ListKit.badge(ListKit.STAT_ICON.get(String(c.get("stat", "")), "bullseye"), UI.GREEN if done else Color("8f7bff"), 60.0, done))
+	h.add_child(ListKit.badge(ListKit.STAT_ICON.get(String(c.get("stat", "")), "missions"), UI.GREEN if done else Color("8f7bff"), 60.0, done))
 	var info := UI.vbox(6)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_child(UI.label(c.desc, 22, Color.WHITE if not done else UI.MUTED, "Bold"))

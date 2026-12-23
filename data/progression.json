@@ -368,7 +368,7 @@
     ],
     "desc": "Complete {n} corridas",
     "reward": {
-     "draws": 0.25
+     "draws": 0.15
     }
    },
    {
@@ -381,7 +381,7 @@
     ],
     "desc": "Faça {n} ultrapassagens",
     "reward": {
-     "draws": 0.2
+     "draws": 0.15
     }
    },
    {
@@ -394,7 +394,7 @@
     ],
     "desc": "Consiga {n} largada(s) perfeita(s)",
     "reward": {
-     "draws": 0.25
+     "draws": 0.15
     }
    },
    {
@@ -407,7 +407,7 @@
     ],
     "desc": "Termine no pódio {n} vez(es)",
     "reward": {
-     "draws": 0.35
+     "draws": 0.25
     }
    },
    {
@@ -420,7 +420,7 @@
     ],
     "desc": "Use {n} cartas nos portões",
     "reward": {
-     "draws": 0.2
+     "draws": 0.15
     }
    },
    {
@@ -433,7 +433,7 @@
     ],
     "desc": "Faça {n} fusão(ões) de peças",
     "reward": {
-     "draws": 0.2
+     "draws": 0.15
     }
    },
    {
@@ -457,7 +457,7 @@
     ],
     "desc": "Termine {n} corrida(s) sem colisões",
     "reward": {
-     "draws": 0.3
+     "draws": 0.2
     }
    }
   ]
@@ -469,7 +469,7 @@
    "stat": "races",
    "target": 1,
    "reward": {
-    "draws": 0.5
+    "draws": 0.3
    }
   },
   {
@@ -496,7 +496,7 @@
    "stat": "wins",
    "target": 1,
    "reward": {
-    "draws": 0.75
+    "draws": 0.5
    }
   },
   {
@@ -559,7 +559,7 @@
    "stat": "merges",
    "target": 10,
    "reward": {
-    "draws": 1.0
+    "draws": 0.6
    }
   },
   {
@@ -586,7 +586,7 @@
    "stat": "max_part_level",
    "target": 7,
    "reward": {
-    "draws": 1.0
+    "draws": 0.7
    }
   },
   {
@@ -667,7 +667,7 @@
    "stat": "clean_races",
    "target": 20,
    "reward": {
-    "draws": 0.75
+    "draws": 0.5
    }
   }
  ]

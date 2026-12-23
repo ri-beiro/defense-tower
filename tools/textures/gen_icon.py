@@ -1,9 +1,11 @@
-"""Ícone do app COSMO RACERS: nave (render do tools/blender/build_ship.py --icon) sobre fundo espacial.
-Uso: python3 tools/textures/gen_icon.py  → assets/ui/icon_192.png, icon_fg_432.png, icon_bg_432.png"""
+"""Ícone do app COSMO RACERS: foguete do conjunto de ícones do jogo sobre explosão de luz espacial.
+Uso: python tools/blender/render_game_icons.py -- <pasta> 1024 rocket  (copiar para icon_ship.png)
+     python3 tools/textures/gen_icon.py  → assets/ui/icon_192.png, icon_fg_432.png, icon_bg_432.png"""
+import math
 import os
 import random
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 UI = os.path.join(ROOT, "assets", "ui")
@@ -11,52 +13,83 @@ SHIP = os.path.join(os.path.dirname(__file__), "icon_ship.png")
 
 
 def background(S):
-    img = Image.new("RGB", (S, S))
+    """Raios de luz azul → violeta saindo do centro, faixa quadriculada, planeta com anel e estrelas."""
+    k = 2
+    W = S * k
+    img = Image.new("RGB", (W, W))
     d = ImageDraw.Draw(img)
-    for y in range(S):
-        t = y / S
-        d.line([(0, y), (S, y)], fill=(int(40 + 60 * t), int(20 + 10 * t), int(110 - 20 * t)))
-    neb = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    nd = ImageDraw.Draw(neb)
-    nd.ellipse([S * 0.05, S * 0.45, S * 0.85, S * 1.1], fill=(255, 90, 200, 120))
-    nd.ellipse([S * 0.4, S * -0.1, S * 1.2, S * 0.5], fill=(70, 200, 255, 110))
-    img = Image.alpha_composite(img.convert("RGBA"), neb.filter(ImageFilter.GaussianBlur(S * 0.12)))
+    for y in range(W):
+        t = y / W
+        d.line([(0, y), (W, y)], fill=(int(30 + 92 * t), int(76 - 52 * t), int(226 - 34 * t)))
+    img = img.convert("RGBA")
+    rays = Image.new("L", (W, W), 0)
+    rd = ImageDraw.Draw(rays)
+    c = W / 2
+    n = 14
+    for i in range(n):
+        a = 2 * math.pi * i / n + 0.12
+        b = a + math.pi / n
+        R = W * 1.2
+        rd.polygon([(c, c), (c + R * math.cos(a), c + R * math.sin(a)), (c + R * math.cos(b), c + R * math.sin(b))], fill=64)
+    img = Image.composite(Image.new("RGBA", (W, W), (150, 214, 255, 255)), img, rays)
+    glow = Image.new("L", (W, W), 0)
+    ImageDraw.Draw(glow).ellipse([W * 0.16, W * 0.16, W * 0.84, W * 0.84], fill=215)
+    img = Image.composite(Image.new("RGBA", (W, W), (120, 236, 255, 255)), img, glow.filter(ImageFilter.GaussianBlur(W * 0.11)))
+    # faixa quadriculada em arco no canto de baixo
+    ch = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    cd = ImageDraw.Draw(ch)
+    cx, cy = W * 1.06, W * 1.12
+    for j in range(3):
+        r0, r1 = W * (0.44 + 0.066 * j), W * (0.44 + 0.066 * (j + 1))
+        for i in range(24):
+            a0, a1 = math.pi + math.pi * 0.62 * i / 24, math.pi + math.pi * 0.62 * (i + 1) / 24
+            p = [(cx + r * math.cos(a0 + (a1 - a0) * q / 6), cy + r * math.sin(a0 + (a1 - a0) * q / 6)) for r, rng in ((r0, range(7)), (r1, range(6, -1, -1))) for q in rng]
+            cd.polygon(p, fill=(255, 255, 255, 255) if (i + j) % 2 == 0 else (28, 26, 78, 255))
+    sh = ch.split()[3].filter(ImageFilter.GaussianBlur(W * 0.015)).point(lambda v: int(v * 0.45))
+    img.paste(Image.new("RGBA", (W, W), (10, 8, 50, 255)), (0, int(W * 0.012)), sh)
+    img.alpha_composite(ch)
     d = ImageDraw.Draw(img)
-    rnd = random.Random(4)
-    for _ in range(int(S * 0.25)):
-        x, y, r = rnd.uniform(0, S), rnd.uniform(0, S), rnd.choice([0.6, 0.8, 1.2, 2.0]) * S / 432
-        d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 240, 230))
-    # planeta com anel no canto
-    cx, cy, r = S * 0.82, S * 0.2, S * 0.13
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 205, 90))
-    d.ellipse([cx - r * 1.9, cy - r * 0.42, cx + r * 1.9, cy + r * 0.42], outline=(255, 240, 200), width=max(2, int(S * 0.012)))
-    return img
+    # planeta com anel
+    px, py, r = W * 0.17, W * 0.2, W * 0.105
+    ring = [px - r * 1.85, py - r * 0.5, px + r * 1.85, py + r * 0.5]
+    lw = int(W * 0.022)
+    d.arc(ring, 180, 360, fill=(255, 214, 92, 255), width=lw)
+    d.ellipse([px - r, py - r, px + r, py + r], fill=(255, 92, 170, 255))
+    d.ellipse([px - r * 0.78, py - r * 0.86, px + r * 0.3, py + r * 0.1], fill=(255, 150, 205, 255))
+    d.arc(ring, 0, 180, fill=(255, 214, 92, 255), width=lw)
+    rnd = random.Random(7)
+    for _ in range(26):
+        x, y = rnd.uniform(0, W), rnd.uniform(0, W * 0.95)
+        r = rnd.choice([0.004, 0.006, 0.009]) * W
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, 235))
+    return img.resize((S, S), Image.LANCZOS)
 
 
 def foreground(S, scale=0.78):
+    """Foguete com contorno grosso e sombra (mesmo acabamento dos ícones do jogo)."""
+    k = 2
+    W = S * k
     ship = Image.open(SHIP).convert("RGBA")
-    bbox = ship.getbbox()
-    ship = ship.crop(bbox)
-    k = S * scale / max(ship.size)
-    ship = ship.resize((int(ship.width * k), int(ship.height * k)), Image.LANCZOS)
-    fg = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    # contorno cartoon escuro + brilho do propulsor
+    ship = ship.crop(ship.getbbox())
+    q = W * scale / max(ship.size)
+    ship = ship.resize((int(ship.width * q), int(ship.height * q)), Image.LANCZOS)
     a = ship.split()[3]
-    outline = Image.new("RGBA", ship.size, (14, 10, 40, 255))
-    pad = int(S * 0.02)
-    big = Image.new("RGBA", (ship.width + pad * 2, ship.height + pad * 2), (0, 0, 0, 0))
-    am = Image.new("L", big.size, 0)
-    am.paste(a, (pad, pad))
-    am = am.filter(ImageFilter.MaxFilter(pad * 2 // 2 * 2 + 1))
-    big.paste(outline.resize(big.size), (0, 0), am)
-    big.alpha_composite(ship, (pad, pad))
-    x = (S - big.width) // 2
-    y = (S - big.height) // 2
-    glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse([S * 0.18, S * 0.18, S * 0.55, S * 0.5], fill=(120, 230, 255, 150))
-    fg.alpha_composite(glow.filter(ImageFilter.GaussianBlur(S * 0.08)))
-    fg.alpha_composite(big, (x, y))
-    return fg
+    rgb = ImageEnhance.Color(ship.convert("RGB")).enhance(1.18)
+    ship = rgb.convert("RGBA")
+    ship.putalpha(a)
+    lay = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    lay.paste(ship, ((W - ship.width) // 2, (W - ship.height) // 2))
+    m = lay.split()[3]
+    line = m
+    for _ in range(3):
+        line = line.filter(ImageFilter.GaussianBlur(W * 0.0085)).point(lambda v: min(255, int(max(0, v - 20) * 5.2)))
+    out = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    sh = ImageChops.offset(line, 0, int(W * 0.022)).filter(ImageFilter.GaussianBlur(W * 0.02)).point(lambda v: int(v * 0.5))
+    out.paste(Image.new("RGBA", (W, W), (12, 8, 60, 255)), (0, 0), sh)
+    o2 = Image.new("RGBA", (W, W), (24, 18, 70, 0))
+    o2.putalpha(line)
+    out = Image.alpha_composite(Image.alpha_composite(out, o2), lay)
+    return out.resize((S, S), Image.LANCZOS)
 
 
 if __name__ == "__main__":
@@ -67,7 +100,5 @@ if __name__ == "__main__":
     full = background(192)
     full.alpha_composite(foreground(192, 0.86))
     full.convert("RGB").save(os.path.join(UI, "icon_192.png"))
-    big = background(512)
-    big.alpha_composite(foreground(512, 0.86))
-    big.convert("RGB").save(os.path.join(UI, "icon_512.png"))
+    # ícone de 512 px da loja: tools/store/gen_store_art.py
     print("icons ok")

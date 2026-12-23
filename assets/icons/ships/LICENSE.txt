@@ -1,0 +1,3 @@
+Miniaturas das naves dos rivais do COSMO RACERS, uma por piloto, na cor da equipe.
+Modelos próprios do projeto (tools/blender/build_rivals.py --thumbs), finalizados por finish_game_icons.py.
+Sem material de terceiros.

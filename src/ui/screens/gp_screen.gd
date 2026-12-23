@@ -184,7 +184,7 @@ func _rules(v: VBoxContainer, c: Dictionary) -> void:
 	section("Prêmios finais")
 	var rw: Array = c.reward_by_rank.map(func(r): return Economy.resolve(p(), r))
 	var row := UI.hbox(12)
-	var medals := ["1st_place_medal", "2nd_place_medal", "3rd_place_medal"]
+	var medals := ["place_1", "place_2", "place_3"]
 	var cols := [Color("ffc83d"), Color("c3cbd6"), Color("cd7f45")]
 	for i in mini(3, rw.size()):
 		var pn := UI.panel((cols[i] as Color).darkened(0.76).lerp(UI.PANEL, 0.4), 22, cols[i], 2, 14)

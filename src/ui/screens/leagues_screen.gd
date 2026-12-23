@@ -3,10 +3,6 @@ extends Screen
 ## Uma divisão por vez (fileira de medalhas no topo), cabeçalho com o progresso e a trilha das
 ## etapas: arte do circuito, nome, objetivo e estrelas. Só a etapa atual tem botão grande.
 
-const TIER_COLORS := {"bronze": Color("c8814a"), "prata": Color("c3c9d4"), "ouro": Color("ffc83d"), "platina": Color("7fe3d6"),
-	"diamante": Color("6fb6ff"), "elite": Color("ff5a1f"), "campeao": Color("e8112d")}
-const TIER_ICONS := {"bronze": "3rd_place_medal", "prata": "2nd_place_medal", "ouro": "1st_place_medal", "platina": "military_medal",
-	"diamante": "gem_stone", "elite": "trophy", "campeao": "crown"}
 
 var tier_idx := -1
 
@@ -21,7 +17,7 @@ func build() -> void:
 			if tiers[i].id == cur.get("tier", ""):
 				tier_idx = i
 	var tier: Dictionary = tiers[tier_idx]
-	var col: Color = TIER_COLORS.get(tier.id, UI.ORANGE)
+	var col: Color = TierBadge.COLORS.get(tier.id, UI.ORANGE)
 	var v := scroll_area(200, 20)
 	var stages: Array = []
 	for st in DataDB.stages():
@@ -73,7 +69,11 @@ func _tier_header(tier: Dictionary, col: Color, stages: Array, n_tiers: int) -> 
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var top := UI.hbox(12)
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
-	top.add_child(ListKit.img(TIER_ICONS.get(tier.id, "sports_medal"), 64, not open))
+	var bd := TierBadge.new().setup(String(tier.id))
+	bd.custom_minimum_size = Vector2(84, 84)
+	if not open:
+		bd.modulate = Color(0.55, 0.6, 0.72, 0.7)
+	top.add_child(bd)
 	var tv := UI.vbox(-4)
 	tv.add_child(UI.label("LIGA " + String(tier.name).to_upper(), 30, Color.WHITE if open else UI.METAL, "Black"))
 	tv.add_child(UI.label("Divisão %d de %d" % [tier_idx + 1, n_tiers], 17, col.lightened(0.3), "Bold"))
@@ -118,7 +118,7 @@ func _tier_strip(tiers: Array) -> Control:
 		var sz := 74.0 if sel else 54.0
 		if sel:
 			var gl := Glow.new()
-			gl.col = TIER_COLORS.get(t.id, UI.ORANGE)
+			gl.col = TierBadge.COLORS.get(t.id, UI.ORANGE)
 			gl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			b.add_child(gl)
 		var bd := TierBadge.new().setup(t.id)
@@ -146,7 +146,7 @@ func _tier_strip(tiers: Array) -> Control:
 
 ## Convite para a próxima divisão no fim da trilha.
 func _next_tier(t: Dictionary) -> Control:
-	var col: Color = TIER_COLORS.get(t.id, UI.ORANGE)
+	var col: Color = TierBadge.COLORS.get(t.id, UI.ORANGE)
 	var pnl := UI.panel(col.darkened(0.76).lerp(UI.PANEL, 0.3), 24, col.darkened(0.35), 2, 18)
 	var h := UI.hbox(16)
 	pnl.add_child(h)

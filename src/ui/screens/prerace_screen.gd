@@ -157,21 +157,34 @@ func _card(cid: String) -> Control:
 	return root
 
 
+## Ficha do competidor: nave (cada rival tem a sua), nome e potência; o ás da liga vem marcado.
 func _racer_row(r: Racer) -> Control:
+	var col := UI.YELLOW if r.is_player else r.team_color
 	var pnl := PanelContainer.new()
-	pnl.add_theme_stylebox_override("panel", UI.box(Color(0.1, 0.14, 0.24), 8, Color(0, 0, 0, 0), 0, 12))
-	pnl.custom_minimum_size = Vector2(304, 0)
-	var h := UI.hbox(10)
+	var st := UI.box(Color(0.1, 0.14, 0.24).lerp(col, 0.12), 14, UI.GOLD if r.is_ace else Color(col.r, col.g, col.b, 0.35), 2, 6)
+	pnl.add_theme_stylebox_override("panel", st)
+	pnl.custom_minimum_size = Vector2(304, 100)
+	var h := UI.hbox(8)
 	pnl.add_child(h)
-	var bar := ColorRect.new()
-	bar.color = UI.YELLOW if r.is_player else r.team_color
-	bar.custom_minimum_size = Vector2(6, 40)
-	h.add_child(bar)
-	var n := UI.label("VOCÊ" if r.is_player else r.name, 22, Color.WHITE, "Bold")
+	if r.is_player:
+		h.add_child(ListKit.img("pilots", 76))
+	else:
+		var t := ListKit.img("", 92)
+		t.texture = load("res://assets/icons/ships/%s.png" % r.driver_id)
+		h.add_child(t)
+	var v := UI.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var n := UI.label("VOCÊ" if r.is_player else r.name, 21, Color.WHITE, "Bold")
 	n.clip_text = true
-	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(n)
-	h.add_child(UI.label("Pot. %d" % r.power, 19, UI.ORANGE, "Bold"))
+	v.add_child(n)
+	var h2 := UI.hbox(6)
+	h2.add_child(UI.label("Pot. %d" % r.power, 18, UI.ORANGE, "Bold"))
+	if r.is_ace:
+		h2.add_child(ListKit.img("star", 22))
+		h2.add_child(UI.label("Ás da liga", 17, UI.GOLD, "Bold"))
+	v.add_child(h2)
+	h.add_child(v)
 	return pnl
 
 
