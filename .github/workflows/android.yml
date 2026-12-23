@@ -226,7 +226,7 @@ jobs:
       - name: Abrir e jogar no emulador Android
         if: steps.emu.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 25
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36

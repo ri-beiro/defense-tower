@@ -9,6 +9,7 @@ var sim: RaceSim
 var coach: Coach
 var frozen := false          ## a cena não avança a simulação enquanto true
 var step := 0
+var _logged := -1
 var _t := 0.0                ## tempo de corrida no passo atual
 var _dir := 0
 var _held := 0.0
@@ -59,6 +60,9 @@ func _half(side: int) -> Rect2:
 func _process(delta: float) -> void:
 	if sim == null or hud.pause_layer or hud.result_layer:
 		return
+	if step != _logged:
+		_logged = step
+		DeviceLog.mark("TUTORIAL %d" % step)
 	match step:
 		0:
 			# faltando 1 s: é o instante certo de começar a segurar para largar no verde
@@ -146,7 +150,7 @@ func _tip(text: String, title: String, spot := Rect2()) -> void:
 	c.tapped.connect(func():
 		_hide()
 		frozen = false
-		step += 1)
+		step += 1, CONNECT_ONE_SHOT)
 	c.say(text, title, "ENTENDI")
 
 

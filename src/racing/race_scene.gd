@@ -226,6 +226,7 @@ func _on_card(i: int) -> void:
 
 func _on_pause(p: bool) -> void:
 	_paused = p
+	DeviceLog.mark("PAUSA" if p else "CONTINUA")
 	get_tree().paused = p
 	if p:
 		engine.stream_paused = true
@@ -253,6 +254,9 @@ func _physics_process(_delta: float) -> void:
 			builder.set_start_lights(lit)
 		else:
 			builder.set_start_lights(0, true)
+			DeviceLog.mark("LARGADA")
+	elif sim.phase == RaceSim.Phase.RUNNING and int(sim.time / 10.0) != int((sim.time - RaceSim.DT) / 10.0):
+		DeviceLog.mark("CORRIDA %d s, %dº lugar" % [roundi(sim.time), sim.player.position])
 	# depois que o jogador termina, deixa as naves cruzarem por alguns segundos e fecha.
 	# Conta tempo real de quadro: o relógio da simulação PARA quando todos terminam
 	# (pelotão junto ou jogador em último) e a tela de resultado nunca abria.
@@ -266,6 +270,7 @@ func _physics_process(_delta: float) -> void:
 
 func _finish() -> void:
 	_done = true
+	DeviceLog.mark("CHEGADA")
 	if perf:
 		perf.race_done()
 	if is_instance_valid(lesson):

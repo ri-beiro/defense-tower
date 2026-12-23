@@ -55,6 +55,23 @@ func _go() -> void:
 	await ck_until(func(): return is_instance_valid(m.coach), 20.0, "primeira abertura: a instrutora recebe o jogador")
 	m.coach.skipped.emit()
 	await ck_until(func(): return not is_instance_valid(m.coach), 5.0, "pular fecha a lição")
+	# dica com ENTENDI e holofote: tocar no próprio destaque também segue em frente
+	var c: Control = load("res://src/ui/coach.gd").new()
+	m.overlay.add_child(c)
+	c.size = m.overlay.size
+	var spot := Rect2(c.size * 0.4, Vector2(160, 160))
+	c.target = func() -> Rect2: return spot
+	var taps := [0]
+	c.tapped.connect(func(): taps[0] += 1)
+	c.say("Teste", "Teste", "ENTENDI")
+	await wait(0.4)
+	ck(c._has_point(spot.get_center()), "dica recebe o toque no destaque")
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	c._gui_input(ev)
+	ck(taps[0] == 1, "qualquer toque fecha a dica")
+	c.queue_free()
 	save.profile.tutorial = {"start": true}     # mantém a lição da corrida
 	# todas as telas abrem, atualizam e voltam
 	for s in ["shop", "garage", "drivers", "leagues", "circuits", "gp", "pass", "missions", "settings"]:

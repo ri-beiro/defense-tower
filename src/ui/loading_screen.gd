@@ -43,6 +43,7 @@ static func close(tree: SceneTree) -> void:
 	tw.tween_method(ls.set_progress, ls.bar.value, 1.0, 0.35)
 	tw.tween_property(ls._root, "modulate:a", 0.0, 0.3)
 	tw.tween_callback(ls.queue_free)
+	tw.tween_callback(func(): DeviceLog.mark("TELA %s" % (String(tree.current_scene.name) if tree.current_scene else "?")))
 
 
 func _init() -> void:

@@ -15,6 +15,7 @@ enum Gesture { NONE, TAP, HOLD }
 
 var target := Callable()     ## devolve o Rect2 a iluminar (px desta camada); vazio = sem recorte
 var free := false            ## deixa todos os toques passarem (lições em que a tela inteira é o controle)
+var _tip := false              ## dica com "ENTENDI": qualquer toque segue, até no que está em destaque
 var gesture := Gesture.NONE
 var hand_at := Callable()    ## posição do dedo (px); padrão: centro do alvo
 var bubble_y := -1.0         ## topo do balão; -1 = escolhe o lado livre
@@ -54,6 +55,7 @@ func _init() -> void:
 
 ## say(texto): fala curta. title opcional em destaque; button = texto do botão "entendi" ("" = nenhum).
 func say(text: String, title := "", button := "") -> Coach:
+	_tip = button != ""
 	_build(text, title, button)
 	return self
 
@@ -143,13 +145,13 @@ func _build(text: String, title: String, button: String) -> void:
 
 
 func _has_point(p: Vector2) -> bool:
-	return not free and not (_hole.size.x > 1.0 and _hole.has_point(p))
+	return not free and (_tip or not (_hole.size.x > 1.0 and _hole.has_point(p)))
 
 
 func _gui_input(ev: InputEvent) -> void:
 	accept_event()
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-		if target.is_valid() and _hole.size.x > 1.0:
+		if not _tip and target.is_valid() and _hole.size.x > 1.0:
 			# tocou fora do alvo: o balão balança e o dedo mostra de novo onde é
 			_t = 0.0
 			_bubble.create_tween().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).tween_property(_bubble, "scale", Vector2.ONE, 0.5).from(Vector2(1.04, 1.04))
