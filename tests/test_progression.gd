@@ -89,11 +89,13 @@ func test_economy() -> void:
 	var uid := Economy.buy_part(p, "thruster", 1)
 	check(uid > 0 and int(p.currencies.credits) == c0 - price, "compra debita o preço")
 	check(Economy.buy_part(p, "thruster", 9) == -1, "não compra acima do nível da oficina")
-	p.currencies.diamonds = Economy.CRATE_COST
+	p.currencies.diamonds = Economy.CHOICE_COST
 	var cr0 := int(p.currencies.credits)
-	var crate := Economy.buy_crate(p)
-	check(not crate.is_empty() and int(p.currencies.diamonds) == 0 and int(p.currencies.credits) == cr0, "caixa custa só diamantes")
-	check(Economy.buy_crate(p).is_empty(), "sem diamantes, sem caixa")
+	var got := Economy.buy_choice(p, "shield")
+	check(String(got.get("cat", "")) == "shield" and int(got.level) == Economy.kit_level(p), "peça à escolha entrega a categoria e o nível mostrados")
+	check(int(p.currencies.diamonds) == 0 and int(p.currencies.credits) == cr0, "peça à escolha custa só diamantes")
+	check(Economy.buy_choice(p, "shield").is_empty(), "sem diamantes, sem peça")
+	check(Economy.buy_choice(p, "inexistente").is_empty(), "categoria inválida não cobra")
 	var st := DataDB.stage(5)
 	var r1 := Economy.race_reward(st, 1, 8, false)
 	var r8 := Economy.race_reward(st, 8, 8, false)
@@ -313,7 +315,7 @@ func test_pass_premium() -> void:
 		check(l.has("premium") and not l.reward.has("diamonds"), "nível %d: trilha paga existe e a grátis não dá diamantes" % int(l.level))
 	var f := PassSystem.track_total(p, false)
 	var g := PassSystem.track_total(p, true)
-	check(int(g.credits) > int(f.credits) * 2 and int(g.part_crate) > int(f.part_crate) and int(g.tokens) > int(f.tokens) and int(g.diamonds) > 0, "premium dá bem mais que o grátis")
+	check(int(g.kit) > int(f.kit) * 4 and int(g.tokens) > int(f.tokens) and int(g.diamonds) > 0, "premium dá bem mais que o grátis")
 	p.pass.level = 5
 	check(not PassSystem.can_claim(p, 1, true) and PassSystem.claim(p, 1, true).is_empty(), "sem compra, trilha premium bloqueada")
 	check(ShopSystem.product_ids().has(PassSystem.PRODUCT), "produto do passe consultado na Play")
@@ -562,3 +564,150 @@ func test_ads_fallback() -> void:
 	for i in 8:
 		total += ShopSystem.claim_ad(p, now)
 	check(total == ShopSystem.AD_DAILY_CAP, "anúncios rendem no máximo %d diamantes por dia (%d)" % [ShopSystem.AD_DAILY_CAP, total])
+
+
+## Lei 15.211/2025 (ECA Digital): nada pago com dinheiro ou diamantes pode ser sorteado.
+func test_nothing_paid_is_random() -> void:
+	for l in PassSystem.levels():
+		for k in l.premium:
+			check(k in ["kit", "diamonds", "tokens"], "passe pago nível %d: prêmio definido (%s)" % [int(l.level), k])
+		for cat in l.premium.get("kit", []) + l.reward.get("kit", []):
+			check(cat in ShipStats.CATS, "kit com categoria válida")
+	var used := {}
+	for l in PassSystem.levels():
+		for cat in l.premium.get("kit", []):
+			used[cat] = int(used.get(cat, 0)) + 1
+	check(used.size() == ShipStats.CATS.size(), "passe pago cobre todas as categorias")
+	check(used.values().max() - used.values().min() <= 1, "categorias distribuídas por igual")
+	var p := _p()
+	var lv := Economy.kit_level(p)
+	var got := Economy.grant(p, {"kit": ["wings", "reactor"]})
+	check(got.parts.size() == 2 and got.parts[0].cat == "wings" and int(got.parts[1].level) == lv, "kit entrega exatamente o que mostra")
+	for day in 40:
+		var offers := ShopSystem.daily_offers(p, NOW + day * 86400)
+		for o in offers.slice(1):
+			check(o.give.keys() == ["part"] and String(o.give.part.cat) == o.cat and int(o.give.part.level) == int(o.level) and String(o.title).contains(str(int(o.level))),
+				"oferta do dia mostra a peça e o nível")
+		check(offers[1].cat != offers[2].cat, "as duas peças do dia são diferentes")
+	# o dinheiro real nunca vira Moedas (que pagam o sorteio do Hangar)
+	var q := _p()
+	var c0 := int(q.currencies.credits)
+	ShopSystem.grant_purchase(q, "law-1", ["diamonds_2600", PassSystem.PRODUCT])
+	q.pass.level = 30
+	for n in range(1, 31):
+		PassSystem.claim(q, n, true)
+	check(int(q.currencies.credits) == c0, "compras e passe pago não dão Moedas")
+	check(q.shop.history.size() == 2 and String(q.shop.history[1].id) == "diamonds_2600", "recibo das compras fica nos Ajustes")
+	check(ShopSystem.product_name("diamonds_2600").contains("2600"), "nome do produto no recibo")
+
+
+## Faixa etária informada pela Play: até 12 anos sem compras nem anúncios; 13 a 17 pede responsável.
+func test_age_rules() -> void:
+	Play.apply_age(null, null)
+	check(not Play.age_known and Play.purchases_allowed() and Play.ads_allowed() and not Play.is_minor(), "sem idade informada: regras padrão")
+	Play.apply_age(0, 12)
+	check(Play.is_child() and not Play.purchases_allowed() and not Play.ads_allowed(), "criança: sem compras nem anúncios")
+	check(not Ads.ready_to_show(), "criança: anúncio nunca fica pronto")
+	var said := []
+	var cb := func(m: String) -> void: said.append(m)
+	Billing.failed.connect(cb)
+	Billing.buy("diamonds_30")
+	Billing.failed.disconnect(cb)
+	check(said.size() == 1 and String(said[0]).contains("não estão disponíveis"), "criança: compra recusada com aviso")
+	Play.apply_age(13, 15)
+	check(Play.is_minor() and Play.purchases_allowed() and Play.ads_allowed(), "adolescente: compra com o responsável")
+	Play.apply_age(18, null)
+	check(Play.age_known and not Play.is_minor(), "adulto: sem restrição")
+	Play.apply_age(null, null)
+	check(not MonetizationConfig.personalized_ads(), "anúncios não usam o perfil do usuário")
+
+
+func test_review_prompt() -> void:
+	var p := _p()
+	var svc: GDScript = load("res://src/core/play_services.gd")
+	check(not svc.review_due(p, NOW), "novato não recebe pedido de avaliação")
+	p.stats.races = 12
+	p.stats.wins = 3
+	check(svc.review_due(p, NOW), "depois de algumas vitórias pode pedir")
+	p.review_at = NOW
+	check(not svc.review_due(p, NOW + 86400) and svc.review_due(p, NOW + 46 * 86400), "no máximo um pedido a cada 45 dias")
+
+
+## Entalhe da câmera e barra de gestos.
+func test_safe_area() -> void:
+	var ui := Vector2(720, 1600)
+	near(SafeArea.from_rects(Vector2i(1080, 2400), Rect2i(0, 0, 1080, 2400), ui).length(), 0.0, 0.01, "tela sem entalhe não recua")
+	var s := SafeArea.from_rects(Vector2i(1080, 2400), Rect2i(0, 105, 1080, 2250), ui)
+	near(s.x, 60.0, 0.01, "câmera de 105 px vira 60 px de interface (com a folga)")
+	near(s.y, 20.0, 0.01, "barra de gestos recua a base")
+	check(SafeArea.from_rects(Vector2i(1080, 2400), Rect2i(), ui) == Vector2.ZERO, "área vazia é ignorada")
+	check(SafeArea.from_rects(Vector2i(1080, 2400), Rect2i(0, 1200, 1080, 100), ui).x <= 160.0, "leitura absurda não esconde a tela")
+
+
+## Qualidade automática: desce quando engasga, sobe só depois de folga repetida.
+func test_auto_quality() -> void:
+	var before: Dictionary = Save.profile
+	Save.profile = _p()
+	var st: Dictionary = Save.profile.settings
+	st.quality = "auto"
+	for k in ["auto_level", "auto_good", "auto_need", "auto_tried"]:
+		st.erase(k)
+	var a := AutoQuality.new()
+	check(not a.sample(12.0), "a primeira medição (carregando shaders) não conta")
+	check(not a.sample(58.0) and AutoQuality.level() == 0, "corrida fluida mantém a resolução")
+	check(a.sample(40.0) and AutoQuality.level() == 1, "engasgou: baixa um degrau")
+	check(not a.sample(30.0), "espera a mudança assentar antes de medir de novo")
+	check(a.sample(41.0) and AutoQuality.level() == 2, "continuou ruim: baixa outro")
+	a.free()
+	for i in AutoQuality.GOOD_RACES:
+		check(AutoQuality.level() == 2, "ainda não sobe na corrida folgada %d" % i)
+		var b := AutoQuality.new()
+		b.sample(60.0)
+		b.sample(60.0)
+		b.race_done()
+		b.free()
+	check(AutoQuality.level() == 1, "três corridas folgadas: sobe um degrau")
+	var c := AutoQuality.new()
+	c.sample(60.0)
+	c.sample(35.0)
+	check(AutoQuality.level() == 2 and int(st.auto_need) == AutoQuality.GOOD_RACES * 2, "subir não deu certo: espera o dobro da próxima vez")
+	c.sample(20.0)
+	c.sample(20.0)
+	check(AutoQuality.level() == AutoQuality.LOW, "último degrau monta a pista em Baixa")
+	c.free()
+	Save.profile = before
+
+
+## Quem já jogava não vê o tutorial; perfil novo vê.
+func test_tutorial_flags() -> void:
+	var p := _p()
+	check((p.tutorial as Dictionary).is_empty(), "perfil novo começa com tutorial")
+	p.stats.races = 5
+	p.erase("tutorial")
+	p["tutorial_done"] = false
+	p = Profile.migrate(p, NOW)
+	check(bool(p.tutorial.get("race", false)) and not p.has("tutorial_done"), "save antigo com corridas pula o tutorial")
+	var q := Profile.migrate(_p(), NOW)
+	check(not bool(q.tutorial.get("race", false)), "save novo mantém o tutorial")
+
+
+## Apagar o progresso não apaga o que foi comprado, e não devolve prêmios já resgatados.
+func test_reset_keeps_purchases() -> void:
+	var p := _p()
+	PassSystem.refresh(p, NOW)
+	ShopSystem.grant_purchase(p, "tok-r", ["diamonds_80", PassSystem.PRODUCT])
+	p.pass.level = 4
+	PassSystem.claim(p, 2, true)
+	p.currencies.credits = 999
+	p.settings.music = 0.2
+	var d := int(p.currencies.diamonds)
+	var q := Profile.keep_purchases(Profile.create(NOW), p)
+	check(int(q.currencies.diamonds) == d and int(q.currencies.credits) == 0, "diamantes ficam, moedas zeram")
+	check(PassSystem.is_premium(q) and PassSystem.is_claimed(q, 2, true) and int(q.pass.level) == 4, "passe da temporada continua")
+	PassSystem.refresh(q, NOW + 60)
+	check(PassSystem.is_premium(q), "passe continua depois de abrir o jogo de novo")
+	check(ShopSystem.grant_purchase(q, "tok-r", ["diamonds_80"]) == 0, "a mesma compra não é creditada duas vezes")
+	check(q.shop.history.size() == 2 and is_equal_approx(float(q.settings.music), 0.2), "recibos e ajustes continuam")
+	var r := Profile.keep_purchases(Profile.create(NOW), _p())
+	check(not PassSystem.is_premium(r) and int(r.pass.level) == 0, "sem passe comprado, a trilha recomeça")
+	check(Profile.migrate(JSON.parse_string(JSON.stringify(q)), NOW).currencies.diamonds == d, "perfil novo salva e abre")

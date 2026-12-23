@@ -20,7 +20,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       # chave de upload da Play Store (Settings > Secrets and variables > Actions); sem ela só sai o APK de teste
       HAS_UPLOAD_KEY: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 != '' }}
@@ -94,12 +94,17 @@ jobs:
           # suítes em processos paralelos (corrida dividida em 4 partes)
           set +e
           pids=()
-          for spec in "test_progression" "test_track" "test_race 0/4" "test_race 1/4" "test_race 2/4" "test_race 3/4"; do
+          for spec in "test_progression" "test_track" "test_hangar" "test_race 0/4" "test_race 1/4" "test_race 2/4" "test_race 3/4"; do
             ~/godot/godot --headless --path . -s res://tests/run_tests.gd -- $spec > "$RUNNER_TEMP/t_${spec//[ \/]/_}.log" 2>&1 &
             pids+=($!)
           done
+          # passeio completo pela interface com um jogador novo (menus, voltar, tutorial, corrida, resultado)
+          XDG_DATA_HOME="$RUNNER_TEMP/novo" timeout 600 ~/godot/godot --headless --path . -s res://tests/smoke_ui.gd > "$RUNNER_TEMP/t_passeio.log" 2>&1 &
+          pids+=($!)
           rc=0; for p in "${pids[@]}"; do wait $p || rc=1; done
-          grep -hE "ok +[0-9]+ falhas|TOTAL|FALHOU|SCRIPT ERROR|^  - |etapa " "$RUNNER_TEMP"/t_*.log
+          grep -hE "ok, +[0-9]+ falhas|ok +[0-9]+ falhas|TOTAL|FALHA|FALHOU|SCRIPT ERROR|^  - |etapa " "$RUNNER_TEMP"/t_*.log
+          # erro de script não derruba o Godot: conta como falha
+          grep -q "SCRIPT ERROR" "$RUNNER_TEMP"/t_*.log && rc=1
           exit $rc
 
       - name: Exportar APK de teste
@@ -122,27 +127,48 @@ jobs:
           unzip -p build/cosmoracers.apk classes*.dex | grep -aq "com/google/android/gms/ads"
           echo "APK com Google Play Billing e AdMob"
 
-      - name: Exportar AAB da Play Store (release assinado)
-        if: env.HAS_UPLOAD_KEY == 'true'
+      - name: Exportar AAB da Play Store (release)
         timeout-minutes: 25
         env:
           KS_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
-          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_USER: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
         run: |
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          # com a chave de upload: AAB assinado para a Play. Sem ela: chave descartável, só para conferir o
+          # pacote em toda versão (esse arquivo não é publicado e a Play não o aceitaria).
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/upload.jks"
-          ~/godot/godot --headless --path . --export-release "Android Play" build/cosmoracers.aab 2>&1 | tee build/export_aab.log | grep -vE "^\s*$" | tail -60
+          if [ "$HAS_UPLOAD_KEY" = "true" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KEY_USER" GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KEY_PASS"
+            OUT=build/cosmoracers.aab
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/upload.jks" -storepass descartavel -keypass descartavel -alias teste -keyalg RSA -validity 2 -dname "CN=Validacao CI"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER=teste GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=descartavel
+            OUT="$RUNNER_TEMP/validacao.aab"
+          fi
+          ~/godot/godot --headless --path . --export-release "Android Play" "$OUT" 2>&1 | tee build/export_aab.log | grep -vE "^\s*$" | tail -40
           rm -f "$RUNNER_TEMP/upload.jks"
-          test -s build/cosmoracers.aab
-          ls -la build/cosmoracers.aab
-          echo "### AAB da Play Store pronto (versionCode ${{ github.run_number }})" >> "$GITHUB_STEP_SUMMARY"
+          test -s "$OUT"
+          echo "AAB=$OUT" >> "$GITHUB_ENV"
+
+      - name: Conferir exigências da Play Store no AAB
+        run: tools/ci/conferir_play.sh "$AAB" | tee "$RUNNER_TEMP/play.txt"; r=${PIPESTATUS[0]}; { echo '### Exigências da Play Store'; echo '```'; cat "$RUNNER_TEMP/play.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit $r
+
+      - name: Interface das bibliotecas do Google Play usadas pelo jogo
+        run: |
+          A=$(find ~/.gradle/caches -name "age-signals-*.aar" | head -1); R=$(find ~/.gradle/caches -name "review-2*.aar" | head -1)
+          for f in "$A" "$R"; do
+            [ -n "$f" ] || continue
+            D=$(mktemp -d); unzip -q "$f" classes.jar -d "$D"; echo "== $(basename "$f")"
+            unzip -l "$D/classes.jar" | grep -oE "com/google/android/play/(agesignals|core/review)/[A-Z][A-Za-z\$]*\.class" | sed 's/\.class//' | sort -u | grep -vE "/zz" > "$D/l.txt"
+            javap -public -cp "$D/classes.jar" $(tr '/' '.' < "$D/l.txt") 2>/dev/null | grep -vE "zz[a-z]|Compiled" || true
+          done
 
       - name: Aviso sem chave de upload
         if: env.HAS_UPLOAD_KEY != 'true'
         run: |
-          echo "::notice::Sem o segredo ANDROID_UPLOAD_KEYSTORE_BASE64: gerado só o APK de teste. Veja docs/play-store/GUIA.md (passo 2) para gerar o AAB da Play Store."
-          echo "### Só APK de teste: configure a chave de upload para gerar o AAB (docs/play-store/GUIA.md)" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::Sem o segredo ANDROID_UPLOAD_KEYSTORE_BASE64: publicado só o APK de teste. Veja docs/play-store/GUIA.md para gerar o AAB da Play Store."
+          echo "### Só APK de teste: configure a chave de upload para publicar o AAB (docs/play-store/GUIA.md)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Logs da exportação
         if: failure()
@@ -173,3 +199,43 @@ jobs:
             Para instalar no Android: baixe `cosmoracers.apk`, abra o arquivo e permita "instalar apps desconhecidos" quando solicitado.
             Atualizações usam a mesma assinatura: instale por cima para manter o progresso salvo.
             `cosmoracers.aab` (quando presente) é o pacote assinado para enviar ao Google Play Console.
+
+      # Depois de publicar: abre o jogo num Android de verdade. Não segura a entrega (emulador de CI falha por
+      # motivos próprios); o resultado fica no registro e nas fotos do artefato "emulador".
+      - name: Exportar APK do emulador (x86_64)
+        id: emu
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/android_keys/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          sed -i 's#^architectures/armeabi-v7a=.*#architectures/armeabi-v7a=false#; s#^architectures/arm64-v8a=.*#architectures/arm64-v8a=false#; s#^architectures/x86_64=.*#architectures/x86_64=true#' export_presets.cfg
+          ~/godot/godot --headless --path . --export-debug "Android" "$RUNNER_TEMP/emulador.apk" 2>&1 | tail -5
+          test -s "$RUNNER_TEMP/emulador.apk"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Abrir e jogar no emulador Android
+        if: steps.emu.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 15
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: bash tools/ci/emulador.sh "$RUNNER_TEMP/emulador.apk" "$RUNNER_TEMP/fotos"
+
+      - name: Fotos do emulador
+        if: steps.emu.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulador
+          path: ${{ runner.temp }}/fotos
+          if-no-files-found: warn

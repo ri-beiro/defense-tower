@@ -21,6 +21,8 @@ var wind_snd: AudioStreamPlayer        # vento lateral: segue a velocidade de la
 var cfx: CardFX
 var _player_finished_at := -1.0
 var _done := false
+var perf: AutoQuality
+var lesson: RaceCoach          ## tutorial da primeira corrida (ou null)
 var _paused := false
 var _prev_x: Array[float] = []
 var _steer: Array[float] = []
@@ -39,8 +41,10 @@ func _ready() -> void:
 		req = {"mode": "free", "stage": 1, "circuit": String(qa.get("circuit", st.circuit)), "laps": 2, "cards": true, "attacks": true, "label": "Teste",
 			"setup": {"field": 8, "seed": 1, "difficulty": 1, "ai_level": 1.0, "ai_spread": 1.0, "player_grid": 6, "player": GameManager.player_setup()}}
 		GameManager.race_request = req
-	var quality := _quality()
+	var quality := AutoQuality.resolve()
 	Engine.max_fps = 30 if quality == "low" else 60
+	AutoQuality.apply_scale(get_viewport())
+	perf = AutoQuality.attach(self)
 	track = DataDB.track(req.circuit)
 	var t0 := Time.get_ticks_msec()
 	builder = TrackBuilder.new()
@@ -102,6 +106,9 @@ func _ready() -> void:
 	hud.continue_requested.connect(func(): GameManager.back_to_menu())
 	hud.sim = sim
 	hud.set_circuit(DataDB.circuit(req.circuit).get("name", ""), WorldData.accent(track.id))
+	if RaceCoach.wanted():
+		lesson = RaceCoach.new().setup(self, hud, sim)
+		add_child(lesson)
 	engine = Audio.loop_player("engine_idle", self)
 	engine.volume_db = -8.0
 	engine.play()
@@ -123,11 +130,16 @@ func _ready() -> void:
 	QAAutoplay.attach_if_requested(self)
 
 
-func _quality() -> String:
-	var q: String = QAAutoplay.args().get("quality", GameManager.p().settings.get("quality", "auto"))
-	if q == "auto":
-		return "medium" if OS.has_feature("mobile") else "high"
-	return q
+## Botão voltar do Android abre/fecha a pausa (nunca fecha o jogo no meio da corrida). Ligação,
+## notificação ou troca de app também pausam sozinhos.
+func _notification(what: int) -> void:
+	if hud == null:
+		return
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		hud.go_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_APPLICATION_FOCUS_OUT and OS.has_feature("mobile")):
+		if not _done and not _paused and LoadingScreen.current(get_tree()) == null:
+			hud.show_pause(true)
 
 
 func _retry() -> void:
@@ -226,6 +238,10 @@ func _on_pause(p: bool) -> void:
 func _physics_process(_delta: float) -> void:
 	if _paused or _done:
 		return
+	if is_instance_valid(lesson) and lesson.frozen:
+		for i in sim.racers.size():
+			prev_state[i] = Vector2(sim.racers[i].dist, sim.racers[i].x)
+		return
 	for i in sim.racers.size():
 		prev_state[i] = Vector2(sim.racers[i].dist, sim.racers[i].x)
 	var was := sim.phase
@@ -250,6 +266,10 @@ func _physics_process(_delta: float) -> void:
 
 func _finish() -> void:
 	_done = true
+	if perf:
+		perf.race_done()
+	if is_instance_valid(lesson):
+		lesson.finish()
 	sim.run_to_end(600.0, true)
 	sim.drain_events()
 	var summary := GameManager.apply_result(sim)
@@ -273,7 +293,7 @@ func _handle_events() -> void:
 				charge_snd.stop()
 			"launch":
 				hud.go(e.q, e.perfect, e.overheat)
-				if int(GameManager.p().stats.get("races", 0)) < 3:
+				if int(GameManager.p().stats.get("races", 0)) in [1, 2]:
 					hud.show_lane_hint()
 				if e.perfect:
 					Audio.play("turbo", -2.0)
@@ -406,6 +426,8 @@ func _handle_events() -> void:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
+	if perf:
+		perf.active = sim.phase == RaceSim.Phase.RUNNING and not _paused and not _done
 	var f := Engine.get_physics_interpolation_fraction()
 	if _done or _paused:
 		f = 1.0

@@ -16,7 +16,7 @@ Acelere por pistas flutuantes no meio do espaço em COSMO RACERS, uma corrida 3D
 
 🚀 CORRIDAS EMOCIONANTES
 • 8 naves na pista, ultrapassagens, colisões e disputas até a linha de chegada
-• Controle simples: deslize para pilotar, o resto é estratégia
+• Controle simples: segure o lado da tela para virar, o resto é estratégia
 • 24 circuitos únicos — anéis de planetas, tempestades, cidades neon e estações espaciais, cada um com seu cenário vivo
 
 🃏 CARTAS DE PODER
@@ -24,7 +24,7 @@ Acelere por pistas flutuantes no meio do espaço em COSMO RACERS, uma corrida 3D
 • 4 raridades e combinações com o estilo do seu piloto
 
 🔧 MONTE SUA NAVE
-• Sorteie e evolua 5 peças: propulsor, asas, casco, escudo e reator
+• Ganhe, funda e evolua 5 peças: propulsor, asas, casco, escudo e reator
 • A nave muda de cor e de forma conforme as peças melhoram
 
 👩‍🚀 26 PILOTOS
@@ -39,7 +39,7 @@ Acelere por pistas flutuantes no meio do espaço em COSMO RACERS, uma corrida 3D
 • Presente diário, ofertas do dia e missões que renovam
 
 Jogo gratuito com compras opcionais de diamantes, Passe Premium por temporada e anúncios premiados opcionais (você escolhe quando assistir).
-As chances de cada item da caixa de peças são mostradas no jogo antes da compra.
+Nada que se paga com diamantes ou dinheiro é sorteado: você sempre vê exatamente o que vai levar.
 ```
 
 ## English (United States) — tradução opcional
@@ -56,7 +56,7 @@ Race across floating tracks in the middle of space in COSMO RACERS, a fast, colo
 
 🚀 THRILLING RACES
 • 8 ships on track, overtakes, bumps and photo finishes
-• Simple controls: swipe to steer, the rest is strategy
+• Simple controls: hold a side of the screen to steer, the rest is strategy
 • 24 unique circuits — planetary rings, storms, neon cities and space stations, each with its own living scenery
 
 🃏 POWER CARDS
@@ -64,7 +64,7 @@ Race across floating tracks in the middle of space in COSMO RACERS, a fast, colo
 • 4 rarities and combos that match your pilot's style
 
 🔧 BUILD YOUR SHIP
-• Draw and upgrade 5 parts: thruster, wings, hull, shield and reactor
+• Earn, merge and upgrade 5 parts: thruster, wings, hull, shield and reactor
 • Your ship changes color and shape as its parts improve
 
 👩‍🚀 26 PILOTS
@@ -78,8 +78,8 @@ Race across floating tracks in the middle of space in COSMO RACERS, a fast, colo
 🎁 SOMETHING NEW EVERY DAY
 • Daily gift, daily deals and refreshing missions
 
-Free to play with optional diamond purchases and optional rewarded ads (you choose when to watch).
-The odds of every part-crate item are shown in the game before purchase.
+Free to play with optional diamond purchases, an optional seasonal Premium Pass and optional rewarded ads (you choose when to watch).
+Nothing bought with diamonds or money is random: you always see exactly what you get.
 ```
 
 ## Outros campos

@@ -40,6 +40,8 @@ func _ready() -> void:
 	node.set("android_debug_rewarded_id", MonetizationConfig.TEST_REWARDED_ID)
 	node.set("max_ad_content_rating", ["G", "PG", "T", "MA"].find(MonetizationConfig.max_rating()))
 	node.set("child_directed", 0)        # jogo não é direcionado a crianças (público 13+)
+	if not MonetizationConfig.personalized_ads():
+		node.set("personalization_state", 2)   # 2 = DISABLED: só anúncios não personalizados
 	node.set("max_rewarded_ad_cache", 1)
 	node.set("remove_rewarded_ads_after_scene", false)
 	node.name = "Admob"
@@ -71,7 +73,7 @@ func simulated() -> bool:
 
 ## Há um anúncio pronto para mostrar agora.
 func ready_to_show() -> bool:
-	return _admob != null and _initialized and not _showing and bool(_admob.is_rewarded_ad_loaded())
+	return Play.ads_allowed() and _admob != null and _initialized and not _showing and bool(_admob.is_rewarded_ad_loaded())
 
 
 func loading() -> bool:

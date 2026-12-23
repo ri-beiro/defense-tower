@@ -5,6 +5,7 @@ extends Screen
 
 
 var _rounds: Array[Control] = []
+var play_btn: Button
 var _t := 0.0
 
 
@@ -39,6 +40,7 @@ func build() -> void:
 	var n := int(pr.leagues.unlocked)
 	var play := UI.button("INICIAR CORRIDA", "primary", 44, 122)
 	play.pressed.connect(func(): GameManager.start_league(n))
+	play_btn = play
 	panel.add_child(play)
 	var tw := play.create_tween().set_loops()
 	tw.tween_interval(1.6)

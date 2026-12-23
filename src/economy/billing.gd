@@ -30,6 +30,8 @@ var _connected := false
 var _queried := false
 var _prices := {}  ## product_id → preço formatado pela Play Store ("R$ 4,90")
 var _busy := false
+var _restoring := false
+var _pending_told := {}    ## avisa uma vez por compra pendente
 
 
 func _ready() -> void:
@@ -67,6 +69,9 @@ func price_text(id: String) -> String:
 
 
 func buy(id: String) -> void:
+	if not Play.purchases_allowed():
+		failed.emit("Compras com dinheiro não estão disponíveis para esta conta.")
+		return
 	if _bp == null:
 		failed.emit("Compras com dinheiro real só funcionam na versão baixada da Play Store.")
 		return
@@ -84,6 +89,28 @@ func buy(id: String) -> void:
 		return
 	_busy = true
 	changed.emit()
+
+
+## Botão "Restaurar compras": busca na Play Store compras pagas que ainda não chegaram.
+func restore() -> bool:
+	if _bp == null:
+		failed.emit("Compras só funcionam na versão baixada da Play Store.")
+		return false
+	_restoring = true
+	if _connected:
+		_bp.queryPurchases("inapp", false)
+	else:
+		_bp.startConnection()   # _on_connected consulta as compras
+	return true
+
+
+## Voltou para o app: um pagamento pendente (boleto, Pix) pode ter sido aprovado enquanto isso.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and _bp != null:
+		if _connected:
+			_bp.queryPurchases("inapp", false)
+		else:
+			_bp.startConnection()
 
 
 func _on_connected() -> void:
@@ -118,8 +145,15 @@ func _on_product_details(r: Dictionary) -> void:
 
 
 func _on_query_purchases(r: Dictionary) -> void:
+	var asked := _restoring
+	_restoring = false
 	if int(r.get("response_code", -1)) == OK:
-		_handle_purchases(r.get("purchases", []))
+		var before := (Save.profile.shop.granted as Array).size()
+		_handle_purchases(r.get("purchases", []), asked)
+		if asked and (Save.profile.shop.granted as Array).size() == before:
+			Events.toast.emit("Tudo certo: nenhuma compra pendente para entregar.", "info")
+	elif asked:
+		failed.emit(_error_text(int(r.get("response_code", -1))))
 
 
 func _on_purchase_updated(r: Dictionary) -> void:
@@ -133,7 +167,7 @@ func _on_purchase_updated(r: Dictionary) -> void:
 
 
 ## Credita (uma vez por token) e consome cada compra concluída.
-func _handle_purchases(purchases: Array) -> void:
+func _handle_purchases(purchases: Array, tell_pending := true) -> void:
 	var total := 0
 	var got_pass := false
 	var tokens: Array[String] = []
@@ -143,7 +177,9 @@ func _handle_purchases(purchases: Array) -> void:
 		var state := int(pu.get("purchase_state", 0))
 		var token := String(pu.get("purchase_token", ""))
 		if state == PENDING:
-			Events.toast.emit("Pagamento pendente: a compra chega quando ele for aprovado.", "info")
+			if tell_pending and not _pending_told.has(token):
+				_pending_told[token] = true
+				Events.toast.emit("Pagamento pendente: a compra chega quando ele for aprovado.", "info")
 			continue
 		if state != PURCHASED or token == "":
 			continue

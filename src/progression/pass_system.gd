@@ -3,7 +3,8 @@ extends RefCounted
 ## Racing Pass: temporadas locais de 28 dias (pelo relógio efetivo), 30 níveis e duas trilhas.
 ## - Grátis: agrados pequenos para todo mundo.
 ## - Premium: comprada com dinheiro real (Google Play, produto PRODUCT) e válida pela temporada em
-##   que foi comprada; dá caixas, diamantes, Peças de piloto, mais Moedas e +20% de XP do passe.
+##   que foi comprada; dá peças da nave definidas (o cartão mostra qual e o nível), diamantes,
+##   Peças de piloto e +20% de XP do passe. Nada pago é sorteado, e por isso também não dá Moedas.
 ##   Quem compra no meio da temporada recebe também os níveis que já alcançou, e o que ficar sem
 ##   resgatar na trilha premium é entregue sozinho na virada da temporada (foi pago, não se perde).
 
@@ -126,7 +127,7 @@ static func track_total(p: Dictionary, premium: bool, up_to := 99) -> Dictionary
 	for i in mini(up_to, levels().size()):
 		var r := Economy.resolve(p, reward(i + 1, premium))
 		for k in r:
-			t[k] = int(t.get(k, 0)) + int(r[k])
+			t[k] = int(t.get(k, 0)) + ((r[k] as Array).size() if k == "kit" else int(r[k]))
 	return t
 
 

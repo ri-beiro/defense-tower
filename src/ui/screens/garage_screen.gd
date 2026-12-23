@@ -25,6 +25,7 @@ var bottom: Control
 var _callout_nodes := {}
 ## Novidades a destacar na próxima montagem da tela (sem pop-ups: a peça "salta" no lugar).
 var _fresh_uids := {}
+var draw_btn: Button
 var _fresh_cats := {}
 var _draw_up := false
 
@@ -42,9 +43,10 @@ func tile_rect(cat: String) -> Rect2:
 
 func build() -> void:
 	var vis_h := get_viewport().get_visible_rect().size.y if get_viewport() else 1280.0
+	vis_h -= main.safe.x + main.safe.y
 	extra = clampf((vis_h - 1280.0) * 0.75, 0.0, 420.0)
 	# a nave fica centrada na janela entre o cabeçalho e a fileira de peças
-	main.screen_focus_y = (212.0 + TILES_Y + extra) * 0.5 + 14.0 + 14.0 * (1.0 - clampf(extra / 200.0, 0.0, 1.0))
+	main.screen_focus_y = main.safe.x + (212.0 + TILES_Y + extra) * 0.5 + 14.0 + 14.0 * (1.0 - clampf(extra / 200.0, 0.0, 1.0))
 	main.garage_zoom = lerpf(1.42, 1.0, clampf(extra / 200.0, 0.0, 1.0))
 	var drag := Control.new()
 	UI.place(drag, Vector2(0, 0), Vector2(0, 190), Vector2(720, 410 + extra))
@@ -143,8 +145,7 @@ func _on_view_tap(pos: Vector2) -> void:
 	if best != "":
 		_inspect(best)
 		return
-	var vp := get_viewport().get_visible_rect().size
-	if main.hangar and main.hangar.root.tap(main.cam, pos, size / vp):
+	if main.hangar and main.hangar.root.tap(main.cam, pos + Vector2(0, main.safe.x), Vector2.ONE):
 		Audio.play("click", -8.0, 1.3)
 	elif inspecting != "":
 		_inspect("")
@@ -188,8 +189,7 @@ func anchor_screen_pos(cat: String) -> Vector2:
 	var w: Vector3 = main.car.global_transform * (ANCHORS[cat] as Vector3)
 	if main.cam.is_position_behind(w):
 		return Vector2(-999, -999)
-	var vp := get_viewport().get_visible_rect().size
-	return main.cam.unproject_position(w) * (size / vp) if vp.x > 0 else Vector2.ZERO
+	return main.cam.unproject_position(w) - Vector2(0, main.safe.x)
 
 
 # ───────────────────────── peças instaladas ─────────────────────────
@@ -589,25 +589,26 @@ func _draw_bar() -> void:
 	dv.add_child(ch)
 	db.add_child(dv)
 	db.pressed.connect(_do_draw)
+	draw_btn = db
 	h.add_child(db)
-	var crate_ok := int(pr.currencies.diamonds) >= Economy.CRATE_COST and not Economy.inv_full(pr)
+	var crate_ok := int(pr.currencies.diamonds) >= Economy.CHOICE_COST and not Economy.inv_full(pr)
 	var cb := UI.button("", "secondary" if crate_ok else "disabled", 22, 98)
 	cb.custom_minimum_size.x = 190
 	var cv := UI.vbox(2)
 	cv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cv.alignment = BoxContainer.ALIGNMENT_CENTER
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ct := UI.label("Caixa", 24, Color.WHITE if crate_ok else Color("8a93ad"), "Black", HORIZONTAL_ALIGNMENT_CENTER)
+	var ct := UI.label("Escolher peça", 23, Color.WHITE if crate_ok else Color("8a93ad"), "Black", HORIZONTAL_ALIGNMENT_CENTER)
 	ct.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cv.add_child(ct)
-	var cc := UI.currency_chip("diamonds", Economy.CRATE_COST, 20)
+	var cc := UI.currency_chip("diamonds", Economy.CHOICE_COST, 20)
 	cc.alignment = BoxContainer.ALIGNMENT_CENTER
 	for c in cc.get_children():
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cv.add_child(cc)
 	cb.add_child(cv)
-	cb.pressed.connect(_do_crate)
+	cb.pressed.connect(_choice_modal)
 	h.add_child(cb)
 	v.add_child(h)
 	var d: Dictionary = pr.get("draw", {"level": 1, "count": 0})
@@ -719,19 +720,64 @@ func _do_draw() -> void:
 	_got_part(got)
 
 
-func _do_crate() -> void:
+## Peça à escolha: as cinco categorias com o nível que a peça terá. Paga-se só depois de ver
+## exatamente o que vem (nada comprado com diamantes é sorteado).
+func _choice_modal() -> void:
 	var pr := p()
 	if Economy.inv_full(pr):
 		toast("Inventário cheio: funda, equipe ou venda peças.", "warn")
 		Audio.play("error")
 		return
-	var got := Economy.buy_crate(pr)
-	if got.is_empty():
-		toast("Diamantes insuficientes.", "bad")
-		Audio.play("error")
-		return
-	Save.save_now()
-	_got_part(got)
+	var layer := _modal()
+	var pnl: PanelContainer = layer.get_meta("panel")
+	var v := UI.vbox(14)
+	pnl.add_child(v)
+	var lv := Economy.kit_level(pr)
+	v.add_child(UI.label("Escolha sua peça", 32, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UI.label("Nível %d · você leva exatamente a que tocar" % lv, 20, UI.MUTED, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
+	var can := int(pr.currencies.diamonds) >= Economy.CHOICE_COST
+	var levels := _levels()
+	for cat: String in ShipStats.CATS:
+		var b := UI.button("", "secondary", 24, 92)
+		var h := UI.hbox(14)
+		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		h.offset_left = 18
+		h.offset_right = -18
+		h.offset_bottom = -6
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic := MenuIcon.new().part(cat, lv)
+		ic.custom_minimum_size = Vector2(70, 70)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(ic)
+		var tv := UI.vbox(0)
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.alignment = BoxContainer.ALIGNMENT_CENTER
+		tv.add_child(UI.label("%s nível %d" % [ShipStats.CAT_NAMES[cat], lv], 25, Color.WHITE, "Black"))
+		var cur := int(levels[cat])
+		var note := "igual à instalada: dá para fundir" if cur == lv else ("melhor que a instalada (nv %d)" % cur if cur < lv else "a instalada é nv %d" % cur)
+		tv.add_child(UI.label(note, 18, UI.GREEN if cur <= lv else UI.MUTED, "Bold"))
+		h.add_child(tv)
+		var pc := UI.currency_chip("diamonds", Economy.CHOICE_COST, 24)
+		pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pc.modulate = Color.WHITE if can else Color(1, 1, 1, 0.55)
+		h.add_child(pc)
+		for c in h.find_children("*", "Control", true, false):
+			(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(h)
+		b.pressed.connect(func():
+			var got := Economy.buy_choice(pr, cat)
+			if got.is_empty():
+				toast("Diamantes insuficientes.", "bad")
+				Audio.play("error")
+				return
+			Save.save_now()
+			layer.queue_free()
+			_got_part(got))
+		v.add_child(b)
+	var no := UI.button("FECHAR", "ghost", 24, 70)
+	no.pressed.connect(layer.queue_free)
+	v.add_child(no)
+	UI.pop(pnl)
 
 
 ## Peça nova: sem pop-up — ela salta direto no inventário; subir o nível do sorteio faz a
@@ -743,6 +789,7 @@ func _got_part(got: Dictionary) -> void:
 		_draw_up = true
 		Audio.play("win", -8.0)
 	_changed("")
+	main.coach_later(0.5)
 
 
 func _odds_row(name: String, pct: float, delta: float) -> Control:

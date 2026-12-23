@@ -68,11 +68,13 @@ func save_now() -> bool:
 	return ok
 
 
+## Recomeça do zero, mas o que foi pago com dinheiro continua (Profile.keep_purchases).
 func reset_progress() -> void:
+	var old := profile
 	for p in [PATH, BACKUP, PATH + ".tmp", BACKUP + ".tmp"]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
-	profile = Profile.create(now())
+	profile = Profile.keep_purchases(Profile.create(now()), old)
 	last_status = "new"
 	save_now()
 

@@ -159,6 +159,7 @@ func test_meshes_face_outward() -> void:
 		life.build(t, tb, env, holder, "low")
 		var seen := {}
 		var wrong := []
+		var broken := []
 		for n in holder.find_children("*", "GeometryInstance3D", true, false):
 			var m: Mesh = null
 			if n is MultiMeshInstance3D and n.multimesh:
@@ -169,6 +170,9 @@ func test_meshes_face_outward() -> void:
 				continue
 			seen[m] = true
 			for i in m.get_surface_count():
+				var bad := _not_finite(m, i)
+				if bad > 0:
+					broken.append("%s/%s %d" % [n.get_parent().name, n.name, bad])
 				var mat: Material = n.material_override if n.material_override else m.surface_get_material(i)
 				if _no_cull(mat):
 					continue
@@ -176,6 +180,7 @@ func test_meshes_face_outward() -> void:
 				if r > 0.08:
 					wrong.append("%s/%s %d%%" % [n.get_parent().name, n.name, int(r * 100)])
 		check(wrong.is_empty(), "%s: malhas viradas para fora %s" % [c.id, ", ".join(wrong)])
+		check(broken.is_empty(), "%s: malhas sem pontos inválidos %s" % [c.id, ", ".join(broken)])
 		holder.free()
 
 
@@ -183,6 +188,18 @@ func _no_cull(mat: Material) -> bool:
 	if mat is BaseMaterial3D:
 		return mat.cull_mode != BaseMaterial3D.CULL_BACK
 	return mat is ShaderMaterial and mat.shader.code.contains("cull_disabled")
+
+
+## Pontos ou normais NaN/infinitos: no celular viram triângulos piscando ou somem com a peça inteira.
+func _not_finite(m: ArrayMesh, i: int) -> int:
+	var a := m.surface_get_arrays(i)
+	var bad := 0
+	for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
+		if a[k] != null:
+			for v: Vector3 in a[k]:
+				if not v.is_finite():
+					bad += 1
+	return bad
 
 
 ## Fração (amostrada) de triângulos cuja frente aponta contra a normal da malha.

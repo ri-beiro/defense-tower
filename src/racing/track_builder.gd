@@ -395,7 +395,8 @@ func _arc_pts(w: float, h: float, y0: float, n: int, p := 1.0) -> Array:
 	var pts := []
 	for i in n + 1:
 		var a := PI * i / n
-		pts.append(Vector3(cos(a) * w, y0 + pow(sin(a), p) * h, 0))
+		# sin(PI) sai um fio abaixo de zero e a potência fracionada viraria NaN (ponto inválido na malha)
+		pts.append(Vector3(cos(a) * w, y0 + pow(maxf(0.0, sin(a)), p) * h, 0))
 	return pts
 
 
@@ -566,7 +567,7 @@ func _tunnel_rock(t: Vector2, idx: int) -> void:
 		for i in seg + 1:
 			var a := PI * i / seg
 			var lx := cos(a)
-			var ly := pow(sin(a), 0.75)
+			var ly := pow(maxf(0.0, sin(a)), 0.75)
 			var ns := nz.get_noise_3d(lx * 14.0, u * L, ly * 14.0)
 			var w := GW + 0.7 + ns * 1.6
 			ri.append(f * Vector3(lx * w, -2.6 + ly * (GH + 2.8 + ns * 1.8), 0))

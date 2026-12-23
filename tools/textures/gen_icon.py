@@ -1,6 +1,6 @@
 """Ícone do app COSMO RACERS: foguete do conjunto de ícones do jogo sobre explosão de luz espacial.
 Uso: python tools/blender/render_game_icons.py -- <pasta> 1024 rocket  (copiar para icon_ship.png)
-     python3 tools/textures/gen_icon.py  → assets/ui/icon_192.png, icon_fg_432.png, icon_bg_432.png"""
+     python3 tools/textures/gen_icon.py  → assets/ui/icon_192.png, icon_fg_432.png, icon_bg_432.png, icon_mono_432.png"""
 import math
 import os
 import random
@@ -92,7 +92,36 @@ def foreground(S, scale=0.78):
     return out.resize((S, S), Image.LANCZOS)
 
 
+def monochrome(S, scale=0.60):
+    """Ícone temático do Android 13+: silhueta branca do foguete com os recortes internos (o sistema
+    pinta com a cor do papel de parede)."""
+    W = S * 2
+    ship = Image.open(SHIP).convert("RGBA")
+    ship = ship.crop(ship.getbbox())
+    q = W * scale / max(ship.size)
+    ship = ship.resize((int(ship.width * q), int(ship.height * q)), Image.LANCZOS)
+    a = ship.split()[3].point(lambda v: 255 if v > 110 else 0)
+    # recortes: os limites entre as cores do foguete viram traços vazados
+    n = max(1, int(W * 0.005))
+    edges = Image.new("L", ship.size, 0)
+    for ch in ship.convert("RGB").filter(ImageFilter.GaussianBlur(W * 0.004)).split():
+        g = ImageChops.difference(ImageChops.offset(ch, n, 0), ImageChops.offset(ch, -n, 0))
+        h = ImageChops.difference(ImageChops.offset(ch, 0, n), ImageChops.offset(ch, 0, -n))
+        edges = ImageChops.lighter(edges, ImageChops.lighter(g, h))
+    inner = a.filter(ImageFilter.GaussianBlur(W * 0.008)).point(lambda v: 255 if v > 240 else 0)
+    cut = ImageChops.multiply(edges.point(lambda v: 255 if v > 74 else 0), inner)
+    cut = cut.filter(ImageFilter.GaussianBlur(W * 0.004)).point(lambda v: 255 if v > 110 else 0)
+    m = ImageChops.subtract(a, cut)
+    m = m.filter(ImageFilter.GaussianBlur(W * 0.003)).point(lambda v: max(0, min(255, int((v - 96) * 4))))
+    lay = Image.new("L", (W, W), 0)
+    lay.paste(m, ((W - m.width) // 2, (W - m.height) // 2))
+    out = Image.new("RGBA", (W, W), (255, 255, 255, 0))
+    out.putalpha(lay)
+    return out.resize((S, S), Image.LANCZOS)
+
+
 if __name__ == "__main__":
+    monochrome(432).save(os.path.join(UI, "icon_mono_432.png"))
     bg = background(432)
     bg.convert("RGB").save(os.path.join(UI, "icon_bg_432.png"))
     fg = foreground(432, 0.62)   # zona segura do ícone adaptativo

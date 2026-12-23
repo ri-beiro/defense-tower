@@ -82,6 +82,7 @@ var _amounts: Dictionary = {}  ## moeda → {chip, lbl}
 var _touches := {}
 var _pinch0 := 0.0
 var _history: Array[String] = []
+var safe := Vector2.ZERO       ## recuo do entalhe (x) e da barra de gestos (y), ver SafeArea
 
 
 static var _opened := false
@@ -138,6 +139,13 @@ func _ready() -> void:
 	toast_box.alignment = BoxContainer.ALIGNMENT_END
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_ui.add_child(toast_box)
+	Engine.max_fps = 60            # telas de 120 Hz: menu fluido sem gastar bateria à toa
+	AutoQuality.apply_scale(get_viewport())
+	Events.settings_changed.connect(func(): AutoQuality.apply_scale(get_viewport()))
+	_apply_safe()
+	root_ui.resized.connect(_apply_safe)
+	# em alguns aparelhos o recuo da câmera só é informado depois do primeiro quadro
+	get_tree().create_timer(0.7).timeout.connect(_apply_safe)
 	Events.screen_requested.connect(_on_screen)
 	Events.toast.connect(_toast)
 	Events.currencies_changed.connect(_update_currencies)
@@ -149,7 +157,34 @@ func _ready() -> void:
 	if Save.last_status == "backup":
 		_toast("Progresso recuperado do backup.", "warn")
 	LoadingScreen.close(get_tree())
+	if OS.has_feature("mobile"):
+		print("MENU PRONTO tela=%s recuo=%s qualidade=%d video=%s" % [DisplayServer.window_get_size(), safe, AutoQuality.level(), RenderingServer.get_video_adapter_name()])
 	QAAutoplay.attach_if_requested(self)
+	# acabou de vencer: bom momento para (de vez em quando) pedir uma avaliação na Play Store
+	var last := GameManager.last_summary
+	if int(last.get("pos", 99)) == 1 and not last.has("asked"):
+		last.asked = true
+		get_tree().create_timer(1.6).timeout.connect(func():
+			if not is_instance_valid(coach):
+				Play.maybe_ask_review(Save.profile, GameManager.now()))
+
+
+## Recua o conteúdo para longe da câmera e da barra de gestos; fundos continuam em tela cheia.
+func _apply_safe() -> void:
+	var s := SafeArea.insets(get_viewport())
+	if s == safe:
+		return
+	safe = s
+	screen_holder.offset_top = s.x
+	screen_holder.offset_bottom = -s.y
+	topbar.offset_top = s.x
+	topbar.offset_bottom = s.x + 190.0
+	dock.offset_top = -Dock.H - s.y
+	dock.offset_bottom = -s.y
+	toast_box.offset_top = -200 - Dock.H - 24 - s.y
+	toast_box.offset_bottom = -Dock.H - 24 - s.y
+	if current:
+		current.refresh()
 
 
 ## Showroom: o carro do jogador parado no grid de largada do circuito da próxima etapa
@@ -174,6 +209,16 @@ func _build_showroom() -> void:
 	_refresh_car()
 	holo = _holo_platform()
 	turntable.add_child(holo)
+	# luz de vitrine: a nave se destaca da pista em qualquer mundo (chave quente + recorte frio)
+	for l in [[Vector3(3.4, 4.2, 4.6), Color(1.0, 0.95, 0.86), 5.5], [Vector3(-3.6, 2.6, 2.2), Color(0.55, 0.8, 1.0), 3.6]]:
+		var key := OmniLight3D.new()
+		key.position = l[0]
+		key.light_color = l[1]
+		key.light_energy = l[2]
+		key.omni_range = 9.0
+		key.omni_attenuation = 1.4
+		key.shadow_enabled = false
+		holo.add_child(key)
 	cam = Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	cam.fov = 55.0
@@ -317,6 +362,7 @@ func _holo_platform() -> Node3D:
 	disc.position.y = 0.03
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(disc)
+	root.set_meta("rings", root.get_child_count() - 1)
 	return root
 
 
@@ -373,7 +419,7 @@ func _process(delta: float) -> void:
 	car.animate(0.0, 0.0, 0.0, delta)
 	if holo.visible:
 		holo.rotation.y += delta * 0.25
-		for i in holo.get_child_count() - 1:
+		for i in int(holo.get_meta("rings")):
 			holo.get_child(i).rotation.y += delta * (0.6 if i % 2 == 0 else -0.45)
 
 
@@ -461,6 +507,64 @@ func _on_screen(name: String, a: Dictionary) -> void:
 	if not first:
 		Audio.play("swipe", -9.0, 1.0 + 0.05 * dir, 0.03)
 	_transition(old, old_name, s, name, dir, first)
+	coach_later(0.7)
+
+
+# ───────────────────────── tutorial dos menus ─────────────────────────
+
+var coach: Coach
+
+
+## Mostra a próxima lição que fizer sentido nesta tela, depois que ela terminou de entrar.
+func coach_later(delay: float) -> void:
+	if is_instance_valid(coach):
+		coach.queue_free()
+	coach = null
+	if not Coach.enabled():
+		return
+	var at := current
+	get_tree().create_timer(delay).timeout.connect(func():
+		if at == current and is_instance_valid(at) and not at.has_meta("modal") and not is_instance_valid(coach):
+			_coach_step())
+
+
+func _coach_step() -> void:
+	var pr := Save.profile
+	var can_draw: bool = int(pr.currencies.credits) >= Economy.draw_cost(pr) and int(pr.draw.count) == 0
+	match current_name:
+		"home":
+			if int(pr.stats.races) == 0 and not Coach.done("start"):
+				_lesson("start", func() -> Rect2: return (current.get("play_btn") as Control).get_global_rect().grow(8.0),
+					"Eu sou a Nadia, sua instrutora. Sua nave já está no grid: vamos para a primeira corrida!", "Boas-vindas ao COSMO RACERS!")
+			elif can_draw and not Coach.done("hangar"):
+				_lesson("hangar", func() -> Rect2: return dock.tab_rect("garage"),
+					"Suas Moedas já pagam uma peça nova. Abra o Hangar para deixar a nave mais rápida.", "Hora de evoluir!")
+		"garage":
+			Coach.mark("hangar")
+			if can_draw and not Coach.done("draw"):
+				_lesson("draw", func() -> Rect2: return (current.get("draw_btn") as Control).get_global_rect().grow(6.0),
+					"Cada sorteio traz uma peça: propulsor, casco, asas, escudo ou reator.", "Sorteie sua primeira peça")
+			elif int(pr.draw.count) > 0 and not Coach.done("parts"):
+				_lesson("parts", Callable(), "Toque numa peça para instalar na nave. Duas peças iguais, do mesmo nível, se fundem numa mais forte!", "Instalar e fundir")
+
+
+## target vazio = lição de leitura, com botão "ENTENDI".
+func _lesson(id: String, target: Callable, text: String, head: String) -> void:
+	Coach.mark(id)
+	coach = Coach.new()
+	coach.target = target
+	coach.gesture = Coach.Gesture.TAP if target.is_valid() else Coach.Gesture.NONE
+	root_ui.add_child(coach)
+	var close := func() -> void:
+		if is_instance_valid(coach):
+			coach.queue_free()
+		coach = null
+	coach.tapped.connect(close)
+	coach.skipped.connect(func():
+		for k in ["start", "race", "hangar", "draw", "parts"]:
+			Coach.mark(k)
+		close.call())
+	coach.say(text, head, "" if target.is_valid() else "ENTENDI")
 
 
 ## Troca de tela: a antiga sai inteira para um lado enquanto a nova entra pelo outro (mesma curva,
@@ -552,9 +656,9 @@ var _sw_v := 0.0
 
 
 func _swipe_allowed(pos: Vector2) -> bool:
-	if current == null or current_name == "prerace" or current.has_meta("modal"):
+	if current == null or current_name == "prerace" or current.has_meta("modal") or is_instance_valid(coach):
 		return false
-	if pos.y < 190.0 or pos.y > root_ui.size.y - Dock.H:
+	if pos.y < 190.0 + safe.x or pos.y > root_ui.size.y - Dock.H - safe.y:
 		return false
 	if current_name == "settings":
 		return false      # controles deslizantes de volume
@@ -641,17 +745,28 @@ func back() -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev is InputEventKey and ev.pressed and ev.keycode == KEY_ESCAPE and current_name != "home":
-		back()
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE:
+		go_back()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if current_name != "home":
-			back()
-		else:
+		go_back()
+
+
+## Botão (ou gesto) voltar do Android: fecha a janela aberta, depois volta de tela e, na tela
+## inicial, pergunta antes de sair.
+func go_back() -> void:
+	if current == null or LoadingScreen.current(get_tree()) != null:
+		return
+	if current.handle_back():
+		Audio.play("back", -6.0)
+	elif current_name != "home":
+		back()
+	else:
+		current.confirm("Sair do COSMO RACERS?\nSeu progresso já está salvo.", func():
 			Save.save_now()
-			get_tree().quit()
+			get_tree().quit(), "SAIR DO JOGO", "CONTINUAR JOGANDO")
 
 
 func _build_topbar(animate := true) -> void:

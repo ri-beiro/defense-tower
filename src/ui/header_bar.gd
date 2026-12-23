@@ -79,6 +79,7 @@ func _draw() -> void:
 	for p in pts:
 		cols.append(c0.lerp(c1, clampf(p.y / H, 0.0, 1.0)))
 	draw_polygon(pts, cols)
+	draw_rect(Rect2(0, -200, size.x, 200.5), c0)      # atrás da câmera/entalhe, em telas recortadas
 	# faixas diagonais: textura do lado direito, somem para a esquerda
 	var w := size.x
 	for i in 9:

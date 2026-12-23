@@ -45,7 +45,12 @@ static func privacy_url() -> String:
 
 
 static func max_rating() -> String:
-	return get_str("Ads", "max_rating", "T")
+	return get_str("Ads", "max_rating", "PG")
+
+
+## Anúncios personalizados pelo perfil do usuário (padrão: não, ver config/monetizacao.cfg).
+static func personalized_ads() -> bool:
+	return bool(cfg().get_value("Ads", "personalized", false))
 
 
 ## Lista de problemas na configuração (vazia = pronta). Com is_real=true um ID inválido

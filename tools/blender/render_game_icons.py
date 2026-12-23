@@ -676,6 +676,22 @@ LEAGUES = {  # base, claro, aro, gema
     "campeao": ("c4122e", "ff3d4f", "ffc52e", "fff2b0")}
 
 
+def i_hand():
+    """Luva apontando (o dedo que toca, no tutorial)."""
+    w, k = C("f7f9ff", 0.3), C("ff8a1a", 0.22)
+    o = [tube([(-0.3, 0.1, 0.1), (-0.3, 0.7, 0.12), (-0.3, 1.18, 0.1)], 0.235, w), ball(0.235, (-0.3, 1.2, 0.1), w)]   # indicador esticado
+    for i, (x, y) in enumerate([(0.1, 0.3), (0.42, 0.22), (0.7, 0.06)]):                                              # dedos dobrados
+        o += [tube([(x, y - 0.3, 0.2), (x, y, 0.3)], 0.2 - 0.015 * i, w), ball(0.2 - 0.015 * i, (x, y + 0.02, 0.3), w), ball(0.19 - 0.015 * i, (x, y - 0.32, 0.2), w)]
+    palm = ball(1.0, (0.18, -0.36, 0.0), w)
+    palm.scale = (0.7, 0.66, 0.34)
+    o += [palm, tube([(-0.2, -0.5, 0.2), (-0.56, -0.2, 0.28), (-0.74, 0.12, 0.26)], 0.2, w), ball(0.2, (-0.75, 0.14, 0.26), w)]
+    cuff = lathe(spline([(0.001, 0.2), (0.5, 0.2), (0.62, 0.12), (0.66, 0.0), (0.62, -0.12), (0.5, -0.2), (0.001, -0.2)]), k)
+    cuff.scale = (1.0, 0.6, 1.0)
+    cuff.location = (0.2, -1.0, 0.0)
+    cuff.rotation_euler = (H, 0, 0)
+    return [at(o + [cuff], (0, 0, 0), (0, 0, 22))], (-14, -10, 0)
+
+
 def league(name):
     """Emblema da liga: escudo na cor da liga; asas, estrelas e coroa entram conforme a liga sobe."""
     base, light, rim, jewel = LEAGUES[name]
@@ -706,7 +722,7 @@ ICONS = {"hangar": i_hangar, "pilots": i_pilots, "leagues": i_leagues, "cosmos_p
          "circuits": i_circuits, "settings": i_settings, "lock": i_lock, "shop": i_shop, "cur_credits": i_cur_credits, "cur_tokens": i_cur_tokens, "cur_diamonds": i_cur_diamonds,
          "place_1": i_place_1, "place_2": i_place_2, "place_3": i_place_3, "medal": i_sports_medal, "check": i_check, "collision": i_collision, "comet": i_comet, "crown": i_crown,
          "curve": i_curve, "overtake": i_overtake, "fire": i_fire, "glowing_star": i_glowing_star, "bolt": i_bolt, "package": i_package, "rocket": i_rocket, "shield": i_shield,
-         "sparkles": i_sparkles, "star": i_star, "stopwatch": i_stopwatch, "television": i_television, "warning": i_warning, "gift": i_gift}
+         "sparkles": i_sparkles, "star": i_star, "stopwatch": i_stopwatch, "television": i_television, "warning": i_warning, "gift": i_gift, "hand": i_hand}
 for _n in LEAGUES:
     ICONS["league_" + _n] = (lambda q: (lambda: league(q)))(_n)
 

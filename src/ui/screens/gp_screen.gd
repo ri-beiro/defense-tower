@@ -94,7 +94,7 @@ func build() -> void:
 		confirm("Abandonar o Cosmos Prix? Os pontos desta temporada serão perdidos.", func():
 			pr.gp.active = false
 			Save.save_now()
-			refresh(), "ABANDONAR"))
+			refresh(), "ABANDONAR", "CONTINUAR NO COSMOS PRIX"))
 	hv.add_child(ab)
 	v.add_child(head)
 	# classificação

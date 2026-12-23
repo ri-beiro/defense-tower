@@ -111,6 +111,11 @@ func select(id: String, col: Color, animate := true) -> void:
 	queue_redraw()
 
 
+## Área da aba na tela (tutorial).
+func tab_rect(id: String) -> Rect2:
+	return (_items[id].b as Control).get_global_rect().grow_individual(-4.0, 18.0, -4.0, -6.0)
+
+
 func set_badge(id: String, n: int) -> void:
 	if _badges.has(id) and is_instance_valid(_badges[id]):
 		_badges[id].queue_free()

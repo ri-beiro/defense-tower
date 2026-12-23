@@ -23,6 +23,9 @@ Faça pelo **navegador do computador** sempre que possível. No celular, abra o 
 | mesmo dia | A8 (formulários) e A9 (ficha da loja) | Se quiser, as imagens do Gemini (B4) | Recorto, ajusto e publico as artes |
 | 14 dias | A10 (teste fechado com 12 pessoas) | — | Correções que aparecerem nos testes |
 | fim | A11 (produção) | — | — |
+| depois de publicado | A12 (`app-ads.txt`, exigido pelo AdMob) | “A12 feito” | Confiro o endereço |
+
+**Não precisa de nenhum conector**: não existe conector do Play Console nem do AdMob, e o do GitHub já basta para mim.
 
 ---
 
@@ -191,6 +194,18 @@ quantas pessoas, o que mudou). Aprovado: **Produção** › **Criar nova versão
 
 ---
 
+## A12. Publicar o `app-ads.txt` (5 minutos, assim que tiver a conta do AdMob)
+
+Sem ele o AdMob limita os anúncios de um app novo.
+
+1. Abra `https://github.com/new` e crie um repositório **Public** com o nome exato `ri-beiro.github.io`.
+2. No AdMob: **Apps** › **Ver todos os apps** › aba **app-ads.txt** › **Como configurar o app-ads.txt** › copie a linha,
+   parecida com `google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0`.
+3. No repositório novo: **Add file** › **Create new file** › nome `app-ads.txt` › cole a linha › **Commit changes**.
+4. Abra `https://ri-beiro.github.io/app-ads.txt`: deve mostrar só aquela linha. Depois, no AdMob, clique em **Verificar atualizações**.
+
+---
+
 # Parte B — o que você me manda aqui no chat
 
 Pode colar direto na conversa. **Nenhum desses é senha**: são identificadores que já ficam dentro do jogo.
@@ -202,7 +217,7 @@ Pode colar direto na conversa. **Nenhum desses é senha**: são identificadores 
 | B3 | **Chave de licenciamento** | texto longo começando com `MIIBIjANBgkq...` | A7, passo 3 |
 | B4 | **Imagens do Gemini** (opcional) | arquivos de imagem | `PROMPTS_GEMINI.md` |
 
-E os avisos: “**A1 feito**” e “**A2 feito**”.
+E os avisos: “**A1 feito**”, “**A2 feito**” e “**A12 feito**”.
 
 Com B1 + B2 eu ligo os anúncios reais. Com B3 eu ligo a verificação das compras.
 Cada vez eu faço o commit e o GitHub gera um `.aab` novo — aí você envia esse novo arquivo para o teste.

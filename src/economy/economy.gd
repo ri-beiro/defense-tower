@@ -4,7 +4,10 @@ extends RefCounted
 ## - Moedas ("credits"): vêm das corridas, missões, passe e conquistas; sorteiam e compram peças.
 ## - Peças de piloto ("tokens", chave antiga mantida para o save): juntam-se para recrutar pilotos.
 ## - Diamantes: premium, só por compra real ou anúncios (ver ShopSystem). Tudo o que antes era
-##   pago com Fragmentos ou Materiais (caixa de peça, vagas no inventário, maestria) custa diamantes.
+##   pago com Fragmentos ou Materiais (peça à escolha, vagas no inventário, maestria) custa diamantes.
+##   REGRA: nada pago com diamantes ou dinheiro tem resultado aleatório (ECA Digital, Lei
+##   15.211/2025, art. 20). O sorteio do Hangar só aceita Moedas, que não estão à venda nem são
+##   prêmio da trilha paga do passe.
 
 const CURRENCIES: Array[String] = ["credits", "tokens", "diamonds"]
 ## Moedas antigas que deixaram de existir: recompensas e saves antigos viram Moedas por esta taxa.
@@ -12,10 +15,10 @@ const LEGACY := {"fragments": 15, "materials": 40}
 const NAMES := {"credits": "Moedas", "tokens": "Peças de piloto", "diamonds": "Diamantes"}
 ## Para que serve cada moeda (aparece ao tocar na moeda da barra superior).
 const USES := {"credits": "Moedas: sorteiam e compram peças da nave.", "tokens": "Peças de piloto: junte para recrutar novos pilotos.",
-	"diamonds": "Diamantes: caixas, vagas, maestria e tudo da Loja."}
+	"diamonds": "Diamantes: peça à escolha, vagas, maestria e tudo da Loja."}
 const COLORS := {"credits": Color("ffc83d"), "tokens": Color("ff6a2a"), "diamonds": Color("5ee7ff")}
 const POS_MULT: Array[float] = [1.0, 0.8, 0.68, 0.58, 0.5, 0.44, 0.38, 0.33, 0.3, 0.28, 0.26, 0.24, 0.22, 0.21, 0.2, 0.2]
-const CRATE_COST := 25  ## diamantes
+const CHOICE_COST := 25  ## diamantes: peça à escolha do jogador (sem sorteio)
 ## Quanto vale cada ganho fora das corridas, em "sorteios" (fração do custo de um sorteio de peça).
 ## Assim o prêmio acompanha o avanço nas ligas sem nunca encher o bolso do jogador.
 const LEVEL_UP_DRAWS := 0.15
@@ -61,7 +64,7 @@ static func recover_cost(p: Dictionary, condition := 0.0) -> int:
 	return draws_value(p, COND_RECOVER_DRAWS * clampf(1.0 - condition / DriverSystem.COND_MAX, 0.0, 1.0))
 
 
-## Aplica uma recompensa. Retorna a lista de itens concedidos (inclui peças de caixas).
+## Aplica uma recompensa. Retorna a lista de itens concedidos (inclui as peças de um "kit").
 static func grant(p: Dictionary, reward: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
 	var out := {"parts": [], "level_ups": 0}
 	reward = resolve(p, reward)
@@ -76,9 +79,9 @@ static func grant(p: Dictionary, reward: Dictionary, rng: RandomNumberGenerator 
 		elif k == "xp":
 			out.level_ups = add_xp(p, int(reward.xp))
 			out.xp = int(reward.xp)
-		elif k == "part_crate":
-			for i in int(reward.part_crate):
-				out.parts.append(open_crate(p, rng))
+		elif k == "kit":
+			for cat in reward.kit:
+				out.parts.append(add_kit_part(p, String(cat)))
 		elif k == "part":
 			var part: Dictionary = reward.part
 			var uid := PartInventory.add_part(p, part.cat, int(part.level))
@@ -191,23 +194,22 @@ static func draw_part(p: Dictionary, rng: RandomNumberGenerator = null) -> Dicti
 	return {"uid": uid, "cat": cat, "level": lv, "level_up": up, "draw_level": dl}
 
 
-static func open_crate(p: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
-	if rng == null:
-		rng = RandomNumberGenerator.new()
-		rng.randomize()
-	var cat: String = ShipStats.CATS[rng.randi() % ShipStats.CATS.size()]
-	var lv := shop_level(p)
-	# 20% de chance de vir um nível acima (nunca acima de 12)
-	if rng.randf() < 0.2:
-		lv = mini(lv + 1, ShipStats.MAX_LEVEL - 1)
+## Peça definida (kit do passe, peça à escolha): no nível atual do Hangar, sem sorteio.
+static func add_kit_part(p: Dictionary, cat: String) -> Dictionary:
+	var lv := kit_level(p)
 	var uid := PartInventory.add_part(p, cat, lv)
 	return {"uid": uid, "cat": cat, "level": lv}
 
 
-static func buy_crate(p: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
-	if not spend(p, {"diamonds": CRATE_COST}):
+static func kit_level(p: Dictionary) -> int:
+	return draw_base(p)
+
+
+## Peça à escolha: o jogador vê a categoria e o nível antes de pagar.
+static func buy_choice(p: Dictionary, cat: String) -> Dictionary:
+	if not cat in ShipStats.CATS or inv_full(p) or not spend(p, {"diamonds": CHOICE_COST}):
 		return {}
-	return open_crate(p, rng)
+	return add_kit_part(p, cat)
 
 
 ## Parte do custo de um sorteio paga em Moedas por posição (1º = cerca de um terço de sorteio).

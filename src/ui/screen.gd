@@ -155,6 +155,16 @@ func modal_layer() -> Control:
 
 var _modals: Array[Control] = []
 
+## Botão voltar do Android: a tela pode tratar primeiro (fecha a janela de cima). false = sair da tela.
+func handle_back() -> bool:
+	for i in range(_modals.size() - 1, -1, -1):
+		if is_instance_valid(_modals[i]) and not _modals[i].is_queued_for_deletion():
+			_modals[i].queue_free()
+			_modals.remove_at(i)
+			return true
+	return false
+
+
 func _close_modals() -> void:
 	for m in _modals:
 		if is_instance_valid(m):
@@ -166,7 +176,19 @@ func _exit_tree() -> void:
 	_close_modals()
 
 
-func confirm(text: String, on_yes: Callable, yes_text := "CONFIRMAR") -> void:
+## Compra com dinheiro de verdade. Menor de idade (informado pela Play): pede o responsável antes.
+func buy_real(id: String) -> void:
+	if Billing.busy():
+		return
+	if Play.is_minor() and Play.purchases_allowed():
+		confirm("Esta compra usa dinheiro de verdade: %s por %s.\n\nChame seu responsável para autorizar." % [ShopSystem.product_name(id), Billing.price_text(id)],
+			func(): Billing.buy(id), "MEU RESPONSÁVEL AUTORIZOU")
+		return
+	Billing.buy(id)
+
+
+## Com stay_text, a pergunta é de sair ou apagar: o botão em destaque é o que não perde nada.
+func confirm(text: String, on_yes: Callable, yes_text := "CONFIRMAR", stay_text := "") -> void:
 	var layer := modal_layer()
 	var pnl := UI.panel(UI.PANEL2, 20, UI.LINE, 2, 28)
 	UI.place(pnl, Vector2(0.5, 0.5), Vector2(-300, -220), Vector2(600, 0))
@@ -177,12 +199,12 @@ func confirm(text: String, on_yes: Callable, yes_text := "CONFIRMAR") -> void:
 	var l := UI.label(text, 28, UI.TEXT, "Bold", HORIZONTAL_ALIGNMENT_CENTER)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
-	var yes := UI.button(yes_text, "primary")
+	var yes := UI.button(yes_text, "primary") if stay_text == "" else UI.button(yes_text, "ghost", 26, 76)
 	yes.pressed.connect(func():
 		layer.queue_free()
 		on_yes.call())
-	v.add_child(yes)
-	var no := UI.button("CANCELAR", "ghost", 26, 76)
+	var no := UI.button("CANCELAR", "ghost", 26, 76) if stay_text == "" else UI.button(stay_text, "primary")
 	no.pressed.connect(layer.queue_free)
-	v.add_child(no)
+	for b in ([yes, no] if stay_text == "" else [no, yes]):
+		v.add_child(b)
 	UI.pop(pnl)

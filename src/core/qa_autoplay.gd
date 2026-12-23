@@ -106,6 +106,8 @@ func _process(delta: float) -> void:
 					if not parts.is_empty():
 						cur.set("selected", int(parts[0].uid))
 						cur.call("refresh")
+				elif m == "back":
+					scene.call("go_back")
 				elif m.begins_with("inspect_"):
 					cur.call("_inspect", m.trim_prefix("inspect_"))
 				elif m.begins_with("install_"):
@@ -173,10 +175,42 @@ func _sim_swipe(q: PackedFloat64Array) -> void:
 		print("QA swipe -> ", scene.get("current_name"), " cena=", get_tree().current_scene.name, " x=", scene.get("current").position.x)
 
 
+## Tutorial da corrida (--qa-coach): fotografa cada lição e faz o gesto pedido.
+var _learn_t := 0.0
+var _learn_n := 0
+
+func _autolearn(sim: RaceSim, l: RaceCoach) -> void:
+	if l.coach == null:
+		_learn_t = 0.0
+		if sim.phase == RaceSim.Phase.RUNNING and l.step in [3, 4]:
+			return
+		if l.step == 5:
+			scene.hud.steer.emit(0, false)
+		return
+	_learn_t += get_process_delta_time()
+	if _learn_t < 1.1:
+		return
+	_learn_t = -99.0
+	get_viewport().get_texture().get_image().save_png("%s/lesson_%d.png" % [out_dir, _learn_n])
+	print("QA lição ", _learn_n, " passo ", l.step, " d=", sim.player.dist, " t=", sim.time)
+	_learn_n += 1
+	if sim.phase == RaceSim.Phase.GATE:
+		scene.hud._pick(0)
+	elif l.step == 1:
+		scene.hud.hold.emit(true)
+	elif l.step in [3, 4]:
+		scene.hud.steer.emit(1 if l.step == 3 else -1, true)
+	else:
+		l.coach.tapped.emit()
+
+
 func _autoplay() -> void:
 	if not ("sim" in scene) or scene.sim == null:
 		return
 	var sim: RaceSim = scene.sim
+	if is_instance_valid(scene.get("lesson")):
+		_autolearn(sim, scene.lesson)
+		return
 	if sim.phase == RaceSim.Phase.RUNNING and args().has("give") and not has_meta("given") and sim.time > float(args().get("giveat", 2.5)):
 		# --qa-give=escudo_lendario,missil_raro,rear,...: aplica cartas ao jogador (e "rear" põe um rival
 		# lento logo à frente na mesma faixa, para mostrar a batida traseira)

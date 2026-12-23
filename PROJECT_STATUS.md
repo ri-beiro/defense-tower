@@ -1,6 +1,6 @@
 # COSMO RACERS — PROJECT_STATUS
 
-Atualizado: 2026-12-17 · Godot 4.8-stable · GDScript tipado · renderizador Mobile · retrato 720×1280 (expande para qualquer proporção)
+Atualizado: 2026-12-23 · Godot 4.8-stable · GDScript tipado · renderizador Mobile · retrato 720×1280 (expande para qualquer proporção)
 
 ## Situação por fase
 
@@ -22,14 +22,15 @@ Atualizado: 2026-12-17 · Godot 4.8-stable · GDScript tipado · renderizador Mo
 project.godot            autoloads: Events, Save, Audio, GameManager
 scenes/main.tscn         MainMenu (showroom 3D + telas)      scenes/race.tscn  RaceScene
 data/*.json              cartas, pilotos, ligas/GP, circuitos, passe/missões/conquistas (gerados por tools/)
-src/core                 DataDB (dados em cache), Events (sinais globais), GameManager (fluxo menu↔corrida, aplica resultados), QAAutoplay
+src/core                 DataDB (dados em cache), Events (sinais globais), GameManager (fluxo menu↔corrida, aplica resultados), QAAutoplay,
+                         Play (faixa etária e avaliação da Play Store), AutoQuality (resolução/qualidade pela fluidez medida)
 src/racing               TrackData (Curve3D, curvatura), TrackBuilder (malhas da pista), EnvironmentBuilder (céu, luz, terreno, cenário),
                          RaceSim (simulação 60 Hz determinística), Racer, AIBrain, RaceSetup (grid/rivais), ChaseCamera, RaceVFX, RaceScene
 src/skills               CardSystem (ofertas, efeitos, mísseis/escudos, impulso, escolha da IA)
 src/vehicles             CarStats (níveis → atributos → física: fonte única), CarVisual (GLB por peça/tier, animação)
 src/upgrades             PartInventory (inventário, merge, equipar, vender, histórico)
 src/drivers              DriverSystem (atributos, maestria, condição, habilidades, recrutar)
-src/economy              Economy (moedas, recompensas, oficina, caixas)
+src/economy              Economy (moedas, recompensas, oficina, peças escolhidas), ShopSystem, Billing, Ads
 src/progression          LeagueSystem (etapas, estrelas, desbloqueio), PassSystem (temporadas, níveis, desafios)
 src/missions             MissionSystem (diárias com proteção de relógio, conquistas)
 src/grandprix            GrandPrix (campo fixo de 16, rodadas, pontos, classificação)
@@ -406,9 +407,28 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Correções**: botão "+5 vagas" saía da tela com o inventário vazio; ficha de alguns pilotos estourava a largura; mensagem de largada cobria a classificação em telas 16:9; 6º e 7º lugares recebiam o mesmo prêmio.
 - **Testes**: `test_difficulty_curve`, `test_rival_ships`, começo zerado em `test_progression`; `test_balance` mede cada etapa contra o alvo da liga.
 
+### Revisão 31 — auditoria completa e exigências da Play Store
+- **Nada pago é sorteado** (ECA Digital, Lei 15.211/2025, art. 20): saiu a caixa de peças de 25 diamantes. No lugar, **Escolher peça**
+  (Hangar, mesma peça e nível que o jogador tocou), ofertas do dia com peça e nível à vista e trilha premium com cada peça definida.
+  Diamantes não compram Moedas, então o sorteio do Hangar é só de quem joga. `test_nothing_paid_is_random` trava a regra.
+- **Faixa etária** (`src/core/play_services.gd` + `addons/CosmoPlay`): Play Age Signals pela ponte Java do Godot; até 12 anos sem compras nem
+  anúncios, 13–17 pede o responsável. Fica só na memória. Também traz a avaliação dentro do app (no máximo a cada 45 dias, após vitória).
+- **Anúncios** não personalizados e até PG. **Compras**: restaurar, recibos nos Ajustes, compra pendente avisada uma vez, nova consulta ao voltar ao app.
+  **Apagar progresso mantém** diamantes, recibos e passe comprados (`Profile.keep_purchases`).
+- **Celular**: botão voltar em toda tela (janela → tela anterior → “Sair?”), pausa ao sair do app com contagem 3-2-1 na volta, recuo da câmera e da barra de
+  gestos (`SafeArea`), qualidade automática que mede a fluidez da corrida e ajusta a resolução (`AutoQuality`), backup do Android, ícone temático.
+- **Tutorial** (`Coach`, `RaceCoach`): a Nadia ensina com holofote e mãozinha: turbo na largada, virar, não bater atrás, placa de turbo (com destaque na nave e na
+  placa de verdade), carta, e depois sortear, instalar e fundir no Hangar. Dá para pular; quem já jogava não vê.
+- **Recompensas** mostram o que a corrida aproximou (próximo sorteio, passe, missão) e uma dica quando o objetivo não foi cumprido.
+- **Início** com luz de vitrine na nave; perguntas de sair/apagar destacam a opção que não perde nada.
+- **Correção**: dois pórticos e túneis tinham pontos inválidos (NaN) na malha, que alguns celulares mostram como triângulos piscando.
+- **CI**: hangar e passeio completo pela interface (`tests/smoke_ui.gd`), AAB conferido em toda versão (`tools/ci/conferir_play.sh`: targetSdk, 16 KB, tamanho
+  por aparelho, permissões, classes do Google) e o jogo aberto e jogado num emulador Android (`tools/ci/emulador.sh`).
+- **Testes** novos: idade, avaliação, recuo de tela, qualidade automática, tutorial, compras após apagar o progresso, malhas sem pontos inválidos.
+
 ## Testes
 
-`godot --headless --path . -s res://tests/run_tests.gd` (≈2385 asserções; `-- <filtro> <parte>/<total>` roda só uma parte): pista/curvatura, troca de faixa, limites, turbo e
+`godot --headless --path . -s res://tests/run_tests.gd` (≈2630 asserções; `-- <filtro> <parte>/<total>` roda só uma parte): pista/curvatura, troca de faixa, limites, turbo e
 superaquecimento, portões/cartas (6 tipos × 4 raridades)/mísseis/escudos/impulso/saída de curva, batida traseira, IA, colisões, ultrapassagens, determinismo, corrida completa,
 merge (válido, 12+12=13, nível 13 não funde, categorias diferentes, mesma peça), pilotos/maestria/condição, economia, desbloqueios,
 save/load, save corrompido → backup, variedade dos traçados, portões e placas de turbo, migração, GP completo, passe, missões e relógio voltando, conquistas, e simulação de
@@ -429,5 +449,5 @@ por material licenciado sem mudar código (mesmos nomes de arquivo).
 - Play Store: seguir `docs/play-store/GUIA.md` (segredos da chave de upload, IDs do AdMob, produtos, chave de licenciamento, GitHub Pages).
 - Validar o APK em aparelhos reais (desempenho do renderizador Mobile, fallback para OpenGL em aparelhos sem Vulkan).
 - Substituir áudio sintetizado por gravações licenciadas; arte pintada para cartões.
-- LOD extra para cenário em aparelhos fracos (hoje: qualidade baixa reduz sombras, brilho, densidade e limita a 30 FPS).
-- Tutorial guiado na primeira corrida (hoje: dicas na contagem e no portão).
+- LOD extra para cenário em aparelhos fracos (hoje: a qualidade automática baixa a resolução em até 38% e, no último degrau, sombras, brilho e densidade).
+- Tradução para o inglês (hoje o jogo é só em português; a ficha em inglês já está escrita).

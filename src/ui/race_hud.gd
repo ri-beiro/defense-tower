@@ -40,6 +40,8 @@ var card_layer: Control
 var standings_panel: Control
 var last_summary: Dictionary = {}
 var pause_layer: Control
+var _resume_layer: Control     ## contagem 3-2-1 ao sair da pausa
+var _on_rewards := false
 var result_layer: Control
 var minimap: RaceMinimap
 var circuit_name := ""
@@ -55,11 +57,15 @@ var _hold_touch := {}          ## dedos segurando na contagem (turbo)
 var _keys_down: Array = []
 var _effect_cache := ""
 var _lane_hint_shown := false
+var safe := Vector2.ZERO
+var _bleeds: Array = []
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_apply_safe()
+	get_tree().create_timer(0.7).timeout.connect(_apply_safe)
 	_build_top()
 	_build_bottom()
 	_build_count()
@@ -75,6 +81,25 @@ func _ready() -> void:
 		feed.offset_bottom = y + 120.0
 	resized.connect(fit)
 	fit.call()
+
+
+## Recua o painel para longe da câmera e da barra de gestos (o mundo 3D continua em tela cheia).
+func _apply_safe() -> void:
+	safe = SafeArea.insets(get_viewport())
+	offset_top = safe.x
+	offset_bottom = -safe.y
+	for c in _bleeds:
+		if is_instance_valid(c):
+			_bleed(c)
+
+
+## Fundo que cobre a tela inteira, inclusive atrás do entalhe.
+func _bleed(c: Control) -> void:
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.offset_top = -safe.x
+	c.offset_bottom = safe.y
+	if not c in _bleeds:
+		_bleeds.append(c)
 
 
 func _shadow(l: Label, s := 3) -> Label:
@@ -218,7 +243,7 @@ func _build_bottom() -> void:
 	boost_fx.texture = gt
 	boost_fx.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	boost_fx.stretch_mode = TextureRect.STRETCH_SCALE
-	boost_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bleed(boost_fx)
 	boost_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	boost_fx.modulate.a = 0.0
 	add_child(boost_fx)
@@ -265,6 +290,11 @@ func show_lane_hint() -> void:
 	tw.tween_interval(3.0)
 	tw.tween_property(lane_hint, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(func(): lane_hint.visible = false)
+
+
+func lane_hint_off() -> void:
+	_lane_hint_shown = true
+	lane_hint.visible = false
 
 
 # ───────────────────────── entrada ─────────────────────────
@@ -379,7 +409,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				_keys_down.erase(d)
 				steer.emit(0 if _keys_down.is_empty() else int(_keys_down.back()), false)
 		elif ev.pressed and k == KEY_ESCAPE:
-			show_pause(pause_layer == null)
+			go_back()
 
 
 # ───────────────────────── atualização ─────────────────────────
@@ -892,7 +922,7 @@ func card_banner(c: Dictionary) -> void:
 	tw.tween_property(p, "modulate:a", 1.0, 0.15)
 	tw.chain().tween_property(p, "scale", Vector2.ONE, 0.1)
 	tw.chain().tween_interval(0.7)
-	var target := effects_box.global_position + Vector2(20, 10) if effects_box else Vector2(40, 1000)
+	var target := effects_box.position + Vector2(20, 10) if effects_box else Vector2(40, 1000)
 	tw.chain().set_parallel(true)
 	tw.tween_property(p, "position", target - p.size * 0.5, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(p, "scale", Vector2(0.25, 0.25), 0.35)
@@ -912,6 +942,17 @@ func _pick(i: int) -> void:
 
 # ───────────────────────── pausa ─────────────────────────
 
+## Botão voltar: pausa/continua na corrida; nos resultados, avança como o botão principal.
+func go_back() -> void:
+	if result_layer:
+		if _on_rewards:
+			continue_requested.emit()
+		else:
+			_rewards_page(last_summary)
+	elif _resume_layer == null:
+		show_pause(pause_layer == null)
+
+
 func show_pause(on: bool) -> void:
 	if result_layer:
 		return
@@ -920,8 +961,14 @@ func show_pause(on: bool) -> void:
 		if pause_layer:
 			pause_layer.queue_free()
 			pause_layer = null
+			if _is_running():
+				_resume_count()
+				return
 		pause_toggled.emit(false)
 		return
+	if _resume_layer:
+		_resume_layer.queue_free()
+		_resume_layer = null
 	if pause_layer:
 		return
 	pause_layer = Control.new()
@@ -930,7 +977,7 @@ func show_pause(on: bool) -> void:
 	add_child(pause_layer)
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.75)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bleed(dim)
 	pause_layer.add_child(dim)
 	var pn := UI.panel(UI.PANEL2, 30, UI.CYAN.darkened(0.1), 3, 30)
 	UI.place(pn, Vector2(0.5, 0.5), Vector2(-280, -300), Vector2(560, 0))
@@ -951,6 +998,32 @@ func show_pause(on: bool) -> void:
 	b3.pressed.connect(func(): quit_requested.emit())
 	v.add_child(b3)
 	pause_toggled.emit(true)
+
+
+## Volta da pausa com 3, 2, 1: dá tempo de pôr o dedo na tela antes de a nave acelerar.
+func _resume_count() -> void:
+	_resume_layer = Control.new()
+	_resume_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_resume_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_resume_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_resume_layer)
+	var l := _shadow(UI.label("3", 200, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER), 6)
+	UI.place(l, Vector2(0.5, 0.5), Vector2(-300, -160), Vector2(600, 260))
+	l.pivot_offset = Vector2(300, 130)
+	_resume_layer.add_child(l)
+	var me := _resume_layer
+	var tw := l.create_tween()
+	for n in [3, 2, 1]:
+		tw.tween_callback(func():
+			l.text = str(n)
+			l.scale = Vector2(1.5, 1.5)
+			Audio.play("count", -6.0, 1.0, 0.0))
+		tw.tween_property(l, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func():
+		if _resume_layer == me:
+			_resume_layer = null
+			me.queue_free()
+			pause_toggled.emit(false))
 
 
 # ───────────────────────── resultados ─────────────────────────
@@ -977,7 +1050,7 @@ func show_results(s: Dictionary) -> void:
 	bm.set_shader_parameter("accent2", Color("c03dff") if good else Color("5a3dff"))
 	bm.set_shader_parameter("planet_y", 1.02)
 	dim.material = bm
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bleed(dim)
 	dim.resized.connect(func(): bm.set_shader_parameter("aspect", dim.size.x / maxf(1.0, dim.size.y)))
 	result_layer.add_child(dim)
 	dim.modulate.a = 0.0
@@ -1009,6 +1082,7 @@ static func _gap_text(t: float, best: float) -> String:
 
 ## Página 1: pódio com os três primeiros (retratos, coroa, blocos) e a lista do resto.
 func _podium_page(s: Dictionary) -> void:
+	_on_rewards = false
 	var page := _page()
 	var results: Array = s.results
 	var pos := int(s.pos)
@@ -1161,6 +1235,7 @@ func _confetti(page: Control) -> void:
 
 ## Página 2: resultado, objetivo e recompensas em cartões.
 func _rewards_page(s: Dictionary) -> void:
+	_on_rewards = true
 	var page := _page()
 	var pos := int(s.pos)
 	var v := UI.vbox(14)
@@ -1263,6 +1338,9 @@ func _rewards_page(s: Dictionary) -> void:
 	gc.custom_minimum_size = Vector2(gw, 0)
 	gc.add_child(grid)
 	v.add_child(gc)
+	if size.y > 1330.0:
+		v.add_child(UI.spacer(4))
+		v.add_child(_next_goals(s))
 	UI.pop(big, 0.5)
 	var bb := UI.vbox(12)
 	bb.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -1286,6 +1364,62 @@ func _rewards_page(s: Dictionary) -> void:
 		row.add_child(rep)
 	bb.add_child(row)
 	Audio.play("reward", -4.0)
+
+
+## O que esta corrida aproximou: próximo sorteio, passe e missão do dia. Objetivo não cumprido vem
+## com uma dica prática. (Só em telas altas, onde sobra espaço.)
+func _next_goals(s: Dictionary) -> Control:
+	var pr := GameManager.p()
+	var box := UI.vbox(10)
+	var rows: Array = []
+	var cost := Economy.draw_cost(pr)
+	var have := int(pr.currencies.credits)
+	rows.append(["wrench", "Sorteio de peça pronto!" if have >= cost else "Próximo sorteio de peça", clampf(float(have) / cost, 0.0, 1.0), "%s / %s" % [UI.fmt_int(mini(have, cost)), UI.fmt_int(cost)], UI.GOLD])
+	var lv := PassSystem.levels()
+	var pl := int(pr.pass.level)
+	if pl < lv.size():
+		rows.append(["ticket", "Passe: nível %d" % (pl + 1), clampf(float(pr.pass.xp) / float(lv[pl].xp), 0.0, 1.0), "%d / %d XP" % [int(pr.pass.xp), int(lv[pl].xp)], Color("a06bff")])
+	var best := {}
+	var bk := -1.0
+	for m in pr.missions.list:
+		var q := clampf(float(MissionSystem.progress(pr, m)) / maxf(1.0, float(m.target)), 0.0, 1.0)
+		if not m.claimed and q > bk:
+			bk = q
+			best = m
+	if not best.is_empty():
+		rows.append(["target", String(best.desc) if bk < 1.0 else "Missão pronta para resgatar!", bk, "%d / %d" % [mini(int(MissionSystem.progress(pr, best)), int(best.target)), int(best.target)], UI.GREEN])
+	if not s.league.is_empty() and not s.league.completed:
+		var rec := int(DataDB.stage(int(GameManager.race_request.get("stage", 1))).get("recommended_power", 0))
+		var pw := GameManager.player_power()
+		var tip := "Dica: sua nave tem potência %d e a etapa pede %d. Sorteie e funda peças no Hangar." % [pw, rec] if pw < rec else "Dica: segure o turbo na largada até o verde e passe por cima das placas brilhantes."
+		var tl := UI.label(tip, 21, UI.YELLOW, "Bold")
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(tl)
+	for i in rows.size():
+		var r: Array = rows[i]
+		var pnl := PanelContainer.new()
+		pnl.add_theme_stylebox_override("panel", SkinBox.make(Color(0.07, 0.105, 0.23, 0.92), 18, Color(1, 1, 1, 0.12), 2, 4.0, 0.0, 0.06, 12))
+		var h := UI.hbox(14)
+		pnl.add_child(h)
+		var ic := MenuIcon.new().setup(r[0])
+		ic.custom_minimum_size = Vector2(52, 52)
+		h.add_child(ic)
+		var vv := UI.vbox(5)
+		vv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vv.alignment = BoxContainer.ALIGNMENT_CENTER
+		var th := UI.hbox(8)
+		var nm := UI.label(r[1], 22, Color.WHITE, "Bold")
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nm.clip_text = true
+		th.add_child(nm)
+		th.add_child(UI.label(r[3], 20, (r[4] as Color).lightened(0.3), "Black"))
+		vv.add_child(th)
+		var b := UI.bar(0.0, r[4], 14)
+		vv.add_child(b)
+		b.create_tween().tween_property(b, "value", float(r[2]), 0.8).set_delay(0.7 + 0.15 * i).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		h.add_child(vv)
+		box.add_child(pnl)
+	return box
 
 
 func _reward_card(title: String, icon: Control, amount: String, col: Color) -> Control:

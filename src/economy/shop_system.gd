@@ -4,7 +4,8 @@ extends RefCounted
 ## - Todo jogador começa com 0 diamantes.
 ## - Diamantes só entram por compra com dinheiro real (Google Play Billing, ver Billing)
 ##   ou assistindo anúncios: no máximo AD_DAILY_CAP diamantes por dia.
-## - Presente diário grátis (não é compra) e 2 ofertas do dia (renovam pela data).
+## - Presente diário grátis (não é compra) e 2 peças do dia (renovam pela data). O cartão mostra
+##   a peça e o nível exatos: nada que se paga aqui é sorteado.
 ## - Pacotes de Peças de piloto com preço fixo em diamantes.
 
 ## Pacotes fixos: moeda entregue e preço em diamantes.
@@ -13,8 +14,8 @@ const PACKS := [
 	{"id": "tok_m", "give": {"tokens": 5}, "price": 60},
 	{"id": "tok_l", "give": {"tokens": 12}, "price": 130},
 ]
-const CRATE_PRICE := Economy.CRATE_COST
-const PART_PRICE := 40
+const PART_PRICE := 20       ## peça do dia (nível do Hangar), abaixo da peça à escolha
+const PART_PLUS_PRICE := 40  ## peça do dia um nível acima
 const GIFT_DRAWS := 0.15  ## presente diário, em fração de sorteio
 
 ## Pacotes de diamantes vendidos por dinheiro real. Os ids precisam existir como
@@ -75,21 +76,26 @@ static func bought_today(p: Dictionary, id: String) -> bool:
 	return (p.shop.get("bought", []) as Array).has(id)
 
 
-## Ofertas do dia (determinísticas pela data): presente grátis, caixa de peça e uma peça
-## de categoria sorteada no nível da Oficina com desconto.
+## Ofertas do dia (determinísticas pela data): presente grátis, uma peça no nível do Hangar e
+## outra, de categoria diferente, um nível acima.
 static func daily_offers(p: Dictionary, now: int) -> Array:
 	refresh(p, now)
 	var key := String(p.shop.day)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(key)
-	var cat: String = ShipStats.CATS[rng.randi() % ShipStats.CATS.size()]
+	var a := rng.randi() % ShipStats.CATS.size()
+	var b := (a + 1 + rng.randi() % (ShipStats.CATS.size() - 1)) % ShipStats.CATS.size()
 	var lv := Economy.draw_base(p)
 	return [
 		{"id": "gift", "kind": "gift", "title": "Presente diário", "give": {"credits": Economy.draws_value(p, GIFT_DRAWS)}, "cost": {}},
-		{"id": "crate", "kind": "crate", "title": "Caixa de peça", "give": {"part_crate": 1}, "cost": {"diamonds": CRATE_PRICE}},
-		{"id": "part", "kind": "part", "title": "%s nível %d" % [ShipStats.CAT_NAMES[cat], lv], "cat": cat, "level": lv,
-			"give": {"part": {"cat": cat, "level": lv}}, "cost": {"diamonds": PART_PRICE}},
+		_part_offer("part", ShipStats.CATS[a], lv, PART_PRICE),
+		_part_offer("part_plus", ShipStats.CATS[b], mini(lv + 1, ShipStats.MAX_LEVEL - 1), PART_PLUS_PRICE),
 	]
+
+
+static func _part_offer(id: String, cat: String, lv: int, price: int) -> Dictionary:
+	return {"id": id, "kind": "part", "title": "%s nível %d" % [ShipStats.CAT_NAMES[cat], lv], "cat": cat, "level": lv,
+		"give": {"part": {"cat": cat, "level": lv}}, "cost": {"diamonds": price}}
 
 
 ## Compra (ou resgata) uma oferta do dia. Retorna o resultado de Economy.grant ou {}.
@@ -100,9 +106,8 @@ static func buy_offer(p: Dictionary, now: int, id: String) -> Dictionary:
 			continue
 		if bought_today(p, id):
 			return {}
-		if o.give.has("part") or o.give.has("part_crate"):
-			if Economy.inv_full(p):
-				return {}
+		if o.give.has("part") and Economy.inv_full(p):
+			return {}
 		if not Economy.spend(p, o.cost):
 			return {}
 		(p.shop.bought as Array).append(id)
@@ -139,6 +144,11 @@ static func product_ids() -> PackedStringArray:
 	return out
 
 
+## Nome do produto para recibos e avisos.
+static func product_name(id: String) -> String:
+	return "Passe Premium" if id == PassSystem.PRODUCT else "%d diamantes" % int(diamond_pack(id).get("diamonds", 0))
+
+
 ## Preço de referência, mostrado enquanto a Play Store não responde.
 static func ref_price(id: String) -> String:
 	return PassSystem.PRICE_REF if id == PassSystem.PRODUCT else String(diamond_pack(id).get("brl", ""))
@@ -163,6 +173,10 @@ static func grant_purchase(p: Dictionary, token: String, product_ids: Array) -> 
 	granted.append(token)
 	if granted.size() > 200:
 		granted.pop_front()
+	# recibo local (Ajustes › Compras): o que chegou e quando
+	for id in product_ids:
+		(p.shop.history as Array).push_front({"id": String(id), "ts": int(Time.get_unix_time_from_system())})
+	(p.shop.history as Array).resize(mini((p.shop.history as Array).size(), 20))
 	for i in passes:
 		PassSystem.activate(p)
 	if total > 0:

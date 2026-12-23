@@ -5,6 +5,8 @@ extends Screen
 
 
 func build() -> void:
+	if not Billing.failed.is_connected(_warn):
+		Billing.failed.connect(_warn)
 	var v := scroll_area()
 	var s: Dictionary = p().settings
 	section("Áudio")
@@ -24,13 +26,31 @@ func build() -> void:
 	var qs := ["auto", "low", "medium", "high"]
 	c.add_child(UI.label("Qualidade", 25, UI.TEXT, "Black"))
 	c.add_child(ListKit.tabs(["Auto", "Baixa", "Média", "Alta"], maxi(0, qs.find(String(s.quality))), func(i):
+		for k in ["auto_level", "auto_good", "auto_need", "auto_tried"]:
+			p().settings.erase(k)      # escolher de novo recomeça a medição do zero
 		_put("quality", qs[i])
 		refresh(), [], accent()))
-	c.add_child(_note("Automática escolhe pelo aparelho. Baixa limita a 30 quadros por segundo e poupa bateria."))
+	c.add_child(_note("Automática mede a fluidez na corrida e ajusta sozinha. Baixa limita a 30 quadros por segundo e poupa bateria."))
+	section("Compras")
+	c = _card(v)
+	c.add_child(_note("Diamantes e passe comprados ficam neste perfil. Pagou e não chegou? Toque em restaurar. Reembolsos e pagamentos são feitos no Google Play."))
+	var hist: Array = pr_shop().get("history", [])
+	for e in hist.slice(0, 5):
+		var hr := UI.hbox(10)
+		hr.add_child(UI.label(ShopSystem.product_name(String(e.id)), 22, UI.TEXT, "Bold"))
+		hr.add_child(UI.spacer())
+		hr.add_child(UI.label(Time.get_date_string_from_unix_time(int(e.ts)), 20, UI.MUTED, "SemiBold"))
+		c.add_child(hr)
+	var rb := UI.button("RESTAURAR COMPRAS", "secondary", 24, 76)
+	rb.pressed.connect(func():
+		if Billing.restore():
+			toast("Consultando a Play Store…", "info"))
+	c.add_child(rb)
 	section("Progresso")
 	c = _card(v)
 	var pr := p()
-	var info := UI.label("Perfil salvo neste aparelho (offline). Versão do save: %d · Corridas: %d · Último salvamento: %s" % [int(pr.version), int(pr.stats.races), Time.get_datetime_string_from_unix_time(int(pr.updated)).replace("T", " ")], 20, UI.MUTED, "SemiBold")
+	var when := Time.get_datetime_dict_from_unix_time(int(pr.updated) + int(Time.get_time_zone_from_system().bias) * 60)
+	var info := UI.label("O jogo salva sozinho neste aparelho. %s corridas · último salvamento em %02d/%02d às %02d:%02d." % [UI.fmt_int(int(pr.stats.races)), when.day, when.month, when.hour, when.minute], 20, UI.MUTED, "SemiBold")
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	c.add_child(info)
 	var save_b := UI.button("SALVAR AGORA", "green", 26, 80)
@@ -41,17 +61,18 @@ func build() -> void:
 	var del := UI.button("APAGAR PROGRESSO", "ghost", 24, 76)
 	del.add_theme_color_override("font_color", Color("ff6060"))
 	del.pressed.connect(func():
-		confirm("Apagar TODO o progresso? Peças, pilotos, ligas e moedas serão perdidos. Esta ação não pode ser desfeita.", func():
+		confirm("Apagar TODO o progresso? Peças, pilotos, ligas e moedas voltam ao zero e não dá para desfazer.\n\nDiamantes e passe comprados continuam com você.", func():
 			confirm("Tem certeza absoluta?", func():
 				Save.reset_progress()
 				GameManager.refresh_time_systems()
 				Events.profile_changed.emit()
 				toast("Progresso apagado. Novo perfil criado.", "warn")
-				go("home"), "APAGAR"), "CONTINUAR"))
+				go("home"), "APAGAR TUDO", "MANTER MEU PROGRESSO"), "QUERO APAGAR", "MANTER MEU PROGRESSO"))
 	c.add_child(del)
-	section("Privacidade")
+	section("Privacidade e segurança")
 	c = _card(v)
-	var pv := UI.label("Seu progresso fica só neste aparelho. Anúncios (AdMob) e pagamentos (Google Play) seguem as políticas do Google.", 20, UI.MUTED, "SemiBold")
+	c.add_child(_note("Jogo para maiores de 13 anos. Responsáveis podem limitar compras e tempo de tela no app Google Play (Família) e no Family Link."))
+	var pv := UI.label("Seu progresso fica neste aparelho e na cópia de segurança do Android. Os anúncios são opcionais e não usam seu perfil. Anúncios (AdMob) e pagamentos (Google Play) seguem as políticas do Google.", 20, UI.MUTED, "SemiBold")
 	pv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	c.add_child(pv)
 	var pol := UI.button("POLÍTICA DE PRIVACIDADE", "secondary", 24, 76)
@@ -69,11 +90,19 @@ func build() -> void:
 	v.add_child(UI.spacer(24))
 
 
+func pr_shop() -> Dictionary:
+	return p().shop
+
+
 func _put(k: String, val) -> void:
 	p().settings[k] = val
 	Save.mark_dirty()
 	Audio.apply_settings()
 	Events.settings_changed.emit()
+
+
+func _warn(msg: String) -> void:
+	toast(msg, "warn")
 
 
 func _card(v: VBoxContainer) -> VBoxContainer:

@@ -190,23 +190,39 @@ GP = {
 
 # ───────────────────────────── PASSE / MISSÕES / CONQUISTAS ─────────────────────────────
 # "draws" = fração do custo de um sorteio de peça no nível atual do jogador (Economy.resolve).
+# "kit" = peças definidas (nada sorteado) no nível atual do Hangar: tudo o que é pago mostra
+# exatamente o que entrega (ECA Digital, Lei 15.211/2025, veda caixa aleatória paga em jogo
+# acessível a menores). A trilha paga também não dá Moedas, porque Moedas compram sorteio.
+KIT_ORDER = ["thruster", "wings", "hull", "shield", "reactor"]
+
+
 def pass_levels():
     out = []
+    turn = 0
+
+    def kit(n):
+        nonlocal turn
+        cats = [KIT_ORDER[(turn + i) % len(KIT_ORDER)] for i in range(n)]
+        turn += n
+        return cats
+
     for lv in range(1, 31):
-        # trilha grátis: um agrado pequeno por nível; caixas só na metade e no fim
+        # trilha grátis: um agrado pequeno por nível; peças só na metade e no fim
         if lv in (15, 30):
-            free = {"part_crate": 1}
+            free = {"kit": ["wings" if lv == 15 else "thruster"]}
         elif lv in (10, 20, 25):
             free = {"tokens": 1}
         else:
             free = {"draws": 0.2 if lv % 5 == 0 else (0.15 if lv % 2 == 0 else 0.1)}
-        # trilha premium: caixas, peças de piloto, diamantes e bem mais Moedas
+        # trilha premium: peças da nave definidas, peças de piloto e diamantes
         if lv % 5 == 0:
-            prem = {"part_crate": 2 if lv == 30 else 1, "diamonds": {5: 15, 10: 20, 15: 20, 20: 25, 25: 30, 30: 50}[lv]}
+            prem = {"kit": kit(2 if lv == 30 else 1), "diamonds": {5: 15, 10: 20, 15: 20, 20: 25, 25: 30, 30: 50}[lv]}
         elif lv % 5 == 3:
             prem = {"tokens": 2 if lv < 20 else 3}
+        elif lv % 5 == 2:
+            prem = {"diamonds": 5}
         else:
-            prem = {"draws": 0.5 if lv < 16 else 0.7}
+            prem = {"kit": kit(1)}
         out.append({"level": lv, "xp": 280 + 12 * lv, "reward": free, "premium": prem})
     return out
 

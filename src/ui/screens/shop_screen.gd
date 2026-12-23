@@ -108,8 +108,6 @@ func _offer_tile(o: Dictionary, now: int) -> Control:
 	match o.kind:
 		"gift":
 			art = ListKit.img("gift", 84, done)
-		"crate":
-			art = ListKit.img("package", 84, done)
 		_:
 			var mi := MenuIcon.new().part(String(o.cat), int(o.level))
 			mi.custom_minimum_size = Vector2(84, 84)
@@ -124,11 +122,8 @@ func _offer_tile(o: Dictionary, now: int) -> Control:
 		var rc := ListKit.reward_chips(o.give, 18, done)
 		rc.alignment = BoxContainer.ALIGNMENT_CENTER
 		vv.add_child(rc)
-	elif o.kind == "part":
-		var off := UI.label("peça do dia", 17, UI.GREEN, "Black", HORIZONTAL_ALIGNMENT_CENTER)
-		vv.add_child(off)
 	else:
-		vv.add_child(UI.label("peça aleatória", 17, UI.METAL, "Bold", HORIZONTAL_ALIGNMENT_CENTER))
+		vv.add_child(UI.label("um nível acima" if o.id == "part_plus" else "peça do dia", 18, UI.GOLD if o.id == "part_plus" else UI.GREEN, "Black", HORIZONTAL_ALIGNMENT_CENTER))
 	var b: Button
 	if done:
 		b = UI.button("", "disabled", 20, 58)
@@ -142,7 +137,7 @@ func _offer_tile(o: Dictionary, now: int) -> Control:
 		if ShopSystem.bought_today(pr, o.id):
 			toast("Volte amanhã para uma nova oferta.", "warn")
 			return
-		if (o.give.has("part") or o.give.has("part_crate")) and Economy.inv_full(pr):
+		if o.give.has("part") and Economy.inv_full(pr):
 			toast("Inventário cheio: funda ou venda peças no Hangar.", "warn")
 			Audio.play("error")
 			return
@@ -252,8 +247,14 @@ func _diamond_section(v: VBoxContainer) -> void:
 	head.add_child(_title("Diamantes"))
 	head.add_child(UI.currency_chip("diamonds", int(pr.currencies.get("diamonds", 0)), 24))
 	v.add_child(head)
-	v.add_child(UI.label("Todos os itens da loja são comprados com diamantes", 18, UI.MUTED, "SemiBold"))
-	v.add_child(_ad_card())
+	v.add_child(UI.label("Você sempre vê o que vai levar: nada na loja é sorteado", 18, UI.MUTED, "SemiBold"))
+	if Play.ads_allowed():
+		v.add_child(_ad_card())
+	if not Play.purchases_allowed():
+		var off := UI.label("Compras com dinheiro não estão disponíveis para esta conta.", 20, UI.MUTED, "Bold")
+		off.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(off)
+		return
 	for r in 2:
 		var row := UI.hbox(12)
 		for i in 3:
@@ -328,10 +329,7 @@ func _diamond_tile(k: Dictionary, i: int) -> Control:
 	vv.add_child(stack)
 	vv.add_child(UI.label(UI.fmt_int(int(k.diamonds)), 30, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
 	var b := _price_button({}, Billing.price_text(String(k.id)), not Billing.busy())
-	b.pressed.connect(func():
-		if Billing.busy():
-			return
-		Billing.buy(String(k.id)))
+	b.pressed.connect(func(): buy_real(String(k.id)))
 	vv.add_child(b)
 	return pnl
 

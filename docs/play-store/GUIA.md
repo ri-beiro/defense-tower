@@ -12,8 +12,14 @@ Faça na ordem. Cada etapa diz **onde clicar** e **o que colar**.
 | Compras com Google Play Faturamento (Billing Library 9.1, plugin oficial 3.3.0) | `addons/GodotGooglePlayBilling`, `src/economy/billing.gd` |
 | Verificação da assinatura da compra (chave de licenciamento) | `Billing.verify_signature` |
 | Anúncio premiado do AdMob + formulário de consentimento (UMP) | `addons/AdmobPlugin`, `src/economy/ads.gd` |
-| Botão “Privacidade dos anúncios” e link da política | Configurações › Privacidade |
-| Tabela de probabilidades da caixa (exigência para itens aleatórios) | Hangar › Probabilidades |
+| Botão “Privacidade dos anúncios” e link da política | Ajustes › Privacidade e segurança |
+| Nada pago é sorteado (ECA Digital, Lei 15.211/2025, art. 20) | Loja, Passe e “Escolher peça” mostram o item exato; teste `test_nothing_paid_is_random` |
+| Faixa etária informada pela Play (obrigatória no Brasil a partir de janeiro de 2027) | `src/core/play_services.gd`, `addons/CosmoPlay` |
+| Anúncios não personalizados, classificação até PG | `config/monetizacao.cfg` |
+| Restaurar compras e recibos; compra pendente ou interrompida é entregue depois | Ajustes › Compras, `src/economy/billing.gd` |
+| Backup do progresso na conta Google do jogador; ícone temático (Android 13+) | `export_presets.cfg` |
+| Botão voltar, pausa ao sair do app, recorte da câmera, qualidade que se ajusta sozinha | `src/ui/safe_area.gd`, `src/core/auto_quality.gd` |
+| Conferência automática das exigências da Play a cada versão (targetSdk, 16 KB, tamanho, permissões) e teste num Android de verdade | `tools/ci/`, `.github/workflows/android.yml` |
 | targetSdk 36 (Android 16), minSdk 24, pacote `com.cosmoracers.game` | `export_presets.cfg` |
 | Build AAB assinado para a Play Store, automático a cada push | `.github/workflows/android.yml` |
 | Política de privacidade (pt-BR + inglês) | `docs/privacidade.html` |
@@ -125,7 +131,7 @@ Então **primeiro faça o passo 8 (teste interno)** e depois volte aqui.
    `claude/trusting-turing-n7lv2g`, pasta **`/docs`** → **Save**.
 2. Em 1–2 minutos o endereço fica no ar:
    **https://ri-beiro.github.io/defense-tower/privacidade.html**
-   (é o mesmo que já está em `config/monetizacao.cfg` e no botão das Configurações do jogo).
+   (é o mesmo que já está em `config/monetizacao.cfg` e no botão dos Ajustes do jogo).
 3. A política não mostra e-mail: ela orienta o jogador a usar o **e-mail de contato da página da Play Store**.
    Por isso, na ficha (passo 9), use um e-mail de contato que você queira tornar público (pode ser um e-mail
    criado só para o jogo).
@@ -180,11 +186,24 @@ Para publicar: baixe o `cosmoracers.aab` da Release mais nova e envie em uma nov
 Para mudar o nome da versão mostrado na loja, altere `version/name` nos dois presets de `export_presets.cfg`
 e `config/version` em `project.godot`.
 
-## Opcional: app-ads.txt
+## 12. app-ads.txt (o AdMob exige para liberar os anúncios de apps novos)
 
-O AdMob recomenda publicar um `app-ads.txt` na **raiz** do domínio do site do desenvolvedor informado na Play Store.
-Um endereço de projeto (`ri-beiro.github.io/defense-tower/`) não é raiz; para isso seria preciso um site próprio
-(ex.: repositório `ri-beiro.github.io` ou um domínio). Sem ele os anúncios funcionam, mas o AdMob pode mostrar um aviso.
+O AdMob procura o arquivo `app-ads.txt` na **raiz** do site informado na ficha da Play Store. O endereço do projeto
+(`ri-beiro.github.io/defense-tower/`) não é raiz, então o arquivo precisa morar num segundo repositório:
+
+1. No GitHub, crie um repositório **público** chamado exatamente `ri-beiro.github.io`.
+2. No AdMob: **Apps › Ver todos os apps › app-ads.txt › Como configurar** → copie a linha
+   (formato `google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0`).
+3. No repositório novo: **Add file › Create new file** → nome `app-ads.txt` → cole a linha → **Commit**.
+4. Confira em 2 minutos: `https://ri-beiro.github.io/app-ads.txt`. O AdMob leva até 24 h para reconhecer.
+
+O site na ficha da Play Store precisa ser `https://ri-beiro.github.io/defense-tower/` (o AdMob usa só a parte `ri-beiro.github.io`).
+
+## Instalar o APK de teste fora da Play Store
+
+Desde 30/09/2026, no Brasil, o Android só instala direto apps de desenvolvedores verificados. O APK das Releases é assinado com
+chave de teste, então o celular pode pedir o “fluxo avançado” (ativar nas opções do desenvolvedor e esperar 24 h).
+**O caminho simples é o teste interno do Play Console (passo 8)**: instala e atualiza pela própria Play Store, sem aviso nenhum.
 
 ## Problemas comuns
 

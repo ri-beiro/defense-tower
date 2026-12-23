@@ -143,7 +143,7 @@ func _offer(pr: Dictionary, level: int) -> Control:
 	# total da trilha premium em quatro blocos
 	var tot := PassSystem.track_total(pr, true)
 	var row := UI.hbox(10)
-	for it in [["diamonds", "Diamantes"], ["part_crate", "Caixas"], ["tokens", "Peças de piloto"], ["credits", "Moedas"]]:
+	for it in [["diamonds", "Diamantes"], ["kit", "Peças da nave"], ["tokens", "Peças de piloto"], ["xp", "XP do passe"]]:
 		var c := PanelContainer.new()
 		c.add_theme_stylebox_override("panel", UI.box(Color(0.05, 0.02, 0.14, 0.55), 16, Color(1, 1, 1, 0.14), 1, 8))
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -151,15 +151,13 @@ func _offer(pr: Dictionary, level: int) -> Control:
 		var ic := reward_icon(it[0], 50.0)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.add_child(ic)
-		cv.add_child(UI.label(UI.fmt_int(int(tot.get(it[0], 0))), 24, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
+		cv.add_child(UI.label("+20%" if it[0] == "xp" else UI.fmt_int(int(tot.get(it[0], 0))), 24, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER))
 		cv.add_child(UI.label(it[1], 15, Color("cbbcf5"), "Bold", HORIZONTAL_ALIGNMENT_CENTER))
 		c.add_child(cv)
 		row.add_child(c)
 	v.add_child(row)
 	var b := UI.button("COMPRAR  ·  %s" % Billing.price_text(PassSystem.PRODUCT), "gold" if not Billing.busy() else "disabled", 28, 86)
-	b.pressed.connect(func():
-		if not Billing.busy():
-			Billing.buy(PassSystem.PRODUCT))
+	b.pressed.connect(func(): buy_real(PassSystem.PRODUCT))
 	v.add_child(b)
 	var note := "Compra única, vale até o fim desta temporada (%s)." % _time_left(pr, GameManager.now())
 	if level > 0:
@@ -220,8 +218,10 @@ func _track(v: VBoxContainer, lv: Array, level: int) -> Control:
 
 
 static func reward_icon(kind: String, sz: float) -> Control:
-	if kind == "part_crate":
-		return ListKit.img("gift", sz)
+	if kind == "kit":
+		return ListKit.img("package", sz)
+	if kind == "xp":
+		return ListKit.img("glowing_star", sz)
 	var ic := CurrencyIcon.new()
 	ic.kind = kind
 	ic.custom_minimum_size = Vector2(sz, sz)
@@ -262,8 +262,27 @@ func _tile(n: int, prem: bool) -> Control:
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(h)
 	var r := Economy.resolve(pr, PassSystem.reward(n, prem))
-	var two := r.size() > 1
-	for k in ["part_crate", "diamonds", "tokens", "credits"]:
+	var kit: Array = r.get("kit", [])
+	var two := r.size() > 1 or kit.size() > 1
+	# peças do kit: a arte da peça de verdade e o nível que ela vai ter (nada sorteado)
+	for cat in kit:
+		var kl := Economy.kit_level(pr)
+		var kb: BoxContainer = UI.vbox(0) if two else UI.hbox(6)
+		kb.alignment = BoxContainer.ALIGNMENT_CENTER
+		kb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pi := MenuIcon.new().part(String(cat), kl)
+		var ps := 48.0 if ready else 58.0
+		pi.custom_minimum_size = Vector2(ps, ps)
+		pi.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		pi.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		kb.add_child(pi)
+		if not (ready and two):
+			var kn := UI.label("Nv %d" % kl, 20 if two else 24, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
+			kn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			kb.add_child(kn)
+		h.add_child(kb)
+	for k in ["diamonds", "tokens", "credits"]:
 		if int(r.get(k, 0)) <= 0:
 			continue
 		var one: BoxContainer = UI.vbox(0) if two else UI.hbox(6)
@@ -273,7 +292,7 @@ func _tile(n: int, prem: bool) -> Control:
 		var ic := reward_icon(k, isz)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		one.add_child(ic)
-		var amount := ("x%d" if k == "part_crate" else "%s") % (int(r[k]) if k == "part_crate" else UI.fmt_int(int(r[k])))
+		var amount := UI.fmt_int(int(r[k]))
 		if not (ready and two):
 			var al := UI.label(amount, 22 if two else 28, Color.WHITE, "Black", HORIZONTAL_ALIGNMENT_CENTER)
 			al.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -319,7 +338,7 @@ func _tile(n: int, prem: bool) -> Control:
 	return wrap
 
 
-## Texto do que foi recebido, com o nome das peças que saíram das caixas.
+## Texto do que foi recebido, com o nome das peças da nave.
 func _got_text(r: Dictionary) -> String:
 	var t: Array[String] = []
 	for k in ["credits", "tokens", "diamonds"]:

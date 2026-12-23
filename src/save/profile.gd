@@ -26,10 +26,11 @@ static func create(now: int) -> Dictionary:
 		"stats": {"races": 0, "wins": 0, "podiums": 0, "overtakes": 0, "perfect_starts": 0, "cards_used": 0, "merges": 0,
 			"collisions": 0, "clean_races": 0, "distance_km": 0.0, "gp_wins": 0, "best_lap": {}},
 		"race_history": [],
-		"shop": {"day": "", "offers": [], "bought": [], "ads": 0, "granted": []},
+		"shop": {"day": "", "offers": [], "bought": [], "ads": 0, "granted": [], "history": []},
 		"draw": {"level": 1, "count": 0},
 		"inv_slots": 20,
-		"tutorial_done": false,
+		"tutorial": {},          # passos já vistos (Coach): {"race": true, "hangar": true, ...}
+		"review_at": 0,
 	}
 	for d in DataDB.drivers():
 		p.drivers[d.id] = DriverSystem.new_state(bool(d.starter))
@@ -60,6 +61,15 @@ static func migrate(p: Dictionary, now: int) -> Dictionary:
 			if p.currencies.has(k):
 				p.currencies.credits = int(p.currencies.get("credits", 0)) + int(p.currencies[k]) * int(Economy.LEGACY[k])
 				p.currencies.erase(k)
+	if not p.has("tutorial"):
+		# quem já jogava antes do tutorial não precisa dele
+		var played: bool = int(p.get("stats", {}).get("races", 0)) > 0
+		p.tutorial = {"start": true, "race": true} if played else {}
+		if played and int(p.get("draw", {}).get("count", 0)) > 0:
+			p.tutorial.hangar = true
+			p.tutorial.draw = true
+			p.tutorial.parts = true
+	p.erase("tutorial_done")
 	var def := create(now)
 	_fill(p, def)
 	# pilotos novos adicionados em atualizações
@@ -122,3 +132,23 @@ static func _migrate_cats(p: Dictionary) -> void:
 		for o in shop.get("offers", []):
 			if o is Dictionary and m.has(o.get("cat", "")):
 				o.cat = m[o.cat]
+
+
+## Ao apagar o progresso: diamantes, recibos e passe da temporada continuam com o jogador, assim como o
+## limite diário de anúncios, o tutorial já visto e os ajustes. O resto recomeça do zero.
+static func keep_purchases(fresh: Dictionary, old: Dictionary) -> Dictionary:
+	if old.is_empty():
+		return fresh
+	fresh.currencies.diamonds = int(old.currencies.get("diamonds", 0))
+	for k in ["day", "bought", "offers", "ads", "granted", "history"]:
+		if old.shop.has(k):
+			fresh.shop[k] = old.shop[k]
+	fresh.missions.max_seen = maxi(int(fresh.missions.max_seen), int(old.missions.get("max_seen", 0)))
+	if bool(old.pass.get("premium", false)):
+		# a temporada inteira continua (senão os prêmios já resgatados voltariam); estatísticas recomeçam
+		fresh.pass = (old.pass as Dictionary).duplicate(true)
+		fresh.pass.base_stats = {}
+	fresh.settings = (old.settings as Dictionary).duplicate(true)
+	fresh.tutorial = (old.get("tutorial", {}) as Dictionary).duplicate(true)
+	fresh.review_at = int(old.get("review_at", 0))
+	return fresh

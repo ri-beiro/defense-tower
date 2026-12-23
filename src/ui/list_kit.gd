@@ -125,10 +125,19 @@ static func reward_chips(r: Dictionary, size := 22, dim := false) -> HBoxContain
 			h.add_child(c)
 	if int(r.get("xp", 0)) > 0:
 		h.add_child(xp_chip(int(r.xp), size))
-	if r.has("part") or int(r.get("part_crate", 0)) > 0:
+	var given: Array = []
+	if r.has("part"):
+		given.append([String(r.part.cat), int(r.part.level)])
+	for cat in r.get("kit", []):
+		given.append([String(cat), Economy.kit_level(Save.profile)])
+	for g in given:
 		var c2 := UI.hbox(4)
-		c2.add_child(img("gift", size + 8, dim))
-		c2.add_child(UI.label("Peça" if r.has("part") else "x%d" % int(r.part_crate), size, col, "Black"))
+		var pi := MenuIcon.new().part(g[0], g[1])
+		pi.custom_minimum_size = Vector2(size + 14, size + 14)
+		pi.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pi.modulate = Color(1, 1, 1, 0.55) if dim else Color.WHITE
+		c2.add_child(pi)
+		c2.add_child(UI.label("Nv %d" % g[1], size, col, "Black"))
 		h.add_child(c2)
 	return h
 

@@ -53,6 +53,7 @@ func _draw() -> void:
 	var c_top := Color(0.05, 0.08, 0.2, 0.9)
 	var c_bot := Color(0.01, 0.02, 0.07, 0.96)
 	draw_polygon(shape, PackedColorArray([c_bot, c_top, c_top, c_top, c_top, c_bot]))
+	draw_rect(Rect2(0, h - 0.5, w, 130), c_bot)       # atrás da barra de gestos
 	var rim := NEON.lerp(HOT, warm)
 	var pulse := 0.65 + 0.35 * sin(_t * 9.0) * warm
 	var rim_line := PackedVector2Array([Vector2(0, top + 30), Vector2(30, top), Vector2(w - 30, top), Vector2(w, top + 30)])
