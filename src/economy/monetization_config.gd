@@ -24,6 +24,12 @@ static func get_str(section: String, key: String, def := "") -> String:
 
 
 ## Anúncios reais ligados no arquivo (o Ads ainda usa teste em builds de depuração).
+## APK de teste (fora da Play) e depuração: sempre anúncios de teste, mesmo com os IDs reais no lugar.
+## Tocar nos próprios anúncios reais suspende a conta do AdMob.
+static func is_test_build() -> bool:
+	return OS.is_debug_build() or OS.has_feature("apk_teste")
+
+
 static func is_real() -> bool:
 	return bool(cfg().get_value("General", "is_real", false))
 

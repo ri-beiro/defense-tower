@@ -33,7 +33,7 @@ var last_error := ""
 func _ready() -> void:
 	if not Engine.has_singleton(SINGLETON) or not ResourceLoader.exists(ADMOB_SCRIPT):
 		return
-	var real := MonetizationConfig.is_real() and not OS.is_debug_build() and MonetizationConfig.problems().is_empty()
+	var real := MonetizationConfig.is_real() and not MonetizationConfig.is_test_build() and MonetizationConfig.problems().is_empty()
 	var node: Node = load(ADMOB_SCRIPT).new()
 	node.set("is_real", real)
 	node.set("android_real_rewarded_id", MonetizationConfig.rewarded_id())

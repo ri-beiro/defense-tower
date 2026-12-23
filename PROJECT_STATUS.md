@@ -424,6 +424,8 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
 - **Correção**: dois pórticos e túneis tinham pontos inválidos (NaN) na malha, que alguns celulares mostram como triângulos piscando.
 - **CI**: hangar e passeio completo pela interface (`tests/smoke_ui.gd`), AAB conferido em toda versão (`tools/ci/conferir_play.sh`: targetSdk, 16 KB, tamanho
   por aparelho, permissões, classes do Google) e o jogo aberto e jogado num emulador Android (`tools/ci/emulador.sh`).
+  Primeira execução no Android 16: abre, corre, volta do segundo plano e a ponte com o Google Play responde, sem erros. As fotos saem no release (`fotos-android16.zip`).
+- **APK de teste com o motor otimizado** (antes era o de depuração, maior e mais lento), mesma assinatura e sempre com anúncios de teste (recurso `apk_teste`).
 - **Testes** novos: idade, avaliação, recuo de tela, qualidade automática, tutorial, compras após apagar o progresso, malhas sem pontos inválidos.
 
 ## Testes

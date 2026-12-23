@@ -531,6 +531,11 @@ func test_monetization_config() -> void:
 	var probs := MonetizationConfig.problems()
 	check(probs.is_empty(), "config/monetizacao.cfg sem problemas: %s" % [probs])
 	check(MonetizationConfig.privacy_url().begins_with("https://"), "link da política de privacidade")
+	# o APK de teste nunca mostra anúncio real; o pacote da Play mostra
+	var pre := ConfigFile.new()
+	pre.load("res://export_presets.cfg")
+	check("apk_teste" in String(pre.get_value("preset.0", "custom_features")), "APK de teste marcado como teste")
+	check(not "apk_teste" in String(pre.get_value("preset.1", "custom_features")), "pacote da Play sem a marca de teste")
 	check(FileAccess.file_exists("res://addons/GodotGooglePlayBilling/bin/release/GodotGooglePlayBilling-release.aar"), "plugin de compras (AAR release) no projeto")
 	check(FileAccess.file_exists("res://addons/AdmobPlugin/bin/release/AdmobPlugin-release.aar"), "plugin AdMob (AAR release) no projeto")
 	var ids := ShopSystem.product_ids()

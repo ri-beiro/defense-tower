@@ -41,7 +41,7 @@ echo "== DEX: $(du -cb "$T"/x/base/dex/*.dex | tail -1 | awk '{printf "%.1f MB",
 echo "== Tamanho do download por aparelho (limite: 200 MB)"
 keytool -genkeypair -keystore "$T/k.jks" -storepass android -keypass android -alias a -keyalg RSA -validity 2 -dname "CN=CI" > /dev/null 2>&1
 $BT build-apks --bundle "$AAB" --output "$T/a.apks" --ks "$T/k.jks" --ks-pass pass:android --ks-key-alias a --key-pass pass:android > /dev/null 2>&1
-max=$($BT get-size total --apks "$T/a.apks" | tail -1 | cut -d, -f2)
+max=$($BT get-size total --apks "$T/a.apks" | tr -d '\r' | tail -1 | cut -d, -f2)
 if [ -n "$max" ]; then
   mb=$((max / 1048576)); [ "$mb" -lt 200 ] && ok "maior download: $mb MB" || bad "download de $mb MB passa do limite"
 else bad "não deu para medir o tamanho"; fi

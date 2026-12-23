@@ -110,15 +110,16 @@ jobs:
       - name: Exportar APK de teste
         timeout-minutes: 25
         env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/android_keys/debug.keystore
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+          # motor otimizado (release) com a chave de teste de sempre: atualiza por cima sem perder o progresso
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/android_keys/debug.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
         run: |
           sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
           mkdir -p build
           # --install-android-build-template só age junto com uma exportação (sozinho, abre o editor e não sai)
           rm -rf android
-          ~/godot/godot --headless --path . --install-android-build-template --export-debug "Android" build/cosmoracers.apk 2>&1 | tee build/export_apk.log | grep -vE "^\s*$" | tail -60
+          ~/godot/godot --headless --path . --install-android-build-template --export-release "Android" build/cosmoracers.apk 2>&1 | tee build/export_apk.log | grep -vE "^\s*$" | tail -60
           ls -la build
           ls android/build | head || true
           test -s build/cosmoracers.apk
@@ -210,10 +211,15 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/android_keys/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/android_keys/debug.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
         run: |
           sed -i 's#^architectures/armeabi-v7a=.*#architectures/armeabi-v7a=false#; s#^architectures/arm64-v8a=.*#architectures/arm64-v8a=false#; s#^architectures/x86_64=.*#architectures/x86_64=true#' export_presets.cfg
           ~/godot/godot --headless --path . --export-debug "Android" "$RUNNER_TEMP/emulador.apk" 2>&1 | tail -5
           test -s "$RUNNER_TEMP/emulador.apk"
+          # o mesmo motor otimizado que vai para o jogador: abre e corre também
+          ~/godot/godot --headless --path . --export-release "Android" "$RUNNER_TEMP/emulador_final.apk" 2>&1 | tail -5
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 
@@ -229,7 +235,7 @@ jobs:
           profile: pixel_6
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
-          script: bash tools/ci/emulador.sh "$RUNNER_TEMP/emulador.apk" "$RUNNER_TEMP/fotos"
+          script: bash tools/ci/emulador.sh "$RUNNER_TEMP/emulador.apk" "$RUNNER_TEMP/fotos" "$RUNNER_TEMP/emulador_final.apk"
 
       - name: Fotos do emulador
         if: steps.emu.outcome == 'success'
@@ -239,3 +245,14 @@ jobs:
           name: emulador
           path: ${{ runner.temp }}/fotos
           if-no-files-found: warn
+
+      # As mesmas fotos junto do APK, para ver sem entrar nos registros da CI.
+      - name: Fotos do emulador no release
+        if: steps.emu.outcome == 'success' && github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('apk-build-{0}', github.run_number) }}
+        run: |
+          cd "$RUNNER_TEMP/fotos" && zip -q "$RUNNER_TEMP/fotos-android16.zip" ./*.png
+          gh release upload "$TAG" "$RUNNER_TEMP/fotos-android16.zip" --clobber -R "$GITHUB_REPOSITORY"
