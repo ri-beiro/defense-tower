@@ -15,8 +15,9 @@ func build() -> void:
 	var v := scroll_area(200, 20)
 	_detail(v, sel)
 	section("Elenco  ·  %d de %d" % [MissionSystem.stat_value(pr, "drivers_owned"), DataDB.drivers().size()])
+	var cols := clampi(int((main.root_ui.size.x - 30.0) / 168.0), 4, 8)   # tablets: mais retratos por linha
 	var g := GridContainer.new()
-	g.columns = 4
+	g.columns = cols
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 10)
 	var myth: Array = []
@@ -29,7 +30,7 @@ func build() -> void:
 	if not myth.is_empty():
 		section("Míticos  ·  os mais raros do universo")
 		var gm := GridContainer.new()
-		gm.columns = 4
+		gm.columns = cols
 		gm.add_theme_constant_override("h_separation", 10)
 		gm.add_theme_constant_override("v_separation", 10)
 		for d in myth:

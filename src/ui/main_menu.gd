@@ -534,7 +534,7 @@ func _coach_step() -> void:
 	match current_name:
 		"home":
 			if int(pr.stats.races) == 0 and not Coach.done("start"):
-				_lesson("start", func() -> Rect2: return (current.get("play_btn") as Control).get_global_rect().grow(8.0),
+				_lesson("start", _btn_rect.bind("play_btn", 8.0),
 					"Eu sou a Nadia, sua instrutora. Sua nave já está no grid: vamos para a primeira corrida!", "Boas-vindas ao COSMO RACERS!")
 			elif can_draw and not Coach.done("hangar"):
 				_lesson("hangar", func() -> Rect2: return dock.tab_rect("garage"),
@@ -542,10 +542,16 @@ func _coach_step() -> void:
 		"garage":
 			Coach.mark("hangar")
 			if can_draw and not Coach.done("draw"):
-				_lesson("draw", func() -> Rect2: return (current.get("draw_btn") as Control).get_global_rect().grow(6.0),
+				_lesson("draw", _btn_rect.bind("draw_btn", 6.0),
 					"Cada sorteio traz uma peça: propulsor, casco, asas, escudo ou reator.", "Sorteie sua primeira peça")
 			elif int(pr.draw.count) > 0 and not Coach.done("parts"):
 				_lesson("parts", Callable(), "Toque numa peça para instalar na nave. Duas peças iguais, do mesmo nível, se fundem numa mais forte!", "Instalar e fundir")
+
+
+## Área de um botão da tela atual (vazia no quadro em que a tela acabou de trocar).
+func _btn_rect(prop: String, grow: float) -> Rect2:
+	var b = current.get(prop) if is_instance_valid(current) else null
+	return (b as Control).get_global_rect().grow(grow) if b is Control and is_instance_valid(b) else Rect2()
 
 
 ## target vazio = lição de leitura, com botão "ENTENDI".
@@ -779,7 +785,7 @@ func _build_topbar(animate := true) -> void:
 		topbar.add_child(HeaderBar.new().setup(th[0], th[1], th[2], th[3], animate))
 	var row := UI.hbox(10)
 	row.position = Vector2(18, 22)
-	row.size = Vector2(684, 64)
+	row.size = Vector2(maxf(720.0, root_ui.size.x) - 36.0, 64)
 	topbar.add_child(row)
 	if current_name != "home":
 		var b := Button.new()

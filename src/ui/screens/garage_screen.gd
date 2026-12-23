@@ -38,7 +38,9 @@ static func tier_color(level: int) -> Color:
 ## Lugar da peça instalada na fileira (desce em telas altas).
 func tile_rect(cat: String) -> Rect2:
 	var i := ShipStats.CATS.find(cat)
-	return Rect2(Vector2(14.0 + i * 140.0, TILES_Y + extra), TILE)
+	# em tablets (mais largos que 720) a fileira fica no meio
+	var w: float = main.root_ui.size.x if main and main.root_ui else 720.0
+	return Rect2(Vector2(14.0 + maxf(0.0, w - 720.0) * 0.5 + i * 140.0, TILES_Y + extra), TILE)
 
 
 func build() -> void:
@@ -49,7 +51,7 @@ func build() -> void:
 	main.screen_focus_y = main.safe.x + (212.0 + TILES_Y + extra) * 0.5 + 14.0 + 14.0 * (1.0 - clampf(extra / 200.0, 0.0, 1.0))
 	main.garage_zoom = lerpf(1.42, 1.0, clampf(extra / 200.0, 0.0, 1.0))
 	var drag := Control.new()
-	UI.place(drag, Vector2(0, 0), Vector2(0, 190), Vector2(720, 410 + extra))
+	UI.place(drag, Vector2(0, 0), Vector2(0, 190), Vector2(maxf(720.0, main.root_ui.size.x), 410 + extra))
 	drag.gui_input.connect(_on_view_input)
 	add_child(drag)
 	_view_hud()
@@ -406,6 +408,7 @@ func _inv_parts() -> Array:
 func _grid(v: VBoxContainer) -> void:
 	var grid := GridContainer.new()
 	grid.columns = 5
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if main.root_ui.size.x > 740.0 else Control.SIZE_FILL
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	var parts := _inv_parts()

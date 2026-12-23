@@ -761,7 +761,7 @@ func show_cards(ids: Array, gate_idx: int, total: int) -> void:
 	var ch := 430.0 if n <= 3 else 300.0
 	var top := 520.0 if n <= 3 else 440.0
 	var head := UI.hbox(8)
-	UI.place(head, Vector2(0, 0), Vector2(26, top - 56), Vector2(668, 44))
+	UI.place(head, Vector2(0.5, 0), Vector2(-334, top - 56), Vector2(668, 44))
 	head.add_child(_shadow(UI.label("Escolha uma carta de habilidade", 28, Color.WHITE, "Bold")))
 	head.add_child(UI.spacer())
 	head.add_child(_shadow(UI.label("PORTÃO %d/%d · PAUSADO" % [gate_idx, total], 20, UI.CYAN, "Black")))
@@ -783,7 +783,7 @@ func show_cards(ids: Array, gate_idx: int, total: int) -> void:
 		tw.tween_property(card, "modulate:a", 1.0, 0.18).set_delay(0.07 * i)
 		tw.tween_property(card, "scale", Vector2.ONE, 0.32).set_delay(0.07 * i)
 	var tip := _shadow(UI.label("Raridade: Comum ★ · Raro ★★ · Ultrarraro ★★★ · Lendário ★★★★", 19, UI.MUTED, "SemiBold", HORIZONTAL_ALIGNMENT_CENTER))
-	UI.place(tip, Vector2(0, 0), Vector2(0, top + (ch if n <= 3 else ch * 2 + 12) + 14), Vector2(720, 30))
+	UI.place(tip, Vector2(0.5, 0), Vector2(-360, top + (ch if n <= 3 else ch * 2 + 12) + 14), Vector2(720, 30))
 	card_layer.add_child(tip)
 
 
@@ -912,7 +912,7 @@ func card_banner(c: Dictionary) -> void:
 	p.add_child(h)
 	add_child(p)
 	p.reset_size()
-	p.position = Vector2(360 - p.size.x * 0.5, 905)
+	p.position = Vector2(maxf(size.x, 720.0) * 0.5 - p.size.x * 0.5, 905)
 	p.pivot_offset = p.size * 0.5
 	p.scale = Vector2(0.4, 0.4)
 	p.modulate.a = 0.0

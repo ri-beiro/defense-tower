@@ -4,6 +4,8 @@ extends SceneTree
 ## Uso: XDG_DATA_HOME=<pasta vazia> godot --headless --path . -s res://tests/smoke_ui.gd
 ## Erros de script não derrubam o Godot: a CI também procura "SCRIPT ERROR" na saída.
 
+const LIMIT := 240.0
+
 var fails := 0
 var oks := 0
 
@@ -26,10 +28,20 @@ func until(cond: Callable, limit: float) -> bool:
 		if Time.get_ticks_msec() - t > limit * 1000.0:
 			return false
 		await process_frame
+	await process_frame
 	return true
 
 
+## Espera a condição valer (máquinas lentas demoram mais) e conta como verificação.
+func ck_until(cond: Callable, limit: float, msg: String) -> void:
+	ck(await until(cond, limit), msg)
+
+
 func _initialize() -> void:
+	# um erro de script interrompe o passeio no meio: não deixa a CI esperando
+	create_timer(LIMIT, true, false, true).timeout.connect(func():
+		print("FALHA: passeio parado há %d s (%d ok, %d falhas)" % [int(LIMIT), oks, fails])
+		quit(1))
 	_go.call_deferred()
 
 
@@ -40,22 +52,20 @@ func _go() -> void:
 	change_scene_to_file("res://scenes/main.tscn")
 	await until(func(): return current_scene != null and current_scene.get("current") != null, 40.0)
 	var m := current_scene
-	await wait(1.6)
-	ck(is_instance_valid(m.coach), "primeira abertura: a instrutora recebe o jogador")
+	await ck_until(func(): return is_instance_valid(m.coach), 20.0, "primeira abertura: a instrutora recebe o jogador")
 	m.coach.skipped.emit()
-	await wait(0.2)
-	ck(not is_instance_valid(m.coach), "pular fecha a lição")
+	await ck_until(func(): return not is_instance_valid(m.coach), 5.0, "pular fecha a lição")
 	save.profile.tutorial = {"start": true}     # mantém a lição da corrida
 	# todas as telas abrem, atualizam e voltam
 	for s in ["shop", "garage", "drivers", "leagues", "circuits", "gp", "pass", "missions", "settings"]:
 		events.screen_requested.emit(s, {})
-		await wait(0.5)
-		ck(m.current_name == s, "abre " + s)
+		await ck_until(func(): return m.current_name == s, 10.0, "abre " + s)
+		await wait(0.4)
 		m.current.refresh()
 		await process_frame
 		m.go_back()
-		await wait(0.45)
-		ck(m.current_name == "home", "voltar de %s chega ao início" % s)
+		await ck_until(func(): return m.current_name == "home", 10.0, "voltar de %s chega ao início" % s)
+		await wait(0.4)
 	# janela aberta: voltar fecha a janela, não a tela
 	events.screen_requested.emit("garage", {})
 	await wait(0.6)
@@ -76,23 +86,23 @@ func _go() -> void:
 	ck(m.overlay.get_child_count() == 0, "segundo voltar cancela a saída")
 	# primeira corrida, com o tutorial
 	m.current.play_btn.pressed.emit()
-	await wait(0.6)
-	ck(m.current_name == "prerace", "INICIAR CORRIDA abre a preparação")
+	await ck_until(func(): return m.current_name == "prerace", 10.0, "INICIAR CORRIDA abre a preparação")
+	await wait(0.4)
 	var gm: Node = root.get_node("GameManager")
 	gm.go_race_now()
 	ck(await until(func(): return current_scene != null and current_scene.get("sim") != null and current_scene.get("engine") != null, 60.0), "a corrida carrega")
 	var r := current_scene
 	ck(is_instance_valid(r.lesson), "primeira corrida tem tutorial")
-	ck(await until(func(): return r.lesson.frozen, 15.0), "lição do turbo congela a contagem")
+	ck(await until(func(): return r.lesson.frozen, 40.0), "lição do turbo congela a contagem")
 	var t0: float = r.sim.time
 	await wait(0.4)
 	ck(r.sim.time == t0, "a simulação espera o jogador")
 	r.hud.hold.emit(true)
 	ck(await until(func(): return r.sim.phase == RaceSim.Phase.RUNNING, 10.0), "segurar a tela larga")
 	ck(r.sim.player.launch_q >= 1.0, "seguir a lição dá largada perfeita (%.2f)" % r.sim.player.launch_q)
-	ck(await until(func(): return r.lesson.frozen and r.lesson.step == 3, 15.0), "lição de virar")
+	ck(await until(func(): return r.lesson.frozen and r.lesson.step == 3, 40.0), "lição de virar")
 	r.hud.steer.emit(1, true)
-	ck(await until(func(): return r.lesson.frozen and r.lesson.step == 4, 15.0), "depois da direita vem a esquerda")
+	ck(await until(func(): return r.lesson.frozen and r.lesson.step == 4, 40.0), "depois da direita vem a esquerda")
 	r.hud.steer.emit(-1, true)
 	await wait(0.9)
 	r.hud.steer.emit(0, false)
@@ -113,11 +123,10 @@ func _go() -> void:
 	r.hud.show_pause(false)
 	await until(func(): return not paused, 6.0)
 	r._finish()
+	await ck_until(func(): return r.hud.result_layer != null and int(save.profile.stats.races) == 1, 15.0, "resultado aparece e conta a corrida")
 	await wait(0.4)
-	ck(r.hud.result_layer != null and int(save.profile.stats.races) == 1, "resultado aparece e conta a corrida")
 	r.hud.go_back()
-	await wait(0.4)
-	ck(r.hud._on_rewards, "voltar no pódio mostra as recompensas")
+	await ck_until(func(): return r.hud._on_rewards, 15.0, "voltar no pódio mostra as recompensas")
 	r.hud.go_back()
 	ck(await until(func(): return current_scene != null and current_scene.get("current") != null, 60.0), "recompensas voltam ao menu")
 	await wait(0.6)

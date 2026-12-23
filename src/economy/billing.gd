@@ -32,6 +32,7 @@ var _prices := {}  ## product_id → preço formatado pela Play Store ("R$ 4,90"
 var _busy := false
 var _restoring := false
 var _pending_told := {}    ## avisa uma vez por compra pendente
+var _refused_told := {}    ## idem para compra com assinatura inválida
 
 
 func _ready() -> void:
@@ -126,8 +127,11 @@ func _on_disconnected() -> void:
 	changed.emit()
 
 
-func _on_connect_error(_code: int, _msg: String) -> void:
+func _on_connect_error(code: int, _msg: String) -> void:
 	_connected = false
+	if _restoring:
+		_restoring = false
+		failed.emit(_error_text(code if code != OK else -1))
 	changed.emit()
 
 
@@ -184,7 +188,9 @@ func _handle_purchases(purchases: Array, tell_pending := true) -> void:
 		if state != PURCHASED or token == "":
 			continue
 		if not verify_signature(String(pu.get("original_json", "")), String(pu.get("signature", "")), MonetizationConfig.license_key()):
-			failed.emit("Não foi possível confirmar esta compra com a Play Store. Fale com o suporte se foi cobrado.")
+			if not _refused_told.has(token):   # a consulta se repete a cada volta ao app
+				_refused_told[token] = true
+				failed.emit("Não foi possível confirmar esta compra com a Play Store. Fale com o suporte se foi cobrado.")
 			continue
 		var ids := Array(pu.get("product_ids", []))
 		var fresh: bool = not (Save.profile.shop.granted as Array).has(token)

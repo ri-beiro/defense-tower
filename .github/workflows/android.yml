@@ -99,7 +99,7 @@ jobs:
             pids+=($!)
           done
           # passeio completo pela interface com um jogador novo (menus, voltar, tutorial, corrida, resultado)
-          XDG_DATA_HOME="$RUNNER_TEMP/novo" timeout 600 ~/godot/godot --headless --path . -s res://tests/smoke_ui.gd > "$RUNNER_TEMP/t_passeio.log" 2>&1 &
+          XDG_DATA_HOME="$RUNNER_TEMP/novo" timeout 300 ~/godot/godot --headless --path . -s res://tests/smoke_ui.gd > "$RUNNER_TEMP/t_passeio.log" 2>&1 &
           pids+=($!)
           rc=0; for p in "${pids[@]}"; do wait $p || rc=1; done
           grep -hE "ok, +[0-9]+ falhas|ok +[0-9]+ falhas|TOTAL|FALHA|FALHOU|SCRIPT ERROR|^  - |etapa " "$RUNNER_TEMP"/t_*.log
@@ -223,7 +223,7 @@ jobs:
         timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 36
           target: google_apis
           arch: x86_64
           profile: pixel_6
