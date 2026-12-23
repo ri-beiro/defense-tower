@@ -53,6 +53,24 @@ func _go() -> void:
 	await until(func(): return current_scene != null and current_scene.get("current") != null, 40.0)
 	var m := current_scene
 	await ck_until(func(): return is_instance_valid(m.coach), 20.0, "primeira abertura: a instrutora recebe o jogador")
+	# janela aberta antes da lição: ao fechar, a lição aparece
+	await until(func(): return not root.get_children().any(func(n): return "bar" in n and "_root" in n), 10.0)   # capa de carregamento
+	save.profile.tutorial.erase("start")
+	m.coach_later(0.5)
+	m.go_back()
+	ck(m.overlay.get_child_count() == 1, "voltar no início pergunta antes de sair")
+	await wait(0.9)
+	ck(not is_instance_valid(m.coach), "a lição espera a janela fechar")
+	m.go_back()
+	await ck_until(func(): return is_instance_valid(m.coach), 8.0, "fechou a janela: a lição aparece")
+	# voltar durante a lição: a pergunta de saída aparece por cima dela
+	await wait(0.6)
+	m.go_back()
+	await process_frame
+	ck(m.overlay.get_child_count() == 1, "voltar durante a lição também pergunta")
+	ck(m.coach.get_index() < m.overlay.get_index(), "a janela fica por cima da lição")
+	m.go_back()
+	await ck_until(func(): return m.overlay.get_child_count() == 0, 5.0, "voltar de novo fecha a pergunta")
 	m.coach.skipped.emit()
 	await ck_until(func(): return not is_instance_valid(m.coach), 5.0, "pular fecha a lição")
 	# dica com ENTENDI e holofote: tocar no próprio destaque também segue em frente

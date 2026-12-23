@@ -561,6 +561,7 @@ func _lesson(id: String, target: Callable, text: String, head: String) -> void:
 	coach.target = target
 	coach.gesture = Coach.Gesture.TAP if target.is_valid() else Coach.Gesture.NONE
 	root_ui.add_child(coach)
+	root_ui.move_child(coach, overlay.get_index())     # janelas (ex.: "sair do jogo?") abrem por cima da lição
 	var close := func() -> void:
 		if is_instance_valid(coach):
 			coach.queue_free()
@@ -770,6 +771,7 @@ func go_back() -> void:
 	elif current_name != "home":
 		back()
 	else:
+		DeviceLog.mark("PERGUNTA SAIR")
 		current.confirm("Sair do COSMO RACERS?\nSeu progresso já está salvo.", func():
 			Save.save_now()
 			get_tree().quit(), "SAIR DO JOGO", "CONTINUAR JOGANDO")

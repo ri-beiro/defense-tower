@@ -41,7 +41,7 @@ adb logcat -G 8M; adb logcat -c
 
 abre
 espera "JOGO TELA Main " 150 "abre até o menu"; sleep 4; shot 01_menu
-sh_ input keyevent 4; sleep 5; vivo "voltar no menu pergunta antes de sair"; shot 02_voltar
+sh_ input keyevent 4; espera "JOGO PERGUNTA SAIR" 40 "voltar no menu pergunta antes de sair"; sleep 5; shot 02_voltar
 sh_ input keyevent 4; sleep 4
 sh_ input keyevent 3; sleep 3; abre; sleep 8; vivo "volta do segundo plano"; shot 03_retorno
 tap 50 85; espera "JOGO TELA Race " 150 "abre a corrida"; shot 04_grid

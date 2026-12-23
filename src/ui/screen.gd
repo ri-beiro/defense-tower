@@ -142,7 +142,10 @@ func modal_layer() -> Control:
 	set_meta("modal", true)
 	layer.tree_exited.connect(func():
 		if is_instance_valid(self) and has_meta("modal"):
-			remove_meta("modal"))
+			remove_meta("modal")
+			# a janela abriu antes da lição desta tela: a lição aparece agora
+			if main and main.is_inside_tree() and is_inside_tree() and main.current == self and not is_instance_valid(main.coach):
+				main.coach_later(0.35))
 	_modals.append(layer)
 	var dim := ColorRect.new()
 	dim.color = Color(0.01, 0.015, 0.05, 0.8)
