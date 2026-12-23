@@ -427,6 +427,8 @@ tools/                   geradores (dados, circuitos, nave e cenário Blender, t
   O roteiro só aprova uma etapa quando o próprio jogo registra que chegou nela (`DeviceLog`: tela, tutorial, largada, tempo de corrida, pausa). As fotos saem
   no release (`fotos-android16.zip`). O emulador desenha por software: serve para achar erros, não para medir fluidez.
 - **Dicas do tutorial** com holofote: qualquer toque segue em frente (antes só o botão ENTENDI respondia).
+- **Botão voltar** (`Back`, autoload): com a barra de três botões o Android avisa duas vezes o mesmo toque (apertar e soltar); a janela de saída e a pausa abriam e
+  fechavam no mesmo instante. Agora cada toque vale uma vez. Achado no emulador, coberto por teste.
 - **Voltar durante a lição**: a pergunta de saída abre por cima da instrutora (antes ficava escondida atrás dela e travava a tela).
 - **APK de teste com o motor otimizado** (antes era o de depuração, maior e mais lento), mesma assinatura e sempre com anúncios de teste (recurso `apk_teste`).
 - **Testes** novos: idade, avaliação, recuo de tela, qualidade automática, tutorial, compras após apagar o progresso, malhas sem pontos inválidos.

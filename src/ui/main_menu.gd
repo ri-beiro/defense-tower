@@ -148,6 +148,7 @@ func _ready() -> void:
 	get_tree().create_timer(0.7).timeout.connect(_apply_safe)
 	Events.screen_requested.connect(_on_screen)
 	Events.toast.connect(_toast)
+	Back.pressed.connect(go_back)
 	Events.currencies_changed.connect(_update_currencies)
 	Events.profile_changed.connect(_on_profile)
 	Audio.music("music_menu")
@@ -753,11 +754,6 @@ func back() -> void:
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE:
-		go_back()
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		go_back()
 
 

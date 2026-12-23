@@ -716,3 +716,38 @@ func test_reset_keeps_purchases() -> void:
 	var r := Profile.keep_purchases(Profile.create(NOW), _p())
 	check(not PassSystem.is_premium(r) and int(r.pass.level) == 0, "sem passe comprado, a trilha recomeça")
 	check(Profile.migrate(JSON.parse_string(JSON.stringify(q)), NOW).currencies.diamonds == d, "perfil novo salva e abre")
+
+
+## Barra de três botões: o Android avisa ao apertar e ao soltar. Um toque só pode valer uma vez.
+func test_back_button_once() -> void:
+	var path := "res://src/core/back_button.gd"
+	var b: Node = load(path).new()
+	# toque normal (aviso antes da tecla), solto em 90 ms
+	check(b.accept(1000), "aperta: vale")
+	b.key(true, 1003)
+	b.key(false, 1090)
+	check(not b.accept(1091), "solta: mesmo toque")
+	# solto devagar, com a tecla chegando antes do aviso
+	b.key(true, 3000)
+	check(b.accept(3002), "novo toque vale")
+	check(not b.accept(3500), "repetição de quem segura não vale")
+	b.key(false, 4200)
+	check(not b.accept(4201), "soltar devagar: mesmo toque")
+	# o aviso de soltar pode chegar antes da tecla
+	b.key(true, 6000)
+	check(b.accept(6001), "outro toque")
+	check(not b.accept(6800), "soltou, tecla ainda não avisou")
+	b.key(false, 6801)
+	# dois toques seguidos
+	b.key(true, 8000)
+	check(b.accept(8001), "primeiro de dois")
+	b.key(false, 8060)
+	check(not b.accept(8061), "soltar do primeiro")
+	b.key(true, 8500)
+	check(b.accept(8501), "segundo de dois")
+	b.key(false, 8560)
+	check(not b.accept(8561), "soltar do segundo")
+	# gesto de voltar: só um aviso, sem tecla
+	check(b.accept(12000), "gesto vale")
+	check(b.accept(13000), "outro gesto vale")
+	b.free()

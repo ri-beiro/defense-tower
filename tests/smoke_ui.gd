@@ -37,6 +37,18 @@ func ck_until(cond: Callable, limit: float, msg: String) -> void:
 	ck(await until(cond, limit), msg)
 
 
+## Um toque no botão voltar como o Android com três botões manda: avisa ao apertar e de novo ao soltar.
+func voltar() -> void:
+	for down in [true, false]:
+		root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		var k := InputEventKey.new()
+		k.keycode = KEY_BACK
+		k.pressed = down
+		Input.parse_input_event(k)
+		await wait(0.12)
+	await wait(0.4)
+
+
 func _initialize() -> void:
 	# um erro de script interrompe o passeio no meio: não deixa a CI esperando
 	create_timer(LIMIT, true, false, true).timeout.connect(func():
@@ -65,12 +77,11 @@ func _go() -> void:
 	await ck_until(func(): return is_instance_valid(m.coach), 8.0, "fechou a janela: a lição aparece")
 	# voltar durante a lição: a pergunta de saída aparece por cima dela
 	await wait(0.6)
-	m.go_back()
-	await process_frame
+	await voltar()
 	ck(m.overlay.get_child_count() == 1, "voltar durante a lição também pergunta")
 	ck(m.coach.get_index() < m.overlay.get_index(), "a janela fica por cima da lição")
-	m.go_back()
-	await ck_until(func(): return m.overlay.get_child_count() == 0, 5.0, "voltar de novo fecha a pergunta")
+	await voltar()
+	ck(m.overlay.get_child_count() == 0, "voltar de novo fecha a pergunta")
 	m.coach.skipped.emit()
 	await ck_until(func(): return not is_instance_valid(m.coach), 5.0, "pular fecha a lição")
 	# dica com ENTENDI e holofote: tocar no próprio destaque também segue em frente
@@ -145,9 +156,8 @@ func _go() -> void:
 	await process_frame
 	ck(bool(save.profile.tutorial.get("race", false)), "tutorial da corrida fica marcado")
 	# pausa pelo botão voltar e volta com contagem
-	r.hud.go_back()
-	await process_frame
-	ck(paused and r.hud.pause_layer != null, "voltar na corrida pausa")
+	await voltar()
+	ck(paused and r.hud.pause_layer != null and r.hud._resume_layer == null, "voltar na corrida pausa e fica pausado")
 	r.hud.go_back()
 	await process_frame
 	ck(paused and r.hud._resume_layer != null, "continuar conta 3, 2, 1 antes de soltar")

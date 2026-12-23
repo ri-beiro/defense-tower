@@ -21,6 +21,7 @@ boot_splash/use_filter=true
 [autoload]
 
 Events="*res://src/core/events.gd"
+Back="*res://src/core/back_button.gd"
 Save="*res://src/save/save_system.gd"
 Audio="*res://src/audio/audio_manager.gd"
 GameManager="*res://src/core/game_manager.gd"

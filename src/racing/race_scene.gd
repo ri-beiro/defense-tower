@@ -101,6 +101,7 @@ func _ready() -> void:
 	hud.hold.connect(func(on: bool): sim.set_hold(on))
 	hud.card_picked.connect(_on_card)
 	hud.pause_toggled.connect(_on_pause)
+	Back.pressed.connect(hud.go_back)
 	hud.quit_requested.connect(_quit)
 	hud.retry_requested.connect(_retry)
 	hud.continue_requested.connect(func(): GameManager.back_to_menu())
@@ -130,14 +131,11 @@ func _ready() -> void:
 	QAAutoplay.attach_if_requested(self)
 
 
-## Botão voltar do Android abre/fecha a pausa (nunca fecha o jogo no meio da corrida). Ligação,
-## notificação ou troca de app também pausam sozinhos.
+## Ligação, notificação ou troca de app pausam sozinhos. (O botão voltar abre/fecha a pausa: Back.)
 func _notification(what: int) -> void:
 	if hud == null:
 		return
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		hud.go_back()
-	elif what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_APPLICATION_FOCUS_OUT and OS.has_feature("mobile")):
+	if what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_APPLICATION_FOCUS_OUT and OS.has_feature("mobile")):
 		if not _done and not _paused and LoadingScreen.current(get_tree()) == null:
 			hud.show_pause(true)
 
